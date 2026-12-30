@@ -7,68 +7,93 @@
 <meta property="og:title" content="Tribunal: te chamaram pra um julgamento">
 <meta property="og:description" content="Põe seu nome e entra. Não precisa instalar nada.">
 <style>
-  :root { --fundo:#1d1411; --mesa:#2e201a; --borda:#6b4d3d; --texto:#f6ece0; --fraco:#d3bfae; --ouro:#e5b454; --voz:#6fd08c; --erro:#ff9d8a; }
+  /* Cores do menu do Kitchen Chaos */
+  :root { --creme:#fff7e0; --tinta:#542b1a; --laranja:#f58040; --vermelho:#d94033; --verde:#4db366; --menta:#59a68c; --roxo:#8c80bf; --azul:#668cbf; --telha:#b37366; --madeira:#99734d; --pilula:rgba(56,33,23,.88); --ouro:#ffd959; }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
-  body { margin:0; height:100dvh; overflow:hidden; background:var(--fundo); color:var(--texto); font:16px/1.4 system-ui,sans-serif; }
-  #tela { position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; }
+  body { margin:0; height:100dvh; overflow:hidden; background:#26140d; color:var(--tinta); font:800 17px/1.35 "Segoe UI","Arial Rounded MT Bold",system-ui,sans-serif; }
+  #tela { position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; filter:saturate(1.08) contrast(.96); }
   #tela:active { cursor:grabbing; }
-  h1, h2, #carimbo { font-family:Georgia,serif; margin:0; }
+  /* cantos da tela quentes e escurecidos */
+  body::before { content:""; position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(farthest-corner,transparent 58%,rgba(56,26,8,.42)); }
+  #entrada, #jogo { z-index:1; }
+  h1, h2, #carimbo, #sala { font-family:"Segoe UI Black","Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif; font-weight:900; margin:0; }
+  h1, h2, #sala { color:var(--laranja); -webkit-text-stroke:7px var(--tinta); paint-order:stroke fill; stroke-linejoin:round; }
   p { margin:0; }
-  input { width:100%; padding:14px; font:inherit; color:var(--texto); background:var(--fundo); border:1px solid var(--borda); border-radius:10px; }
-  button { font:inherit; font-weight:650; min-height:44px; padding:8px 16px; border-radius:10px; border:1px solid var(--borda); background:var(--mesa); color:var(--texto); cursor:pointer; }
-  button:hover { border-color:var(--ouro); }
-  button:disabled { opacity:.6; cursor:default; }
-  .principal { background:var(--ouro); border-color:var(--ouro); color:#241703; }
-  :focus-visible { outline:3px solid var(--ouro); outline-offset:2px; }
+  input, select { width:100%; min-height:48px; padding:8px 12px; font:inherit; color:var(--tinta); background:#fff; border:2px solid #d9b38c; border-radius:10px; }
+  input:focus, select:focus { border-color:var(--laranja); }
+  button { --cor:var(--laranja); font:inherit; min-height:46px; padding:9px 20px; border:0; border-radius:14px; background:var(--cor); color:#fff; text-shadow:0 1px 2px rgba(84,43,26,.65); box-shadow:0 4px 2px rgba(102,38,13,.35); cursor:pointer; }
+  button:hover { background:color-mix(in srgb,var(--cor),#fff 15%); }
+  button:active { background:color-mix(in srgb,var(--cor),#000 15%); translate:0 2px; box-shadow:0 2px 1px rgba(102,38,13,.35); }
+  button:disabled { background:#b39e8c; cursor:default; translate:none; }
+  :focus-visible { outline:3px solid #fff; outline-offset:2px; box-shadow:0 0 0 7px var(--tinta); }
 
-  #entrada { position:fixed; left:50%; top:50%; translate:-50% -50%; width:min(400px,calc(100vw - 32px)); padding:28px; display:grid; gap:12px; background:var(--mesa); border-radius:16px; }
-  #entrada h1 { font-size:52px; line-height:1; }
-  #entrada p { color:var(--fraco); }
-  #entrada #erro { color:var(--erro); }
-  #entrada > button { min-height:54px; }
-  #outra { display:grid; gap:8px; padding-top:16px; margin-top:4px; border-top:1px solid var(--borda); }
-  #outra div { display:flex; gap:8px; }
+  #entrada, dialog { width:min(500px,calc(100vw - 24px)); padding:22px 30px 28px; color:var(--tinta); background:var(--creme); border:0; border-top:10px solid var(--laranja); border-radius:26px; box-shadow:0 6px 24px rgba(0,0,0,.35); }
+  #entrada { position:fixed; left:50%; top:50%; translate:-50% -50%; max-height:calc(100dvh - 16px); overflow:auto; display:grid; gap:12px; }
+  #entrada h1 { font-size:clamp(46px,13vw,64px); line-height:1.1; text-align:center; text-transform:uppercase; -webkit-text-stroke-width:10px; }
+  #chamada { text-align:center; }
+  #erro { color:var(--vermelho); text-align:center; }
+  #entrar { min-height:54px; font-size:21px; }
+  #outra { display:grid; gap:8px; padding-top:14px; margin-top:4px; border-top:2px solid #e8d3b5; }
+  #outra div { display:flex; gap:10px; }
   #codigo { text-transform:uppercase; letter-spacing:.12em; }
-  #codigo::placeholder { letter-spacing:0; text-transform:none; color:var(--fraco); }
-  dialog { width:min(420px,calc(100vw - 32px)); padding:24px; color:var(--texto); background:var(--mesa); border:1px solid var(--borda); border-radius:16px; }
-  dialog::backdrop { background:rgba(0,0,0,.6); }
+  #codigo::placeholder { letter-spacing:0; text-transform:none; color:#8a6f5f; }
+  #usar, #whats { --cor:var(--menta); }
+  #nova { --cor:var(--madeira); }
+  dialog::backdrop { background:rgba(38,20,13,.55); }
   dialog form { display:grid; gap:12px; }
-  select { width:100%; min-height:48px; padding:10px; font:inherit; color:var(--texto); background:var(--fundo); border:1px solid var(--borda); border-radius:10px; }
+  dialog h2 { font-size:32px; text-align:center; }
+  #testar, #som { --cor:var(--azul); }
   meter { width:100%; height:22px; }
 
   #jogo { position:fixed; inset:0; pointer-events:none; }
   #jogo button, #caso { pointer-events:auto; }
-  #placar { position:absolute; top:12px; left:50%; translate:-50% 0; width:min(460px,calc(100vw - 24px)); padding:12px 18px; text-align:center; background:var(--mesa); border-radius:14px; }
-  #placar h2 { font-size:24px; }
-  #tempo { font-variant-numeric:tabular-nums; color:var(--ouro); }
-  #papel { font-weight:650; color:var(--ouro); }
-  #problema { margin-top:8px; padding-top:8px; border-top:1px solid var(--borda); display:grid; justify-items:center; gap:8px; }
-  #problema p { color:var(--erro); }
-  #caso { position:fixed; left:12px; top:12px; width:270px; padding:12px 16px; background:var(--mesa); border-radius:14px; }
-  #caso summary { font-weight:650; cursor:pointer; }
-  #caso ul { margin:8px 0 0; padding-left:20px; color:var(--fraco); }
-  #convite p { padding:6px 14px; text-align:center; background:var(--mesa); border-radius:10px; }
-  #convite strong { font-size:24px; letter-spacing:.12em; color:var(--ouro); user-select:all; pointer-events:auto; }
+  #placar { position:absolute; top:12px; left:50%; translate:-50% 0; width:max-content; max-width:min(480px,calc(100vw - 24px)); padding:8px 22px 10px; text-align:center; color:#fff; background:var(--pilula); border-radius:18px; box-shadow:0 3px 8px rgba(0,0,0,.25); }
+  #placar h2 { font-size:28px; line-height:1.2; color:#fff; -webkit-text-stroke:5px rgba(0,0,0,.85); }
+  #tempo { font-variant-numeric:tabular-nums; }
+  #papel { color:var(--ouro); }
+  #problema { margin-top:8px; padding-top:8px; border-top:2px solid rgba(255,255,255,.2); display:grid; justify-items:center; gap:8px; }
+  #problema p { color:#ffb3a1; }
+  /* cartão de pedido */
+  #caso { position:fixed; left:14px; top:14px; width:280px; padding:10px 14px 12px; background:rgba(255,247,224,.97); border-top:6px solid #ed5c4d; border-radius:12px; box-shadow:0 3px 8px rgba(0,0,0,.25); }
+  #caso summary { font-size:19px; cursor:pointer; }
+  #caso p, #caso ul { font-size:15px; font-weight:700; }
+  #caso ul { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:5px; }
+  #caso li { display:flex; gap:8px; }
+  #caso li::before { content:""; flex:none; width:12px; height:12px; margin-top:4px; border-radius:50%; background:var(--verde); }
+  #caso li:nth-child(2)::before { background:var(--laranja); }
+  #caso li:nth-child(3)::before { background:var(--vermelho); }
+  #convite p { padding:4px 18px 8px; text-align:center; background:var(--creme); border-top:6px solid var(--laranja); border-radius:14px; box-shadow:0 3px 8px rgba(0,0,0,.25); }
+  #convite strong { font-size:32px; line-height:1.2; letter-spacing:.08em; user-select:all; pointer-events:auto; }
   #baixo { position:absolute; inset:auto 0 0; padding:12px; display:grid; justify-items:center; gap:10px; }
-  #baixo > div { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
-  #baixo #convite { position:fixed; right:12px; top:12px; display:grid; }
-  #votar button { min-width:150px; min-height:60px; font-size:20px; }
-  #dica { padding:4px 12px; border-radius:8px; background:var(--mesa); font-size:14px; text-align:center; }
-  #pessoas { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
-  #pessoas li { padding:4px 12px; border-radius:99px; background:var(--mesa); border:2px solid transparent; font-size:14px; }
-  #pessoas li.falando { border-color:var(--voz); }
-  #pessoas small { color:var(--fraco); }
-  #mudo[aria-pressed=true] { color:var(--erro); border-color:var(--erro); }
-  #carimbo { position:absolute; top:42%; left:50%; translate:-50% -50%; width:max-content; max-width:94vw; padding:14px 28px; text-align:center; font-size:clamp(34px,8vw,84px); font-weight:700; line-height:1.05; background:var(--mesa); border:5px solid currentColor; border-radius:12px; rotate:-4deg; color:var(--ouro); }
-  #carimbo small { display:block; margin-top:8px; font:600 18px/1.35 system-ui,sans-serif; color:var(--texto); }
-  #carimbo.culpado { color:var(--erro); }
-  #carimbo.inocente { color:var(--voz); }
+  #baixo > div { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+  #baixo #convite { position:fixed; right:14px; top:14px; display:grid; }
+  #votar button { min-width:160px; min-height:62px; font-size:23px; opacity:.85; }
+  #votar button[aria-pressed=true] { opacity:1; outline:5px solid var(--ouro); }
+  #votar [data-voto=culpado] { --cor:var(--vermelho); }
+  #votar [data-voto=inocente] { --cor:var(--verde); }
+  #comecar { --cor:var(--verde); }
+  #pular, #mudo { --cor:var(--roxo); }
+  #mudo[aria-pressed=true] { --cor:var(--vermelho); }
+  #sair { --cor:var(--telha); }
+  #dica { padding:5px 16px; border-radius:16px; color:#fff; background:rgba(31,20,15,.78); font-size:15px; text-align:center; }
+  #pessoas { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; justify-content:center; gap:7px; }
+  #pessoas li { padding:3px 14px; border-radius:14px; background:rgba(255,247,224,.94); border:3px solid transparent; font-size:15px; box-shadow:0 3px 6px rgba(0,0,0,.2); }
+  #pessoas li.falando { border-color:#35c455; }
+  #pessoas small { color:#7a5341; }
+  #carimbo { position:absolute; top:42%; left:50%; translate:-50% -50%; width:max-content; max-width:94vw; padding:16px 34px 20px; text-align:center; font-size:clamp(34px,8vw,84px); line-height:1.05; color:var(--laranja); -webkit-text-stroke:12px var(--tinta); paint-order:stroke fill; stroke-linejoin:round; background:var(--creme); border-top:12px solid currentColor; border-radius:26px; box-shadow:0 8px 28px rgba(0,0,0,.4); rotate:-4deg; }
+  #carimbo small { display:block; margin-top:8px; font:800 18px/1.35 "Segoe UI",system-ui,sans-serif; color:var(--tinta); -webkit-text-stroke:0; }
+  #carimbo.culpado { color:var(--vermelho); }
+  #carimbo.inocente { color:var(--verde); }
   @media (max-width:1060px) {
     #caso { position:static; width:min(420px,100%); }
     #baixo #convite { position:static; display:flex; align-items:center; }
-    #placar h2 { font-size:20px; }
+    #placar h2 { font-size:23px; }
     #carimbo { top:36%; }
+  }
+  @media (max-width:560px) {
+    #entrada, dialog { padding:16px 20px 22px; }
+    #jogo button { padding:8px 14px; font-size:16px; }
   }
 </style>
 </head>
@@ -205,6 +230,29 @@ function problema(tipo, texto, acao = tipo) {
 }
 
 // ---------- Pessoas e voz ----------
+const faixaViva = t => t?.kind === 'audio' && t.readyState === 'live' && !t.muted
+const comSom = stream => !!stream?.getAudioTracks().some(faixaViva)
+
+function ouvir(id, p, stream) {
+  if (p.stream === stream) return
+  p.stream = stream
+  p.fonte?.disconnect()
+  p.fonte = null
+  p.analisador = audioCtx.createAnalyser()
+  if (stream.getAudioTracks().length) { // stream vazio daria erro aqui; vigiarVozes acha a voz depois
+    p.fonte = audioCtx.createMediaStreamSource(stream)
+    p.fonte.connect(p.analisador)
+  }
+  if (id === euId) return
+  if (!p.audio) {
+    p.audio = new Audio()
+    // Celular pausa o som ao tirar o fone ou atender ligação.
+    p.audio.onpause = () => { if (pessoas.has(id)) tocar(p.audio) }
+  }
+  p.audio.srcObject = stream
+  tocar(p.audio)
+}
+
 function mostrar(id, stream, dados) {
   let p = pessoas.get(id)
   if (!p) {
@@ -214,22 +262,8 @@ function mostrar(id, stream, dados) {
     p = { li, desde: id === euId ? desde : Number(dados?.desde) || Infinity }
     pessoas.set(id, p)
   }
-  if (p.stream !== stream) {
-    p.stream = stream
-    p.fonte?.disconnect()
-    p.fonte = audioCtx.createMediaStreamSource(stream)
-    p.analisador = audioCtx.createAnalyser()
-    p.fonte.connect(p.analisador)
-    if (id !== euId) {
-      if (!p.audio) {
-        p.audio = new Audio()
-        // Celular pausa o som ao tirar o fone ou atender ligação.
-        p.audio.onpause = () => { if (pessoas.has(id)) tocar(p.audio) }
-      }
-      p.audio.srcObject = stream
-      tocar(p.audio)
-    }
-  }
+  // Atualização de nome/mudo repete o stream antigo: não trocar uma voz que está chegando por ele.
+  if (id === euId || !comSom(p.stream) || comSom(stream)) ouvir(id, p, stream)
   p.nome = String(dados?.nome ?? '').trim().slice(0, 24) || 'Sem nome'
   p.estado = { sem: 'só ouvindo', mudo: 'mudo' }[dados?.estado] ?? ''
   if (id !== euId) {
@@ -244,7 +278,7 @@ function remover(id) {
   const p = pessoas.get(id)
   if (!p) return
   p.audio?.pause()
-  p.fonte.disconnect()
+  p.fonte?.disconnect()
   p.li.remove()
   pessoas.delete(id)
   cena.remover(id)
@@ -282,15 +316,21 @@ function reviverSom() {
 const falhas = new Map()
 function vigiarVozes() {
   setInterval(() => {
-    for (const id of Object.keys(sala.getPeers())) {
-      const p = pessoas.get(id), faixa = p?.stream.getAudioTracks()[0]
-      const ruim = !p || (p.estado !== 'só ouvindo' && (!faixa || faixa.muted || faixa.readyState === 'ended'))
+    for (const [id, { connection }] of Object.entries(sala.getPeers())) {
+      const p = pessoas.get(id)
+      // Quando os dois ligam o som juntos, a biblioteca pode entregar um stream já descartado;
+      // a voz de verdade chega por outra faixa da mesma ligação.
+      if (p && !comSom(p.stream)) {
+        const faixa = connection?.getReceivers().map(r => r.track).find(faixaViva)
+        if (faixa) ouvir(id, p, new MediaStream([faixa]))
+      }
+      const ruim = !p || (p.estado !== 'só ouvindo' && !comSom(p.stream))
       const vezes = ruim ? (falhas.get(id) ?? 0) + 1 : 0
       falhas.set(id, vezes)
-      if (vezes >= 2 && vezes <= 7) canais.voz.send(1, { target: id }).catch(console.error)
-      if (vezes === 7) problema('conexao', `O som de ${p?.nome ?? 'alguém'} não está chegando. Peça para sair e entrar de novo.`)
+      if (vezes >= 8 && vezes <= 28 && vezes % 4 === 0) canais.voz.send(1, { target: id }).catch(console.error)
+      if (vezes === 28) problema('conexao', `O som de ${p?.nome ?? 'alguém'} não está chegando. Peça para sair e entrar de novo.`)
     }
-  }, 4000)
+  }, 1000)
 }
 
 // ---------- Microfone ----------
