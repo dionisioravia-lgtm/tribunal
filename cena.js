@@ -5,14 +5,18 @@ const OLHOS = 1.65, PE_DIREITO = 5.6, DEGRAU = 0.9
 const FONTE = '"Segoe UI Black","Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif'
 const AZUL = [0.25, 0.55, 0.95], VERMELHO = [0.93, 0.33, 0.3], VERDE = [0.35, 0.78, 0.4], AMARELO = [1, 0.75, 0.2]
 const ROXO = [0.68, 0.42, 0.9], CIANO = [0.2, 0.78, 0.78], ROSA = [0.95, 0.55, 0.75], MARROM = [0.6, 0.45, 0.28]
-const CORES_PAPEL = { juiz: ROXO, promotor: VERMELHO, advogado: AZUL, reu: AMARELO, jurado: VERDE }
+const CORES_PAPEL = { juiz: ROXO, promotor: VERMELHO, advogado: AZUL, reu: AMARELO, jurado: VERDE, testemunha: CIANO, jornalista: ROSA, oficial: MARROM, autor: AMARELO }
 // Roupa de cada papel: [terno ou toga, gravata]
 const ROUPAS = {
   juiz: [[0.15, 0.13, 0.17], [0.62, 0.14, 0.16]],
   promotor: [[0.5, 0.12, 0.15], [0.96, 0.76, 0.3]],
   advogado: [[0.14, 0.25, 0.5], [0.85, 0.24, 0.22]],
   reu: [[0.93, 0.52, 0.16], [0.2, 0.18, 0.2]],
-  jurado: [[0.18, 0.4, 0.27], [0.95, 0.8, 0.4]]
+  jurado: [[0.18, 0.4, 0.27], [0.95, 0.8, 0.4]],
+  testemunha: [[0.16, 0.45, 0.48], [0.97, 0.7, 0.3]],
+  jornalista: [[0.72, 0.36, 0.52], [0.98, 0.93, 0.7]],
+  oficial: [[0.36, 0.29, 0.18], [0.12, 0.12, 0.14]],
+  autor: [[0.45, 0.34, 0.6], [0.95, 0.85, 0.5]]
 }
 const TERNOS = [[0.2, 0.22, 0.27], [0.14, 0.2, 0.36], [0.4, 0.27, 0.18], [0.42, 0.44, 0.48], [0.28, 0.17, 0.3]]
 const CABELOS = [[0.13, 0.09, 0.08], [0.36, 0.2, 0.11], [0.85, 0.62, 0.28], [0.6, 0.25, 0.1], [0.55, 0.53, 0.52]]
@@ -21,11 +25,16 @@ const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Lugar de cada papel: [x, z, direção]. Direção 0 olha para o juiz.
 const LUGARES = {
-  juiz: [[0, -9.5, Math.PI]],
+  juiz: [[0, -9.3, Math.PI]],
   reu: [[-5.2, -5.4, Math.PI * 1.15]],
   promotor: [[3, 1.1, 0]],
   advogado: [[-3, 1.1, 0]],
-  jurado: [7, 8.7].flatMap(x => [-5.8, -4.2, -2.6, -1].map(z => [x, z, Math.PI / 2]))
+  testemunha: [[5.4, 1.75, 0.2]],
+  tribuna: [[0, -4.5, Math.PI]],
+  jornalista: [[-6.7, 1.1, -0.3]],
+  oficial: [[5.6, -9, Math.PI]],
+  autor: [[-8.5, -1.9, -Math.PI / 2]],
+  jurado: [-5.8, -4.2, -2.6, -1].map(z => [6.75, z, Math.PI / 2])
 }
 
 // A luz "abraça" o objeto, como no Godot (Lambert Wrap): é o que dá a cara de desenho animado.
@@ -137,7 +146,7 @@ export function criarCena(canvas) {
 
   const cena = new THREE.Scene()
   cena.background = cor([0.55, 0.7, 0.9])
-  const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 60)
+  const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 60)
   camera.rotation.order = 'YXZ'
   cena.add(camera)
 
@@ -328,10 +337,10 @@ export function criarCena(canvas) {
   caixa(2, 0.016, 13, vermelho, 0, 0.01, 4.6, false)
 
   // Mesa do juiz, sobre um degrau de madeira
-  caixa(8, DEGRAU, 4, mogno, 0, DEGRAU / 2, -10)
+  caixa(8, DEGRAU - 0.06, 4, mogno, 0, DEGRAU / 2 - 0.03, -10)
   caixa(8.1, 0.06, 4.1, tampo, 0, DEGRAU - 0.03, -10)
   em(0, 0, -7.6, 0, () => movel(6.4, 1.4, 0.94))
-  peca('cilindro', [0.2, 0.05, 0.2], poste, 1.1, 1.425, -7.6)
+  peca('cilindro', [0.2, 0.05, 0.2], poste, 0, 1.425, -7.4)
   const martelo = new THREE.Group()
   const cabeca = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.34, 20), liso(0.55, 0.33, 0.17))
   cabeca.rotation.z = Math.PI / 2
@@ -346,7 +355,7 @@ export function criarCena(canvas) {
     martelo.add(anel)
   }
   martelo.traverse(o => { o.castShadow = true })
-  martelo.position.set(1.1, 1.56, -7.6)
+  martelo.position.set(0, 1.56, -7.4)
   cena.add(martelo)
 
   letreiro('JUIZ', 1.5, 0.34, 0, 0.75, -7.02)
@@ -431,6 +440,16 @@ export function criarCena(canvas) {
     })
   }
 
+  // Mesinhas da testemunha, da imprensa, do oficial e do autor; tribuna no meio da sala
+  for (const [x, z, giro] of [[5.4, 0.75, 0], [-6.7, 0, 0], [5.6, -8.1, 0], [-7.6, -1.9, Math.PI / 2]]) em(x, 0, z, giro, () => movel(1.3, 1, 0.66, [-1, 1]))
+  letreiro('TESTEMUNHA', 1.2, 0.26, 5.4, 0.55, 1.13)
+  letreiro('IMPRENSA', 1.1, 0.26, -6.7, 0.55, 0.38)
+  em(0, 0, -3.8, 0, () => movel(1.1, 0.95, 0.4, [-1, 1]))
+
+  // Telão pendurado no meio, legível dos dois lados
+  for (const s of [-1, 1]) caixa(0.03, 1.1, 0.03, latao, s * 1.5, PE_DIREITO - 0.6, -3.6, false)
+  caixa(3.6, 1.66, 0.1, mogno, 0, 3.75, -3.6)
+
   // Plantas
   const VERDES = [liso(0.25, 0.55, 0.22), liso(0.32, 0.65, 0.28), liso(0.2, 0.45, 0.18)]
   for (const [x, z] of [[-9.3, -11.3], [9.3, -11.3], [-9.3, 11.3], [9.3, 11.3], [-2.2, 11.3], [2.2, 11.3]]) em(x, 0, z, 0, () => {
@@ -472,6 +491,277 @@ export function criarCena(canvas) {
 
   const altura = (x, z) =>
     Math.abs(x) < 4 && z < -8 ? DEGRAU : x > 8.3 && z > -6.9 && z < 0.1 ? 0.4 : 0
+
+  // --- Coisas que dá para clicar. A mira usa esferas em volta de cada uma. ---
+  const objetos = []
+  const malha = (geo, material, x = 0, y = 0, z = 0) => {
+    const m = new THREE.Mesh(geo, material)
+    m.position.set(x, y, z)
+    m.castShadow = true
+    return m
+  }
+  const G = {
+    disco: new THREE.CylinderGeometry(1, 1, 1, 24), bola: new THREE.SphereGeometry(1, 18, 12), cubo: FORMAS.cubo,
+    domo: new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), argola: new THREE.TorusGeometry(1, 0.2, 8, 24)
+  }
+  const forma = (geo, material, [l, a, p], x, y, z) => {
+    const m = malha(geo, material, x, y, z)
+    m.scale.set(l, a, p)
+    return m
+  }
+  function objeto(papel, indice, acao, valor, [x, y, z], raio, ...malhas) {
+    const g = new THREE.Group()
+    g.position.set(x, y, z)
+    g.add(...malhas)
+    cena.add(g)
+    objetos.push({ tipo: 'objeto', papel, indice, acao, valor, grupo: g, raio, aperto: 0 })
+    return g
+  }
+  const botao = c => [forma(G.disco, preto, [0.15, 0.05, 0.15], 0, 0.025, 0), forma(G.domo, liso(...c), [0.115, 0.1, 0.115], 0, 0.05, 0)]
+  const BOTAO = { promotor: [0.93, 0.2, 0.18], advogado: [0.18, 0.45, 0.95] }
+  const aco = liso(0.72, 0.75, 0.8), papelMat = liso(0.98, 0.96, 0.9)
+
+  objeto('juiz', 0, 'botao', 'promotor', [0.42, 1.4, -7.7], 0.2, ...botao(BOTAO.promotor))
+  objeto('juiz', 0, 'botao', 'advogado', [-0.42, 1.4, -7.7], 0.2, ...botao(BOTAO.advogado))
+  // Gaiola = culpado; algema quebrada = inocente
+  objeto('juiz', 0, 'sentenca', 'culpado', [1.05, 1.4, -7.65], 0.24,
+    forma(G.disco, preto, [0.17, 0.03, 0.17], 0, 0.015, 0), forma(G.domo, preto, [0.17, 0.09, 0.17], 0, 0.28, 0), forma(G.bola, liso(0.93, 0.2, 0.18), [0.07, 0.07, 0.07], 0, 0.1, 0),
+    ...Array.from({ length: 8 }, (_, i) => forma(G.disco, aco, [0.01, 0.27, 0.01], Math.cos(i * Math.PI / 4) * 0.155, 0.15, Math.sin(i * Math.PI / 4) * 0.155)))
+  const algemaSolta = [-1, 1].map(s => {
+    const m = forma(G.argola, aco, [0.08, 0.08, 0.08], s * 0.11, 0.17, 0)
+    m.rotation.z = s * 0.5
+    return m
+  })
+  objeto('juiz', 0, 'sentenca', 'inocente', [-1.05, 1.4, -7.65], 0.24, forma(G.disco, liso(0.3, 0.72, 0.38), [0.2, 0.05, 0.2], 0, 0.025, 0), ...algemaSolta)
+
+  const luzes = {}
+  for (const [lado, x] of [['promotor', 3], ['advogado', -3]]) {
+    objeto(lado, 0, 'documento', null, [x - 0.6, 1.03, 0], 0.34, forma(G.cubo, papelMat, [0.3, 0.02, 0.4], 0, 0.01, 0))
+    objeto(lado, 0, 'sino', null, [x + 0.02, 1, 0.22], 0.17, forma(G.disco, preto, [0.1, 0.03, 0.1], 0, 0.015, 0), forma(G.domo, latao, [0.09, 0.09, 0.09], 0, 0.03, 0), forma(G.bola, latao, [0.018, 0.018, 0.018], 0, 0.13, 0))
+    luzes[lado] = new THREE.MeshBasicMaterial()
+    const sirene = new THREE.Group()
+    sirene.position.set(x + 1.25, 1, 0.1)
+    sirene.add(forma(G.disco, preto, [0.13, 0.06, 0.13], 0, 0.03, 0), forma(G.domo, luzes[lado], [0.1, 0.17, 0.1], 0, 0.06, 0))
+    cena.add(sirene)
+  }
+  function sirenes(vez) {
+    for (const lado in luzes) luzes[lado].color.copy(vez === lado ? cor([0.25, 1, 0.35]).multiplyScalar(1.9) : cor(BOTAO[lado]).multiplyScalar(0.45))
+  }
+  sirenes(null)
+
+  const bandeiras = LUGARES.jurado.map(([, z], i) => {
+    objeto('jurado', i, 'quadro', null, [5.92, 1.02, z], 0.24, (() => {
+      const m = forma(G.cubo, liso(0.16, 0.3, 0.24), [0.03, 0.32, 0.44], 0, 0.12, 0)
+      m.rotation.z = 0.9
+      return m
+    })())
+    objeto('jurado', i, 'voto', 'culpado', [5.95, 1, z + 0.42], 0.17, ...botao(BOTAO.promotor))
+    objeto('jurado', i, 'voto', 'inocente', [5.95, 1, z - 0.42], 0.17, ...botao([0.25, 0.75, 0.35]))
+    const m = forma(G.cubo, new THREE.MeshLambertMaterial(), [0.03, 0.5, 0.36], 5.55, 0.56, z)
+    cena.add(m)
+    return m.material
+  })
+  const bandeira = (i, voto) => bandeiras[i]?.color.copy(cor(voto === 'culpado' ? [0.9, 0.2, 0.18] : voto === 'inocente' ? [0.25, 0.75, 0.35] : [0.75, 0.7, 0.62]))
+  bandeiras.forEach((_, i) => bandeira(i))
+
+  objeto('jornalista', 0, 'maquina', null, [-6.7, 1, 0], 0.32,
+    forma(G.cubo, liso(0.2, 0.36, 0.4), [0.46, 0.14, 0.36], 0, 0.07, 0), forma(G.disco, preto, [0.05, 0.5, 0.05], 0, 0.19, -0.1), forma(G.cubo, papelMat, [0.3, 0.26, 0.01], 0, 0.33, -0.1),
+    ...Array.from({ length: 12 }, (_, i) => forma(G.disco, papelMat, [0.016, 0.02, 0.016], (i % 6 - 2.5) * 0.06, 0.15, 0.04 + (i > 5 ? 0.07 : 0))))
+  cena.children.at(-1).children[1].rotation.z = Math.PI / 2
+
+  // Cachorro do oficial: dá para fazer carinho
+  const pelo = liso(0.82, 0.58, 0.32), peloClaro = liso(0.97, 0.88, 0.72), nariz = liso(0.1, 0.08, 0.08)
+  const cabecaCao = new THREE.Group()
+  cabecaCao.position.set(0, 0.66, 0.1)
+  cabecaCao.add(forma(G.bola, pelo, [0.19, 0.18, 0.18], 0, 0, 0), forma(G.bola, peloClaro, [0.1, 0.08, 0.1], 0, -0.05, 0.15), forma(G.bola, nariz, [0.035, 0.028, 0.03], 0, -0.02, 0.25),
+    ...[-1, 1].flatMap(s => [forma(G.bola, nariz, [0.024, 0.03, 0.02], s * 0.075, 0.04, 0.165), forma(G.bola, liso(0.5, 0.31, 0.16), [0.05, 0.12, 0.08], s * 0.18, -0.02, 0)]))
+  const rabo = forma(G.bola, pelo, [0.045, 0.16, 0.045], 0, 0.32, -0.26)
+  const cao = objeto('oficial', 0, 'cao', null, [6.75, 0, -8], 0.42,
+    forma(G.bola, pelo, [0.2, 0.3, 0.24], 0, 0.3, 0), forma(G.bola, peloClaro, [0.13, 0.2, 0.12], 0, 0.3, 0.14), rabo, cabecaCao,
+    ...[-1, 1].map(s => forma(G.bola, peloClaro, [0.07, 0.05, 0.11], s * 0.11, 0.05, 0.2)))
+  cao.rotation.y = Math.PI + 0.7
+  let carinho = 0
+
+  // --- Telão: o acusado à esquerda e a última prova à direita ---
+  const lona = document.createElement('canvas')
+  lona.width = 1024
+  lona.height = 448
+  const lonaTex = new THREE.CanvasTexture(lona)
+  lonaTex.colorSpace = THREE.SRGBColorSpace
+  lonaTex.anisotropy = 4
+  for (const s of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.4875), new THREE.MeshBasicMaterial({ map: lonaTex, toneMapped: false }))
+    m.position.set(0, 3.75, -3.6 + s * 0.06)
+    m.rotation.y = s < 0 ? Math.PI : 0
+    cena.add(m)
+  }
+  const TELAO = new THREE.Vector3(0, 3.75, -3.6)
+  function escrever(g, texto, x, y, largura, passo, maximo) {
+    let linha = '', n = 0
+    for (const p of texto.split(' ')) {
+      if (linha && g.measureText(linha + ' ' + p).width > largura) {
+        if (++n === maximo) return g.fillText(linha + '…', x, y)
+        g.fillText(linha, x, y)
+        y += passo
+        linha = p
+      } else linha = linha ? linha + ' ' + p : p
+    }
+    g.fillText(linha, x, y, largura)
+  }
+  let pedidoTelao = 0, telaoAtual = ''
+  async function telao(d) {
+    const chave = JSON.stringify(d)
+    if (chave === telaoAtual) return
+    telaoAtual = chave
+    const pedido = ++pedidoTelao
+    const abrir = async src => {
+      if (!src) return null
+      const i = new Image()
+      i.src = src
+      return i.decode().then(() => i, () => null)
+    }
+    const [foto, arte] = await Promise.all([abrir(d?.foto), abrir(d?.prova?.arte)])
+    if (pedido !== pedidoTelao) return
+    const g = lona.getContext('2d')
+    g.fillStyle = '#fff7e0'
+    g.fillRect(0, 0, 1024, 448)
+    g.textAlign = 'center'
+    g.textBaseline = 'alphabetic'
+    if (!d?.nome) {
+      g.fillStyle = '#542b1a'
+      g.font = `800 92px ${FONTE}`
+      g.fillText(d?.titulo ?? 'TRIBUNAL', 512, 220)
+      g.font = `700 38px ${FONTE}`
+      g.fillText(d?.sub ?? 'Aqui o caos é a lei', 512, 300)
+      lonaTex.needsUpdate = true
+      return
+    }
+    g.fillStyle = '#f0d9b0'
+    g.fillRect(0, 0, 370, 448)
+    g.fillStyle = '#d8b98a'
+    g.fillRect(75, 24, 220, 220)
+    if (foto) g.drawImage(foto, 75, 24, 220, 220)
+    else {
+      g.fillStyle = '#f3c9a0'
+      g.beginPath(); g.arc(185, 138, 82, 0, 7); g.fill()
+      g.fillStyle = '#26140d'
+      for (const x of [155, 215]) { g.beginPath(); g.arc(x, 126, 12, 0, 7); g.fill() }
+      g.fillRect(160, 168, 50, 8)
+    }
+    if (d.sentenca === 'culpado') {
+      g.fillStyle = '#2b2b30'
+      for (let x = 80; x < 295; x += 35) g.fillRect(x, 20, 11, 228)
+    }
+    g.fillStyle = '#542b1a'
+    g.font = `800 34px ${FONTE}`
+    g.fillText(d.nome, 185, 290, 340)
+    g.font = '700 25px "Segoe UI",system-ui,sans-serif'
+    escrever(g, d.crime, 185, 326, 340, 31, 4)
+    if (d.sentenca) {
+      g.fillStyle = d.sentenca === 'culpado' ? '#d94033' : '#3a9c50'
+      g.font = `800 104px ${FONTE}`
+      g.fillText(d.sentenca.toUpperCase(), 697, 260, 610)
+    } else if (d.prova) {
+      g.fillStyle = d.prova.lado === 'promotor' ? '#d94033' : '#3f73c9'
+      g.fillRect(370, 0, 654, 70)
+      g.fillStyle = '#fff'
+      g.font = `800 38px ${FONTE}`
+      g.fillText(d.prova.lado === 'promotor' ? 'PROVA DA PROMOTORIA' : 'PROVA DA DEFESA', 697, 49, 620)
+      g.fillStyle = '#542b1a'
+      g.font = `800 ${arte ? 38 : 48}px ${FONTE}`
+      escrever(g, d.prova.texto, 697, arte ? 118 : 150, 600, arte ? 44 : 58, arte ? 2 : 5)
+      if (arte) g.drawImage(arte, 542, 186, 310, 194 + 44)
+      if (d.prova.fora) {
+        g.save()
+        g.translate(697, 250)
+        g.rotate(-0.2)
+        g.fillStyle = 'rgba(255,247,224,.88)'
+        g.fillRect(-300, -66, 600, 120)
+        g.fillStyle = '#d94033'
+        g.font = `800 92px ${FONTE}`
+        g.fillText('DESCARTADA', 0, 28, 570)
+        g.restore()
+      }
+    } else {
+      g.fillStyle = '#8a6f5f'
+      g.font = `800 46px ${FONTE}`
+      g.fillText('Nenhuma prova ainda', 697, 240, 600)
+    }
+    lonaTex.needsUpdate = true
+  }
+  telao(null)
+
+  // --- Ferramentas: o mesmo modelo na sua mão e na mão dos outros ---
+  function criarFerramenta(nome) {
+    const g = new THREE.Group()
+    const vara = (material, r, a, y) => forma(G.disco, material, [r, a, r], 0, y, 0)
+    if (nome === 'martelo') {
+      const m = martelo.clone()
+      m.position.set(0, 0.42, 0)
+      m.rotation.set(-Math.PI / 2, 0, 0)
+      m.scale.setScalar(0.72)
+      g.add(m)
+    } else if (nome === 'bastao') {
+      g.add(vara(liso(0.86, 0.62, 0.38), 0.022, 0.3, 0.1), vara(liso(0.8, 0.54, 0.3), 0.045, 0.34, 0.4), forma(G.bola, liso(0.8, 0.54, 0.3), [0.045, 0.03, 0.045], 0, 0.57, 0))
+    } else if (nome === 'varinha') {
+      g.add(vara(preto, 0.013, 0.4, 0.2), vara(branco, 0.014, 0.05, 0.4), forma(G.bola, brilho([1, 0.85, 0.3], 1.6), [0.045, 0.045, 0.045], 0, 0.46, 0))
+    } else if (nome === 'algemas') {
+      for (const s of [-1, 1]) g.add(forma(G.argola, aco, [0.07, 0.07, 0.07], s * 0.085, 0.16, 0))
+    } else if (nome === 'bolinha' || nome === 'aviao') g.add(fazPapel(nome === 'aviao'))
+    g.traverse(o => { o.castShadow = false })
+    return g
+  }
+  const aviaoGeo = new THREE.BufferGeometry()
+  aviaoGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.17, -0.11, 0.02, 0.12, 0, 0, 0.12, 0, 0, -0.17, 0, 0, 0.12, 0.11, 0.02, 0.12, 0, 0, -0.17, 0, -0.06, 0.12, 0, 0, 0.12], 3))
+  aviaoGeo.computeVertexNormals()
+  const bolinhaGeo = new THREE.IcosahedronGeometry(0.06, 1)
+  const papelDuplo = new THREE.MeshLambertMaterial({ color: cor([0.98, 0.96, 0.9]), side: THREE.DoubleSide, flatShading: true })
+  function fazPapel(aviao) {
+    const m = malha(aviao ? aviaoGeo : bolinhaGeo, papelDuplo, 0, 0.13, 0)
+    return m
+  }
+  const guardar = (pai, nome) => {
+    if (pai.userData.nome === nome) return
+    pai.userData.nome = nome
+    pai.clear()
+    if (nome) pai.add(criarFerramenta(nome))
+  }
+
+  // Bolinhas e aviõezinhos voando: cada tela calcula o mesmo voo a partir do mesmo arremesso.
+  const voando = []
+  function atirar(de, [x, y0, z], [vx, vy, vz], aviao) {
+    if (voando.length > 40) cena.remove(voando.shift().m)
+    const m = fazPapel(aviao)
+    m.position.set(x, y0, z)
+    cena.add(m)
+    voando.push({ m, de, aviao, v: new THREE.Vector3(vx, vy, vz), vida: 9, caiu: false })
+  }
+  function voar(dt) {
+    for (let i = voando.length - 1; i >= 0; i--) {
+      const b = voando[i], p = b.m.position
+      if ((b.vida -= dt) <= 0) { cena.remove(b.m); voando.splice(i, 1); continue }
+      if (b.caiu) continue
+      b.v.y -= (b.aviao ? 1.1 : 7) * dt
+      p.addScaledVector(b.v, dt)
+      if (b.aviao) b.m.lookAt(p.x - b.v.x, p.y - b.v.y, p.z - b.v.z)
+      else b.m.rotation.x += dt * 9
+      for (const [id, a] of avatares) {
+        const c = a.corpo.position
+        if (id !== b.de && Math.hypot(p.x - c.x, p.z - c.z) < 0.36 && p.y > c.y + 0.4 && p.y < c.y + 1.95) {
+          a.susto = 0.4
+          b.v.multiplyScalar(-0.15)
+        }
+      }
+      if (b.de !== null && Math.hypot(p.x - eu.x, p.z - eu.z) < 0.3 && Math.abs(p.y - camera.position.y) < 0.4) {
+        tremor = 0.3
+        b.v.multiplyScalar(-0.15)
+      }
+      if (Math.abs(p.x) > 9.6 || Math.abs(p.z) > 11.6) b.v.x = b.v.z = 0
+      p.clamp(new THREE.Vector3(-9.7, 0, -11.7), new THREE.Vector3(9.7, PE_DIREITO, 11.7))
+      const chao = altura(p.x, p.z) + 0.05
+      if (p.y < chao) { p.y = chao; b.caiu = true }
+    }
+  }
 
   // --- Personagens: o boneco do Kitchen Chaos de terno ---
   const avatares = new Map()
@@ -589,7 +879,23 @@ export function criarCena(canvas) {
         boneco.add(ombro)
         return ombro
       })
-      a = { corpo, boneco, tintas, paleto, toga, cabelo, peruca: perucaJuiz, terno: TERNOS[(n >>> 10) % TERNOS.length], livre: CORES_LIVRES[n % 8], cabeca, boca, maos, volume: 0, alvo: [0, 3.8, 0, 0], passo: n % 7, anda: 0 }
+      const preso = new THREE.Group(), estrelas = new THREE.Group(), cartaz = new THREE.Group(), ferramenta = new THREE.Group()
+      for (const s of [-1, 1]) preso.add(forma(G.argola, aco, [0.085, 0.085, 0.085], s * 0.09, 0.98, -0.5))
+      for (let i = 0; i < 5; i++) estrelas.add(forma(G.bola, brilho([1, 0.85, 0.25], 1.3), [0.035, 0.035, 0.035], Math.cos(i * 1.257) * 0.27, 1.95, Math.sin(i * 1.257) * 0.27))
+      cartaz.add(forma(G.cubo, new THREE.MeshLambertMaterial(), [0.62, 0.3, 0.03], 0, 1.22, -0.52), forma(G.disco, poste, [0.016, 0.4, 0.016], 0, 0.95, -0.5))
+      const passaro = new THREE.Group(), pena = liso(0.35, 0.68, 0.95)
+      passaro.add(forma(G.bola, pena, [0.2, 0.22, 0.25], 0, 1.05, 0), forma(G.bola, pena, [0.15, 0.15, 0.15], 0, 1.33, -0.12), forma(G.bola, liso(1, 0.68, 0.2), [0.04, 0.035, 0.1], 0, 1.31, -0.29),
+        ...[-1, 1].flatMap(s => [forma(G.bola, olhoCor, [0.024, 0.024, 0.024], s * 0.07, 1.37, -0.24), forma(G.bola, liso(0.25, 0.52, 0.85), [0.04, 0.1, 0.19], s * 0.2, 1.06, 0.03)]))
+      const lousa = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.5), new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }))
+      lousa.position.set(0, 2.05, -0.35)
+      lousa.rotation.y = Math.PI
+      ferramenta.position.set(0, -0.42, -0.04)
+      ferramenta.rotation.x = -1.2
+      maos[1].add(ferramenta)
+      boneco.add(preso, cartaz)
+      corpo.add(estrelas, passaro, lousa)
+      for (const o of [preso, estrelas, cartaz, passaro, lousa]) o.visible = false
+      a = { preso, estrelas, cartaz, passaro, lousa, ferramenta, tonto: 0, susto: 0, emote: 0, emoteAte: 0, corpo, boneco, tintas, paleto, toga, cabelo, peruca: perucaJuiz, terno: TERNOS[(n >>> 10) % TERNOS.length], livre: CORES_LIVRES[n % 8], cabeca, boca, maos, volume: 0, alvo: [0, 3.8, 0, 0], passo: n % 7, anda: 0 }
       avatares.set(id, a)
       placa(a, nome, a.livre)
       vestir(a)
@@ -603,12 +909,22 @@ export function criarCena(canvas) {
   minhaMao.scale.setScalar(1.25)
   minhaMao.rotation.set(0.14, 0.244, 0.07)
   minhaMao.visible = false
+  const minhaFerramenta = new THREE.Group()
+  minhaFerramenta.position.set(0, 0.02, -0.03)
+  minhaFerramenta.rotation.x = -0.5
+  minhaMao.add(minhaFerramenta)
   minhaMao.traverse(o => { o.castShadow = false })
   camera.add(minhaMao)
+  // Plaquinha na sua frente quando você está depondo
+  const minhaPlaca = forma(G.cubo, new THREE.MeshLambertMaterial(), [0.5, 0.13, 0.02], 0, -0.42, -0.62)
+  minhaPlaca.castShadow = false
+  minhaPlaca.visible = false
+  camera.add(minhaPlaca)
 
   // --- Jogador ---
   const eu = { x: (Math.random() - 0.5) * 2, z: 3 + Math.random() * 1.5, yaw: 0, pitch: 0 }
-  let dentro = false, tremor = 0, golpe = 0, y = 0
+  let dentro = false, sentado = false, tremor = 0, golpe = 0, gesto = 0, y = 0
+  let meuPapel, meuIndice = 0, semTrava = false, mirado = null
   const teclas = new Set()
   const analogico = { x: 0, z: 0 }
   const toques = new Map()
@@ -618,10 +934,47 @@ export function criarCena(canvas) {
   addEventListener('keyup', e => teclas.delete(e.code))
   addEventListener('blur', () => teclas.clear())
 
+  const fora = { mirar() {}, usar() {}, jogar() {}, trava() {} } // index.html preenche
+  const preso = () => document.pointerLockElement === canvas
+  const olhar = (dx, dy, forca) => {
+    eu.yaw -= dx * forca
+    eu.pitch = THREE.MathUtils.clamp(eu.pitch - dy * forca, -1.2, 1.2)
+  }
+  // O mouse fica preso no jogo: mexeu, a câmera vira. Esc solta.
+  async function prender() {
+    if (preso() || !matchMedia('(pointer: fine)').matches) return
+    try {
+      await canvas.requestPointerLock()
+    } catch {
+      semTrava = true // o navegador recusou: a câmera segue o mouse mesmo solto
+      fora.trava(true, true)
+    }
+  }
+  document.addEventListener('pointerlockchange', () => {
+    semTrava = false
+    fora.trava(preso())
+  })
+  document.addEventListener('mousemove', e => {
+    if (!dentro || !(preso() || (semTrava && e.target === canvas))) return
+    // Alguns navegadores soltam um salto gigante de vez em quando.
+    if (Math.abs(e.movementX) < 300 && Math.abs(e.movementY) < 300) olhar(e.movementX, e.movementY, 0.0022)
+  })
+  canvas.addEventListener('contextmenu', e => e.preventDefault())
+
   canvas.addEventListener('pointerdown', e => {
     if (!dentro) return
+    if (e.pointerType === 'mouse') {
+      if (!preso()) {
+        const seguia = semTrava
+        prender() // tenta de novo a cada clique
+        if (!seguia) return
+      }
+      if (e.button === 0) fora.usar(alvoEm(0, 0))
+      if (e.button === 2) fora.jogar()
+      return
+    }
     canvas.setPointerCapture(e.pointerId)
-    toques.set(e.pointerId, { anda: e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.4, x: e.clientX, y: e.clientY })
+    toques.set(e.pointerId, { anda: !sentado && e.clientX < innerWidth * 0.4, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, quando: e.timeStamp })
   })
   canvas.addEventListener('pointermove', e => {
     const t = toques.get(e.pointerId)
@@ -631,22 +984,55 @@ export function criarCena(canvas) {
       analogico.z = THREE.MathUtils.clamp((e.clientY - t.y) / 50, -1, 1)
       return
     }
-    eu.yaw -= (e.clientX - t.x) * 0.005
-    eu.pitch = THREE.MathUtils.clamp(eu.pitch - (e.clientY - t.y) * 0.005, -1.2, 1.2)
+    olhar(e.clientX - t.x, e.clientY - t.y, 0.005)
     t.x = e.clientX
     t.y = e.clientY
   })
   const soltar = e => {
-    if (toques.get(e.pointerId)?.anda) analogico.x = analogico.z = 0
+    const t = toques.get(e.pointerId)
+    if (!t) return
+    if (t.anda) analogico.x = analogico.z = 0
     toques.delete(e.pointerId)
+    // Toque curto no celular = clique no que está embaixo do dedo
+    if (e.type === 'pointerup' && e.timeStamp - t.quando < 350 && Math.hypot(e.clientX - t.x0, e.clientY - t.y0) < 12) {
+      fora.usar(alvoEm(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2))
+    }
   }
   canvas.addEventListener('pointerup', soltar)
   canvas.addEventListener('pointercancel', soltar)
+
+  const raio = new THREE.Raycaster(), ponto = new THREE.Vector2(), vetor = new THREE.Vector3(), centro = new THREE.Vector3()
+  function alvoEm(px, py) {
+    raio.setFromCamera(ponto.set(px, py), camera)
+    let melhor = null, nota = 1
+    const tentar = (x, y0, z, r, alvo) => {
+      vetor.set(x, y0, z).sub(raio.ray.origin)
+      const frente = vetor.dot(raio.ray.direction)
+      if (frente <= 0) return
+      const d = vetor.addScaledVector(raio.ray.direction, -frente).length() / r
+      if (d < nota) { nota = d; melhor = alvo }
+    }
+    if (sentado) for (const o of objetos) {
+      if (o.papel !== meuPapel || o.indice !== meuIndice) continue
+      centro.copy(o.grupo.position)
+      tentar(centro.x, centro.y + (o.acao === 'cao' ? 0.5 : 0.08), centro.z, o.raio, o)
+    }
+    if (melhor) return melhor
+    for (const [id, a] of avatares) {
+      const p = a.corpo.position, alvo = { tipo: 'pessoa', id }
+      if (!a.corpo.visible) continue
+      tentar(p.x, p.y + 1.6, p.z, 0.34, alvo)
+      tentar(p.x, p.y + 1.05, p.z, 0.45, alvo)
+    }
+    if (!melhor) tentar(TELAO.x, TELAO.y, TELAO.z, 1.1, { tipo: 'telao' })
+    return melhor
+  }
 
   const bate = (x, z) => Math.abs(x) > 9.4 || Math.abs(z) > 11.4 ||
     obstaculos.some(([x0, x1, z0, z1]) => x > x0 - 0.35 && x < x1 + 0.35 && z > z0 - 0.35 && z < z1 + 0.35)
 
   function andar(dt) {
+    if (sentado) return
     let dx = analogico.x, dz = analogico.z
     for (const t of teclas) { dx += DIRECOES[t][0]; dz += DIRECOES[t][1] }
     const tamanho = Math.hypot(dx, dz)
@@ -689,6 +1075,11 @@ export function criarCena(canvas) {
       // Em tela estreita a mão vem mais para o meio, senão some.
       minhaMao.position.set(Math.min(0.34, 0.3 * camera.aspect) + Math.sin(passo) * 0.02 * balanco,
         -0.32 - Math.abs(Math.cos(passo)) * 0.025 * balanco + Math.sin(t * 1.6) * 0.004, -0.6 - Math.max(0, 1 - camera.aspect) * 0.6)
+      gesto = Math.max(0, gesto - dt)
+      minhaMao.rotation.x = 0.14 - Math.sin(gesto / 0.3 * Math.PI) * 0.7
+      minhaMao.position.y += Math.sin(gesto / 0.3 * Math.PI) * 0.06
+      const novo = alvoEm(0, 0)
+      if (novo?.tipo !== mirado?.tipo || novo?.id !== mirado?.id || novo?.grupo !== mirado?.grupo) fora.mirar(mirado = novo)
     } else {
       const giro = calmo ? 0 : Math.sin(t * 0.15) * 3
       camera.position.set(giro, 2.7, 7.5)
@@ -698,6 +1089,15 @@ export function criarCena(canvas) {
 
     golpe = Math.max(0, golpe - dt)
     martelo.position.y = 1.56 + Math.abs(Math.sin(golpe * 8)) * 0.6
+
+    voar(dt)
+    carinho = Math.max(0, carinho - dt)
+    rabo.rotation.z = Math.sin(t * (carinho ? 22 : 5)) * (carinho ? 0.9 : 0.35)
+    cabecaCao.position.y = 0.66 + Math.abs(Math.sin(carinho * 9)) * 0.07
+    for (const o of objetos) {
+      o.aperto = Math.max(0, o.aperto - dt)
+      o.grupo.scale.y = 1 - Math.sin(o.aperto / 0.22 * Math.PI) * 0.35
+    }
 
     for (const a of avatares.values()) {
       const k = Math.min(1, dt * 12)
@@ -724,6 +1124,21 @@ export function criarCena(canvas) {
       a.gesto = (a.gesto ?? 0) + ((fala > 0.12 ? 1 : 0) - (a.gesto ?? 0)) * Math.min(1, dt * 8)
       a.maos[0].rotation.set(s * 1.25 * w + respira + a.gesto * (1 + Math.sin(t * 7) * 0.35), s * 0.2 * w, -abre)
       a.maos[1].rotation.set(-s * 1.25 * w + respira + a.gesto * (0.8 + Math.cos(t * 6) * 0.35), -s * 0.2 * w, abre)
+      if (a.emoteAte > t) {
+        const v = Math.sin(t * 11)
+        if (a.emote === 1) a.maos[1].rotation.set(2.7, 0, 0.35 + v * 0.35)          // acenar
+        if (a.emote === 2) a.maos[1].rotation.set(1.55, 0, 0.05)                    // apontar
+        if (a.emote === 3) for (const m of a.maos) m.rotation.set(1.1 + v * 0.45, 0, 0) // bater na mesa
+        if (a.emote === 4) { for (const m of a.maos) m.rotation.set(2.8, 0, v * 0.2); a.boneco.position.y += Math.abs(v) * 0.12 } // comemorar
+      }
+      if (a.preso.visible) a.maos.forEach((m, i) => m.rotation.set(1.05, 0, i ? -0.75 : 0.75))
+      a.tonto = Math.max(0, a.tonto - dt)
+      a.susto = Math.max(0, a.susto - dt)
+      a.estrelas.visible = a.tonto > 0
+      a.estrelas.rotation.y = t * 5
+      a.cabeca.rotation.z = a.tonto > 0 ? Math.sin(t * 8) * 0.25 : a.susto ? Math.sin(a.susto * 30) * 0.3 : 0
+      a.boneco.visible = !a.passaro.visible
+      a.passaro.position.y = Math.abs(Math.sin(t * 5)) * 0.1
       a.boca.scale.y += (0.001 + fala * 0.034 - a.boca.scale.y) * Math.min(1, dt * 18)
     }
     renderer.render(cena, camera)
@@ -732,11 +1147,71 @@ export function criarCena(canvas) {
   return {
     eu,
     avatar,
+    fora, telao, sirenes, bandeira, atirar, prender,
     entrar() { dentro = true },
-    irPara(papel, indice) {
-      const lista = LUGARES[papel]
+    // Senta no lugar do papel; sem papel, levanta e anda à vontade.
+    sentar(papel, indice = 0, lugar = papel) {
+      meuPapel = papel
+      sentado = !!papel
+      if (!papel) return
+      const lista = LUGARES[lugar]
+      meuIndice = indice % LUGARES[papel].length
       const [x, z, yaw] = lista[indice % lista.length]
-      Object.assign(eu, { x, z, yaw, pitch: 0 })
+      Object.assign(eu, { x, z, yaw, pitch: papel === 'reu' || lugar === 'tribuna' ? 0 : -0.25 })
+      martelo.visible = papel !== 'juiz' // o seu está na mão
+    },
+    levantar() {
+      if (sentado) Object.assign(eu, { x: (Math.random() - 0.5) * 2, z: 3 + Math.random() * 1.5, yaw: 0, pitch: 0 })
+      sentado = false
+      meuPapel = undefined
+      martelo.visible = true
+    },
+    ferramenta(id, nome) {
+      const pai = id === null ? minhaFerramenta : avatares.get(id)?.ferramenta
+      if (pai) guardar(pai, nome)
+    },
+    balancar() { gesto = 0.3 },
+    apertar(o) { o.aperto = 0.22 },
+    carinho() { carinho = 1.2 },
+    // De onde sai e com que força vai o que você joga
+    arremesso(aviao) {
+      const d = new THREE.Vector3(0, aviao ? 0.05 : 0.16, -1).applyEuler(camera.rotation).normalize().multiplyScalar(aviao ? 6.5 : 10)
+      const arredonda = v => v.toArray().map(n => Math.round(n * 100) / 100)
+      return [arredonda(camera.position.clone().addScaledVector(d, 0.05)), arredonda(d)]
+    },
+    emote(id, n) {
+      const a = avatares.get(id)
+      if (a) Object.assign(a, { emote: n, emoteAte: relogio.elapsedTime + 1.8 })
+    },
+    tontear(id, segundos) {
+      const a = avatares.get(id)
+      if (a) a.tonto = segundos
+      else tremor = 0.6
+    },
+    // Algema, passarinho e placa de depoimento (lado = cor da placa)
+    situacao(id, { preso, passaro, depondo }) {
+      const a = avatares.get(id)
+      if (a) {
+        a.preso.visible = !!preso
+        a.passaro.visible = !!passaro
+        a.cartaz.visible = !!depondo
+      } else minhaPlaca.visible = !!depondo
+      if (depondo) (a ? a.cartaz.children[0] : minhaPlaca).material.color.copy(cor(BOTAO[depondo]))
+    },
+    async erguer(id, arte) {
+      const a = avatares.get(id)
+      if (!a) return
+      a.lousa.visible = false
+      if (!arte) return void (a.arte = null)
+      a.arte = arte
+      const i = new Image()
+      i.src = arte
+      await i.decode().catch(() => {})
+      if (a.arte !== arte || !i.width) return
+      a.lousa.material.map?.dispose()
+      a.lousa.material.map = textura(320, 200, g => g.drawImage(i, 0, 0, 320, 200))
+      a.lousa.material.needsUpdate = true
+      a.lousa.visible = true
     },
     mover(id, posicao) {
       const a = avatares.get(id)
