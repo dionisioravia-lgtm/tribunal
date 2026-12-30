@@ -941,7 +941,12 @@ export function criarCena(canvas) {
   const toques = new Map()
   const DIRECOES = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }
 
-  addEventListener('keydown', e => { if (dentro && DIRECOES[e.code]) { teclas.add(e.code); e.preventDefault() } })
+  addEventListener('keydown', e => {
+    if (!dentro || !DIRECOES[e.code] || e.ctrlKey || e.metaKey || e.altKey) return
+    if (document.querySelector('dialog[open]') || e.target.matches?.('input, textarea, select')) return // está escrevendo, não andando
+    teclas.add(e.code)
+    e.preventDefault()
+  })
   addEventListener('keyup', e => teclas.delete(e.code))
   addEventListener('blur', () => teclas.clear())
 
@@ -1053,6 +1058,37 @@ export function criarCena(canvas) {
     const nz = eu.z + (dz * c - dx * s) * v
     if (!bate(nx, eu.z)) eu.x = nx
     if (!bate(eu.x, nz)) eu.z = nz
+  }
+
+  // Plaquinha em cima de cada coisa que você pode usar
+  const ROTULOS = { 'botao promotor': 'Promotoria', 'botao advogado': 'Defesa', 'sentenca culpado': 'Culpado', 'sentenca inocente': 'Inocente', documento: 'Suas provas', sino: 'Encerrar vez', 'voto culpado': 'Culpado', 'voto inocente': 'Inocente', quadro: 'Desenhar', maquina: 'Escrever notícia', cao: 'Carinho' }
+  const rotulos = []
+  function rotular() {
+    for (const s of rotulos.splice(0)) { cena.remove(s); s.material.map.dispose(); s.material.dispose() }
+    if (sentado) for (const o of objetos) {
+      const texto = ROTULOS[[o.acao, o.valor].filter(Boolean).join(' ')]
+      if (!texto || o.papel !== meuPapel || o.indice !== meuIndice) continue
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({
+        toneMapped: false, depthTest: false,
+        map: textura(384, 96, g => {
+          g.font = `800 46px ${FONTE}`
+          const l = Math.min(376, g.measureText(texto).width + 44)
+          g.fillStyle = '#3a1712'
+          g.beginPath(); g.roundRect(192 - l / 2, 12, l, 72, 26); g.fill()
+          g.fillStyle = '#fff6ec'
+          g.textAlign = 'center'
+          g.textBaseline = 'middle'
+          g.fillText(texto, 192, 52, 350)
+        })
+      }))
+      s.position.copy(o.grupo.position)
+      s.position.y += { cao: 1.05, quadro: 0.3, maquina: 0.42 }[o.acao] ?? 0.2
+      const e = THREE.MathUtils.clamp(s.position.distanceTo(vetor.set(eu.x, altura(eu.x, eu.z) + OLHOS, eu.z)) * 0.26, 0.24, 0.8)
+      s.scale.set(e, e / 4, 1)
+      s.renderOrder = 5
+      cena.add(s)
+      rotulos.push(s)
+    }
   }
 
   const relogio = new THREE.Clock()
@@ -1183,11 +1219,13 @@ export function criarCena(canvas) {
       meuIndice = indice % LUGARES[papel].length
       const [x, z, yaw] = lista[indice % lista.length]
       Object.assign(eu, { x, z, yaw, pitch: papel === 'juiz' ? -0.25 : -0.12 })
+      rotular()
     },
     levantar() {
       if (sentado) Object.assign(eu, { x: (Math.random() - 0.5) * 2, z: 3 + Math.random() * 0.6, yaw: 0, pitch: 0 })
       sentado = false
       meuPapel = undefined
+      rotular()
     },
     ferramenta(id, nome) {
       const pai = id === null ? minhaFerramenta : avatares.get(id)?.ferramenta

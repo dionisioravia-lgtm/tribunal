@@ -120,6 +120,44 @@
   #pedirTestemunha { min-height:40px; width:100%; padding:5px 8px 3px; border-radius:24px; font-size:14px; line-height:1.1; text-transform:uppercase; }
   #documento .fechar { position:absolute; right:-6px; top:-24px; }
 
+  /* Escolha dos papéis */
+  #escolha { width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:16px; border:0; border-radius:0; box-shadow:none; background:var(--xadrez); }
+  #escolha form { width:min(1180px,100%); min-height:100%; margin:auto; grid-template-rows:auto 1fr auto; gap:12px; }
+  #escolha header { text-align:center; }
+  #escolha h2 { display:inline-block; margin:0 0 6px; padding:9px 30px 5px; border-radius:18px; font-size:clamp(22px,4vw,34px); }
+  #escolha header p { font-weight:800; }
+  #papeis { display:flex; flex-wrap:wrap; justify-content:center; align-content:center; gap:12px; }
+  .papel { position:relative; width:calc(20% - 10px); display:grid; align-content:start; grid-template-rows:auto auto 1fr; gap:3px; min-height:0; padding:8px 8px 10px; color:var(--tinta); background:#fff; border:4px solid var(--tinta); border-radius:18px; text-align:center; box-shadow:4px 5px 0 var(--tinta); }
+  .papel:hover { background:#fff; translate:0 -3px; }
+  .papel:disabled { background:#e6ddd6; border-color:var(--tinta); box-shadow:none; }
+  .papel:disabled:hover { translate:none; }
+  .papel i { display:block; justify-self:center; width:100%; max-width:clamp(90px,20vh,190px); aspect-ratio:1; border-radius:11px; background:url(papeis.jpg) 0 0/900% 100%; }
+  .papel:disabled i { filter:grayscale(.85) brightness(.8); }
+  .papel b { font-size:18px; font-weight:900; line-height:1.1; text-transform:uppercase; margin-top:5px; }
+  .papel span { font-size:13.5px; font-weight:600; line-height:1.25; }
+  .papel em { position:absolute; left:50%; top:clamp(66px,14vh,130px); translate:-50% 0; rotate:-5deg; max-width:94%; padding:5px 14px 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-style:normal; font-size:17px; font-weight:900; color:#fff; background:var(--tinta); border:3px solid #fff; border-radius:10px; }
+  .papel em:empty { display:none; }
+  .papel.meu { border-color:var(--verde); outline:5px solid var(--verde); }
+  .papel.meu em { background:#23803a; }
+  .papel.trava em { rotate:none; font-size:13px; white-space:normal; width:90%; line-height:1.15; }
+  #escolha footer { position:sticky; bottom:-16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px 14px; padding:10px 14px; background:#f3f1ee; border:4px solid var(--tinta); border-radius:18px; }
+  #faltam { flex:1 1 220px; }
+  #iniciar { --cor:#23803a; font-size:20px; }
+
+  .sessao #pessoas { display:none; } /* os nomes já flutuam nos bonecos e cobriam a mesa */
+
+  /* Ajuda */
+  #ajuda { width:min(620px,calc(100vw - 24px)); }
+  #ajudaTitulo, #escolhaTitulo { outline:0; box-shadow:none; }
+  #ajuda h3 { margin:6px 0 -4px; font-size:16px; text-transform:uppercase; color:#b3203a; }
+  #ajuda ul { margin:0; padding:0; list-style:none; display:grid; gap:7px; }
+  #ajuda li { padding:7px 12px 5px; background:#fff; border:2px solid #d8cbc3; border-radius:10px; line-height:1.3; }
+  #ajuda li b { font-weight:900; }
+  #ajudaMeta { font-size:19px; font-weight:800; }
+  #ajuda .controles { grid-template-columns:1fr 1fr; }
+  #uso { padding:5px 16px 3px; color:var(--tinta); background:#fff; border:3px solid var(--tinta); border-radius:14px; font-size:15px; text-align:center; }
+  #lembrete { margin-top:4px; font-size:14px; opacity:.8; }
+
   /* Vestiário */
   #vestiario { margin:auto auto auto 4vw; width:min(520px,calc(100vw - 24px)); }
   #vestiario::backdrop { background:none; }
@@ -181,8 +219,9 @@
 
   /* Mouse preso no jogo: some tudo que tem tecla; as ferramentas aparecem ao girar a roda */
   .sessao #fase { display:none; }
-  .preso #botoes button:not(#comecar, #mudo[aria-pressed=true]), .preso #whats, .preso.sessao #pessoas, .preso.sessao #ferramentas:not(.mostra) { display:none; }
+  .preso #botoes button:not(#comecar, #mudo[aria-pressed=true]), .preso #whats, .preso.sessao #pessoas, .preso.sessao #ferramentas:not(.mostra), .preso.sessao #ferramentas:not(.mostra) + #uso { display:none; }
   @media (max-width:1060px) {
+    #escolha footer button { min-height:40px; padding:6px 14px 4px; font-size:16px; }
     #placar { padding:7px 14px 5px; font-size:15px; max-width:min(330px,calc(100vw - 130px)); }
     #jogo #baixo button { padding:7px 13px 5px; min-height:40px; font-size:15px; }
     #recados { width:230px; }
@@ -219,6 +258,15 @@
     #mao .carta:nth-child(n) { flex:none; margin-right:-34px; rotate:none; translate:none; }
     #mao .carta:is(:hover,:focus-visible) { translate:0 -14px; scale:1; }
     #vestiario { margin:auto auto 6px; max-height:56dvh; }
+    #escolha { padding:8px; }
+    #papeis { gap:9px; } .papel { width:calc(50% - 5px); }
+    .papel i { max-width:116px; } .papel em { top:76px; font-size:15px; }
+    .papel b { font-size:15px; } .papel span { font-size:12.5px; }
+    #escolha footer { bottom:-8px; padding:8px; gap:8px; }
+    #escolha footer button { min-height:42px; padding:6px 12px; font-size:15px; }
+    #faltam { flex-basis:100%; text-align:center; font-size:15px; }
+    #ajuda .controles { grid-template-columns:1fr; }
+    #uso { font-size:13px; }
     .opcoes button { width:46px; min-height:46px; font-size:23px; }
   }
   @media (max-width:560px) { #entrada, dialog { padding-inline:18px; } #entrada h1, dialog h2 { margin-inline:-18px; } }
@@ -295,6 +343,34 @@
   </form>
 </dialog>
 
+<dialog id="escolha" aria-labelledby="escolhaTitulo">
+  <form method="dialog">
+    <header>
+      <h2 id="escolhaTitulo" tabindex="-1" autofocus>Quem você vai ser?</h2>
+      <p>Cada papel é de uma pessoa só. Clique para pegar, clique de novo para largar.</p>
+    </header>
+    <div id="papeis"></div>
+    <footer>
+      <p id="faltam" role="status"></p>
+      <button type="button" id="voltar">Sala de espera</button>
+      <button type="button" id="mudoEscolha"></button>
+      <button type="button" id="iniciar"></button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="ajuda" aria-labelledby="ajudaTitulo">
+  <form method="dialog">
+    <h2 id="ajudaTitulo" tabindex="-1" autofocus></h2>
+    <p id="ajudaMeta"></p>
+    <h3 id="ajudaComo"></h3>
+    <ul id="ajudaLista"></ul>
+    <h3>Controles</h3>
+    <ul id="ajudaControles" class="controles"></ul>
+    <button class="principal">Entendi</button>
+  </form>
+</dialog>
+
 <dialog id="vestiario" aria-labelledby="vestiarioTitulo">
   <form method="dialog">
     <h2 id="vestiarioTitulo">Seu visual</h2>
@@ -348,6 +424,7 @@
     <h2 id="fase"></h2>
     <p id="papel"></p>
     <p id="aviso" role="status"></p>
+    <p id="lembrete">Aperte H para ver o que você pode fazer.</p>
     <div id="problema" role="alert" hidden><p></p><button></button></div>
   </div>
   <button id="fita" aria-label="Ver o caso e as provas"><span aria-hidden="true">🗂️</span><kbd>TAB</kbd></button>
@@ -362,11 +439,13 @@
     <p id="dica"></p>
     <ul id="pessoas"></ul>
     <div id="ferramentas"></div>
+    <p id="uso"></p>
     <div id="botoes">
       <button class="principal" id="comecar"></button>
       <button id="visual">Seu visual</button>
       <button id="cartas">Suas cartas</button>
       <button id="cancelar" hidden>Encerrar sessão</button>
+      <button id="ajudar">Como joga (H)</button>
       <button id="notas">Notas (N)</button>
       <button id="mudo" aria-pressed="false"></button>
       <button id="som">Som</button>
@@ -376,7 +455,7 @@
 </section>
 
 <script type="module">
-import { PAPEIS, FASES, LADOS, REUS, CRIMES, MINIMO, MAX_PROVAS, VAZIO, agir, saiu, umDe, arteOk, partes, usadas } from './regras.js'
+import { PAPEIS, podeEscolher, FASES, LADOS, REUS, CRIMES, MINIMO, MAX_PROVAS, VAZIO, agir, saiu, umDe, arteOk, partes, usadas } from './regras.js?v=5'
 const $ = id => document.getElementById(id)
 
 // O código fica depois do #: não é enviado para quem hospeda a página.
@@ -404,7 +483,7 @@ $('nova').onclick = () => { location.href = location.pathname }
 $('nome').value = localStorage.getItem('nome') ?? ''
 
 const toque = matchMedia('(pointer: coarse)').matches
-for (const id of ['copiar', 'notas']) if (toque) $(id).textContent = $(id).textContent.replace(/ \(.\)/, '')
+for (const id of ['copiar', 'notas', 'ajudar']) if (toque) $(id).textContent = $(id).textContent.replace(/ \(.\)/, '')
 const TONTO = 4000, ESPERA_GOLPE = 1200
 const pessoas = new Map() // peerId -> { li, nome, desde, audio, analisador }
 const posicoes = new Map() // separado de pessoas: a posição pode chegar antes da voz
@@ -491,7 +570,7 @@ function remover(id) {
   p.li.remove()
   pessoas.delete(id)
   cena.remover(id)
-  const mudanca = conduzo() && saiu(jogo, id, p.nome)
+  const mudanca = conduzo() && saiu(jogo, id, p.nome, presentes())
   if (mudanca) mudar(mudanca)
   desenhar()
 }
@@ -684,7 +763,8 @@ function aplicar(novo) {
   const antes = jogo
   jogo = novo
   const p = meuPapel(), mudouFase = antes.fase !== jogo.fase
-  if (mudouFase) for (const d of document.querySelectorAll('dialog[open]')) d.close()
+  // A ajuda sobrevive à virada para o julgamento: a pessoa pode estar lendo.
+  if (mudouFase) for (const d of document.querySelectorAll('dialog[open]')) if (d.id !== 'ajuda' || jogo.fase !== 'julgamento') d.close()
   if (jogo.fase === 'lobby' || !p) {
     assento = ''
     cena.levantar()
@@ -698,6 +778,9 @@ function aplicar(novo) {
   }
   if (mudouFase) {
     naMao = 0
+    if (jogo.fase === 'escolha') abrirEscolha()
+    // O promotor lê a ajuda depois de escrever; os outros, enquanto esperam.
+    if (p && !jaLi.has(p) && jogo.fase === (p === 'promotor' ? 'julgamento' : 'denuncia')) abrirAjuda()
     if (jogo.fase === 'denuncia') {
       mostrarFerramentas(9000)
       if (p === 'promotor') abrirDenuncia()
@@ -705,7 +788,9 @@ function aplicar(novo) {
     }
     if (jogo.fase === 'veredito') {
       carimboAte = Date.now() + 7000
+      const rodada = carimboAte
       setTimeout(desenhar, 7050)
+      setTimeout(() => { if (carimboAte === rodada && jogo.fase === 'veredito' && conduzo()) pedir('comecar') }, 9000) // o menu de papéis abre sozinho
     }
     if (jogo.fase !== 'lobby') bater()
   } else if (jogo.fase === 'julgamento') {
@@ -784,6 +869,12 @@ function recado(titulo, texto, arte, classe = '') {
 const FERRAMENTAS = {
   mao: 'Mão', palavra: 'Martelo: dar a palavra', chamar: 'Martelo: testemunha', sentenca: 'Martelo: sentença',
   algemas: 'Algemas', bastao: 'Bastão', varinha: 'Varinha', recado: 'Recado', bolinha: 'Bolinha de papel', aviao: 'Aviãozinho'
+}
+const USO = {
+  mao: 'Clique nas coisas com plaquinha para usar.', palavra: 'Clique no botão vermelho ou azul para deixar aquele lado falar.',
+  chamar: 'Clique no botão vermelho ou azul para chamar a testemunha daquele lado.', sentenca: 'Clique na gaiola (culpado) ou na algema quebrada (inocente) para terminar.',
+  algemas: 'Clique em alguém: ele fala, mas não mexe em nada.', bastao: 'Clique em alguém para calar por 4 segundos.', varinha: 'Clique em alguém para virar um passarinho mudo.',
+  recado: 'Clique em alguém para mandar um recado secreto.', bolinha: 'Clique para jogar onde está mirando.', aviao: 'Clique para jogar onde está mirando.'
 }
 const DO_PAPEL = { juiz: ['palavra', 'chamar', 'sentenca'], oficial: ['algemas', 'bastao', 'varinha'], reu: ['recado'], autor: ['recado'] }
 const MODELO = { palavra: 'martelo-palavra', chamar: 'martelo-chamar', sentenca: 'martelo-sentenca', mao: '', recado: '' }
@@ -904,7 +995,7 @@ function abrir(d) {
   if (!d.open) d.showModal()
 }
 for (const d of document.querySelectorAll('dialog')) {
-  d.addEventListener('close', () => { if (canais) cena.prender() })
+  d.addEventListener('close', () => { if (canais && !document.querySelector('dialog[open]')) cena.prender() }) // outra janela pode ter aberto no lugar
   d.querySelector('.fechar')?.addEventListener('click', () => d.close())
 }
 
@@ -1015,12 +1106,100 @@ function desenharQuadro() {
   document.querySelector('#quadroTitulo span').textContent = juiz ? 'O caso: clique em uma prova para descartar' : 'O caso'
 }
 function abrirQuadro() {
-  if (jogo.fase === 'lobby') return
+  if (['lobby', 'escolha'].includes(jogo.fase)) return
   $('fita').classList.remove('novo')
   desenharQuadro()
   abrir($('quadroCaso'))
 }
 $('fita').onclick = abrirQuadro
+
+// ---------- Papéis e ajuda ----------
+const PASTA = ['Pasta amarela', 'abre suas 9 cartas. Clique em uma para mostrar a prova a todos. São no máximo 5.']
+const SINO = ['Sino', 'encerra a sua vez quando você terminar de falar.']
+const PEDIR = ['Foto da testemunha, dentro da pasta', 'pede ao juiz para chamar a sua testemunha.']
+const RECADO = ['Clicar em uma pessoa', 'manda um recado que só ela lê.']
+const GUIA = {
+  juiz: ['Manda no tribunal e decide quem ganha.', [
+    ['Martelo "dar a palavra" + botão vermelho ou azul', 'deixa a promotoria (vermelho) ou a defesa (azul) falar e mostrar provas.'],
+    ['Martelo "testemunha" + botão vermelho ou azul', 'chama a testemunha daquele lado.'],
+    ['Martelo "sentença" + gaiola ou algema quebrada', 'termina o julgamento: gaiola é culpado, algema quebrada é inocente.'],
+    ['Martelada em uma pessoa', 'cala ela por 4 segundos.'],
+    ['Quadro do caso', 'clique em uma prova para descartar.']]],
+  promotor: ['Inventa o crime e prova que o réu é culpado.', [['Folha da acusação', 'no começo, você escreve quem é o réu e o que ele fez.'], PASTA, PEDIR, SINO]],
+  advogado: ['Defende o réu, por mais absurdo que seja o crime.', [PASTA, PEDIR, SINO, ['Quadro do caso', 'mostra a acusação e as provas do outro lado.']]],
+  testemunha: ['Vira um personagem e conta o que "viu".', [['Seu personagem', 'cada lado tem um. Quando o juiz chamar, você vai para o centro e interpreta.'], ['Falar', 'invente a história pelo microfone. Os dois lados podem perguntar.']]],
+  jurado: ['Assiste e vota em culpado ou inocente.', [['Botão vermelho', 'vota culpado.'], ['Botão verde', 'vota inocente. Dá para mudar o voto até a sentença.'], ['Lousa', 'clique para desenhar. Depois ' + (toque ? 'toque em Erguer lousa' : 'segure Shift') + ' para todos verem.']]],
+  jornalista: ['Publica notícias que viram prova.', [['Máquina de escrever', 'escreve uma manchete com desenho. São 3 por julgamento.'], ['Notícia publicada', 'todos veem, e os dois lados podem usar como prova.']]],
+  oficial: ['Mantém a ordem na sala.', [['Algemas', 'a pessoa ainda fala, mas não mexe em nada. Clique de novo para soltar.'], ['Bastão', 'cala a pessoa por 4 segundos.'], ['Varinha', 'transforma em passarinho mudo. Clique de novo para desfazer.'], ['Cachorro', 'clique para fazer carinho.']]],
+  reu: ['É o acusado. Reclame, chore e se defenda.', [['Falar', 'conte o seu lado pelo microfone.'], RECADO]],
+  autor: ['É quem deu queixa contra o réu.', [['Falar', 'conte como você sofreu com o crime.'], RECADO]]
+}
+const jaLi = new Set()
+function abrirAjuda() {
+  const p = meuPapel(), item = ([o, faz]) => {
+    const li = document.createElement('li'), b = document.createElement('b')
+    b.textContent = o + ': '
+    li.append(b, faz)
+    return li
+  }
+  if (p) jaLi.add(p)
+  const [meta, como] = GUIA[p] ?? ['Um julgamento inventado na hora. Ganha quem convencer o juiz.', [
+    ['1. Papéis', 'cada um escolhe o seu: juiz, promotor, advogado e outros.'],
+    ['2. Acusação', 'o promotor inventa o réu e o crime.'],
+    ['3. Provas', 'o juiz dá a palavra, e cada lado mostra cartas e explica falando.'],
+    ['4. Sentença', 'o juiz bate o martelo: culpado ou inocente.']]]
+  $('ajudaTitulo').textContent = p ? `Você é: ${PAPEIS[p]}` : 'Como joga'
+  $('ajudaMeta').textContent = meta
+  $('ajudaComo').textContent = p ? 'O que cada coisa faz' : 'A partida'
+  $('ajudaLista').replaceChildren(...como.map(item))
+  $('ajudaControles').replaceChildren(...(toque
+    ? [['Dedo na direita', 'olha em volta.'], ['Dedo na esquerda', 'anda, na sala de espera.'], ['Toque curto', 'usa o que está embaixo do dedo.'], ['Barra de baixo', 'troca o que está na sua mão.'], ['Fita roxa', 'mostra o caso e as provas.']]
+    : [['Mouse', 'olha em volta.'], ['Clique', 'usa o que está na mira.'], ['Rodinha', 'troca o que está na sua mão.'], ['Botão direito', 'joga papel.'], ['WASD', 'anda, na sala de espera.'], ['TAB', 'mostra o caso e as provas.'], ['1 a 4', 'acena, aponta, bate na mesa, comemora.'], ['M', 'liga e desliga o microfone.'], ['N', 'abre suas anotações.'], ['Esc', 'solta o mouse.']]
+  ).map(item))
+  abrir($('ajuda'))
+}
+$('ajudar').onclick = abrirAjuda
+
+let cartoes
+function abrirEscolha() {
+  if (!cartoes) {
+    cartoes = Object.keys(PAPEIS).map((p, n, todos) => {
+      const b = document.createElement('button'), i = document.createElement('i'), nome = document.createElement('b'), faz = document.createElement('span'), dono = document.createElement('em')
+      b.type = 'button'
+      i.style.backgroundPositionX = n / (todos.length - 1) * 100 + '%' // papeis.jpg: os papéis lado a lado, na ordem de PAPEIS
+      nome.textContent = PAPEIS[p]
+      faz.textContent = GUIA[p][0]
+      b.append(i, nome, faz, dono)
+      b.onclick = () => pedir('escolher', p)
+      return [p, b, dono]
+    })
+    $('papeis').append(...cartoes.map(([, b]) => b))
+  }
+  desenharEscolha()
+  abrir($('escolha'))
+}
+function desenharEscolha() {
+  if (!cartoes) return
+  const donos = Object.fromEntries(Object.entries(jogo.escolhas).map(([id, p]) => [p, id]))
+  for (const [p, b, dono] of cartoes) {
+    const de = donos[p], meu = de === euId, livre = podeEscolher(jogo.escolhas, p, euId, presentes())
+    b.disabled = !livre
+    b.className = `papel ${meu ? 'meu' : ''} ${!de && !livre ? 'trava' : ''}`
+    b.setAttribute('aria-pressed', meu)
+    dono.textContent = meu ? 'VOCÊ' : de ? nomeDe(de) : livre ? '' : pessoas.size <= MINIMO ? 'Só com 4 ou mais pessoas' : 'Falta juiz, promotor ou advogado'
+  }
+  const faltam = presentes().filter(id => !jogo.escolhas[id])
+  $('faltam').textContent = faltam.length ? `Falta escolher: ${faltam.map(id => id === euId ? 'você' : nomeDe(id)).join(', ')}` : 'Todo mundo escolheu!'
+  $('iniciar').textContent = faltam.length ? 'Sortear o resto e começar' : 'Começar!'
+  $('iniciar').disabled = pessoas.size < MINIMO
+  $('mudoEscolha').textContent = !temMicrofone ? 'Ativar microfone' : mudo ? 'Ligar microfone' : 'Desligar microfone'
+}
+$('iniciar').onclick = () => pedir('iniciar')
+$('voltar').onclick = () => pedir('voltar')
+$('mudoEscolha').onclick = () => $('mudo').click()
+$('escolha').addEventListener('cancel', e => e.preventDefault())
+// O Chrome deixa o segundo Esc fechar mesmo assim
+$('escolha').addEventListener('close', () => { if (jogo.fase === 'escolha') abrirEscolha() })
 
 // ---------- Vestiário ----------
 const PECAS = [
@@ -1153,14 +1332,15 @@ function instrucao() {
   if (jogo.fase === 'lobby') {
     if (jogo.nota) return jogo.nota
     if (pessoas.size < 2) return convidado || viaCodigo ? 'Procurando a galera… Se demorar, confira o código.' : 'Só você por enquanto. Manda o convite!'
-    return pessoas.size < MINIMO ? 'Falta mais uma pessoa: o julgamento precisa de 3.' : 'Quando a galera chegar, comece o julgamento.'
+    return pessoas.size < MINIMO ? 'Falta mais uma pessoa: o julgamento precisa de 3.' : 'Quando a galera chegar, vá para a escolha dos papéis.'
   }
+  if (jogo.fase === 'escolha') return 'Cada um escolhe o seu papel.'
   if (tonto()) return 'Você levou uma pancada! Calma que já passa…'
   if (eu === 'passaro') return 'Você virou um passarinho. Só o oficial te traz de volta.'
   if (eu === 'algema') return 'Você está algemado: pode falar, mas não mexe em nada.'
   if (!p) return 'Você entrou no meio: assiste este e joga o próximo.'
   if (jogo.fase === 'denuncia') return p === 'promotor' ? 'Escreva a acusação.' : 'O promotor está inventando o réu e o crime…'
-  if (jogo.fase === 'veredito') return 'A sessão está encerrada.'
+  if (jogo.fase === 'veredito') return 'Acabou! O menu de papéis já vai abrir.'
   const vez = jogo.vez ? `A ${LADOS[jogo.vez]} está com a palavra.` : 'O juiz ainda não deu a palavra.'
   if (p === 'juiz') return jogo.pedido ? `A ${LADOS[jogo.pedido]} quer a testemunha: use o martelo de testemunha.` : jogo.vez ? vez : 'Dê a palavra: botão vermelho é a promotoria, azul é a defesa.'
   if (LADOS[p]) return jogo.vez === p ? 'Sua vez! Abra a pasta amarela para apresentar provas. O sino encerra.' : vez
@@ -1198,8 +1378,10 @@ function desenhar() {
   $('papel').textContent = p ? `Você é: ${PAPEIS[p]}` : ''
   $('aviso').textContent = instrucao()
 
-  $('fita').hidden = lobby
-  if (lobby) $('destaque').hidden = true
+  if ($('escolha').open) desenharEscolha()
+  $('lembrete').hidden = !p || toque
+  $('fita').hidden = !jogo.acusado && jogo.fase !== 'denuncia'
+  if ($('fita').hidden) $('destaque').hidden = true
   if ($('quadroCaso').open) desenharQuadro()
   if (jogo.acusado && !Object.values(jogo.papeis).includes('reu')) {
     const [x, z, giro] = cena.lugar('reu')
@@ -1215,10 +1397,10 @@ function desenhar() {
   $('dica').hidden = !lobby && (toque || preso)
   $('dica').textContent = toque
     ? 'Dedo na esquerda anda, dedo na direita olha. Toque nas coisas para usar.'
-    : !preso ? 'Clique na tela para olhar com o mouse.' : 'WASD anda. Clique usa, rodinha troca, botão direito joga papel. 1 a 4 fazem gestos. TAB mostra o caso. M microfone, N notas, Esc solta o mouse.'
+    : !preso ? 'Clique na tela para olhar com o mouse.' : 'WASD anda, mouse olha, clique usa. H mostra como joga. Esc solta o mouse.'
   $('comecar').hidden = !lobby && !fim
   $('comecar').disabled = pessoas.size < MINIMO
-  $('comecar').textContent = (fim ? 'Próximo julgamento' : 'Começar julgamento') + (toque ? '' : ' (Enter)')
+  $('comecar').textContent = 'Escolher papéis' + (toque ? '' : ' (Enter)')
   $('cancelar').hidden = p !== 'juiz' || lobby || fim
 
   const lista = ferramentas(), modelo = MODELO[ferramenta()] ?? ferramenta()
@@ -1235,6 +1417,8 @@ function desenhar() {
     b.onclick = () => erguer(!erguido)
     $('ferramentas').append(b)
   }
+  $('uso').hidden = !p || fim
+  $('uso').textContent = USO[ferramenta()]
   cena.ferramenta(null, modelo)
   if (modelo !== ferramentaMostrada) {
     ferramentaMostrada = modelo
@@ -1417,11 +1601,12 @@ $('dispositivo').onchange = e => {
 }
 
 addEventListener('keydown', e => {
-  if (e.key === 'Shift') return canais && erguer(true)
+  if (e.key === 'Shift') return canais && !document.querySelector('dialog[open]') && erguer(true)
   if (e.code === 'Tab' && !e.shiftKey && $('quadroCaso').open) { e.preventDefault(); return $('quadroCaso').close() }
   if (!canais || document.querySelector('dialog[open]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.code === 'Tab' && jogo.fase !== 'lobby' && e.target === document.body) { e.preventDefault(); return abrirQuadro() }
   if (e.code === 'KeyM') trocarMudo()
+  if (e.code === 'KeyH') abrirAjuda()
   if (e.code === 'KeyN') { e.preventDefault(); abrir($('bloco')) }
   if (e.code === 'KeyE') usar(mirando)
   if (e.code === 'KeyC' && jogo.fase === 'lobby') $('copiar').click()
@@ -1460,7 +1645,7 @@ document.addEventListener('click', reviverSom)
 try {
   // A letra precisa chegar antes: ela é desenhada nas texturas. Sem ela, segue com a do aparelho.
   await Promise.race([document.fonts.load('900 20px "Grandstander Variable"').catch(() => {}), new Promise(ok => setTimeout(ok, 3000))])
-  cores = await import('./cena.js')
+  cores = await import('./cena.js?v=5')
   cena = cores.criarCena($('tela'))
   carregarVisual()
   ocupar('')

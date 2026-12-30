@@ -4,10 +4,11 @@ export const PAPEIS = {
   juiz: 'Juiz', promotor: 'Promotor', advogado: 'Advogado de defesa', testemunha: 'Testemunha', jurado: 'Jurado',
   jornalista: 'Jornalista', oficial: 'Oficial de justiça', reu: 'Acusado', autor: 'Autor da queixa'
 }
-// Quem entra a cada jogador a mais; depois disso, todo mundo é jurado.
+// Ordem em que o sorteio preenche os papéis livres; depois disso, todo mundo é jurado.
 const ORDEM = ['juiz', 'promotor', 'advogado', 'testemunha', 'jurado', 'jornalista', 'oficial', 'reu', 'autor']
+export const ESSENCIAIS = ORDEM.slice(0, 3) // sem eles não tem julgamento
 export const MINIMO = 3
-export const FASES = { denuncia: 'A acusação', julgamento: 'Julgamento', veredito: 'Veredito' }
+export const FASES = { escolha: 'Escolha dos papéis', denuncia: 'A acusação', julgamento: 'Julgamento', veredito: 'Veredito' }
 export const LADOS = { promotor: 'Promotoria', advogado: 'Defesa' }
 const CARTAS_POR_LADO = 9, MAX_NOTICIAS = 3
 export const MAX_PROVAS = 5
@@ -53,8 +54,21 @@ export function embaralhar(lista, sorte = Math.random) {
 }
 export const umDe = (lista, sorte = Math.random) => lista[Math.floor(sorte() * lista.length)]
 
-export const sortearPapeis = (ids, sorte) =>
-  Object.fromEntries(embaralhar(ids, sorte).map((id, i) => [id, ORDEM[i] ?? 'jurado']))
+const faltaEssencial = escolhas => ESSENCIAIS.filter(p => !Object.values(escolhas).includes(p)).length
+const semEscolha = (escolhas, ids) => ids.filter(id => !escolhas[id])
+
+// Um papel por pessoa, e sempre tem que sobrar gente para os essenciais.
+export function podeEscolher(escolhas, papel, id, presentes) {
+  if (!Object.hasOwn(PAPEIS, papel) || Object.entries(escolhas).some(([de, p]) => p === papel && de !== id)) return false
+  const nova = { ...escolhas, [id]: papel }
+  return faltaEssencial(nova) <= semEscolha(nova, presentes).length
+}
+
+// Quem escolheu fica com o seu; o resto recebe os papéis que sobraram.
+export function sortearPapeis(ids, sorte, escolhas = {}) {
+  const livres = ORDEM.filter(p => !Object.values(escolhas).includes(p))
+  return { ...escolhas, ...Object.fromEntries(embaralhar(semEscolha(escolhas, ids), sorte).map((id, i) => [id, livres[i] ?? 'jurado'])) }
+}
 
 // Só desenho/foto embutido e pequeno: nunca um endereço de fora.
 export const arteOk = s => typeof s === 'string' && s.length < 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)
@@ -65,7 +79,7 @@ export const partes = texto => String(texto).split('|').map(p => p.trim())
 export const usadas = (jogo, lado) => jogo.evidencias.filter(e => e.lado === lado).length
 
 export const VAZIO = {
-  papeis: {}, acusado: null, maos: {}, personagens: {}, vez: null, testemunha: null, pedido: null, evidencias: [], noticias: [],
+  escolhas: {}, papeis: {}, acusado: null, maos: {}, personagens: {}, vez: null, testemunha: null, pedido: null, evidencias: [], noticias: [],
   votos: {}, quadros: {}, presos: {}, passaros: {}, sentenca: null, nota: ''
 }
 
@@ -82,8 +96,19 @@ export function agir(jogo, { tipo, valor } = {}, de, presentes, sorte = Math.ran
 
   if (tipo === 'comecar') {
     if (!['lobby', 'veredito'].includes(jogo.fase) || presentes.length < MINIMO) return null
-    const [promotor, advogado] = embaralhar(PERSONAGENS, sorte)
-    return { ...VAZIO, fase: 'denuncia', papeis: sortearPapeis(presentes, sorte), personagens: { promotor, advogado } }
+    return { ...VAZIO, fase: 'escolha' }
+  }
+  if (jogo.fase === 'escolha') {
+    if (tipo === 'voltar') return { ...VAZIO, fase: 'lobby' }
+    if (tipo === 'escolher') {
+      const { [de]: atual, ...outras } = jogo.escolhas
+      if (atual && atual === valor) return { escolhas: outras } // clicar de novo larga o papel
+      return podeEscolher(jogo.escolhas, valor, de, presentes) ? { escolhas: { ...jogo.escolhas, [de]: valor } } : null
+    }
+    if (tipo === 'iniciar' && presentes.length >= MINIMO) {
+      const [promotor, advogado] = embaralhar(PERSONAGENS, sorte)
+      return { ...VAZIO, fase: 'denuncia', papeis: sortearPapeis(presentes, sorte, jogo.escolhas), personagens: { promotor, advogado } }
+    }
   }
   if (tipo === 'cartas') {
     if (jogo.fase !== 'lobby' || !Array.isArray(valor)) return null
@@ -143,7 +168,13 @@ export function agir(jogo, { tipo, valor } = {}, de, presentes, sorte = Math.ran
 }
 
 // Alguém caiu: sem juiz, promotor ou defesa não tem julgamento; os outros só deixam o lugar vazio.
-export function saiu(jogo, id, nome) {
+export function saiu(jogo, id, nome, presentes = []) {
+  if (jogo.fase === 'escolha') {
+    if (presentes.length < MINIMO) return { ...VAZIO, fase: 'lobby', nota: `${nome} saiu. O julgamento precisa de 3 pessoas.` }
+    const { [id]: _, ...escolhas } = jogo.escolhas
+    if (faltaEssencial(escolhas) <= semEscolha(escolhas, presentes).length) return { escolhas }
+    return { escolhas: Object.fromEntries(Object.entries(escolhas).filter(([, p]) => ESSENCIAIS.includes(p))) }
+  }
   const papel = jogo.papeis[id]
   if (!papel || !['denuncia', 'julgamento'].includes(jogo.fase)) return null
   if (['juiz', 'promotor', 'advogado'].includes(papel)) return { ...VAZIO, fase: 'lobby', nota: `${nome} saiu e o julgamento foi cancelado.` }
