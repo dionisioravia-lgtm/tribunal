@@ -50,7 +50,6 @@
   #caso ul { margin:8px 0 0; padding-left:20px; color:var(--fraco); }
   #convite p { padding:6px 14px; text-align:center; background:var(--mesa); border-radius:10px; }
   #convite strong { font-size:24px; letter-spacing:.12em; color:var(--ouro); user-select:all; pointer-events:auto; }
-  #convite strong.longo { font-size:14px; letter-spacing:0; }
   #baixo { position:absolute; inset:auto 0 0; padding:12px; display:grid; justify-items:center; gap:10px; }
   #baixo > div { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
   #baixo #convite { position:fixed; right:12px; top:12px; display:grid; }
@@ -146,11 +145,11 @@ import { PAPEIS, FASES, CASOS, sortearPapeis, proximaFase, eleitores, apurar } f
 const $ = id => document.getElementById(id)
 
 // O código fica depois do #: não é enviado para quem hospeda a página.
-// Aceita o código curto (sem 0/O, 1/I/L para não confundir) ou o longo dos primeiros convites.
+// Código curto, sem 0/O e 1/I/L para não confundir. Convite antigo (longo) vira sempre o mesmo curto.
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 function lerCodigo(texto) {
   const c = texto.split('#').pop().trim()
-  if (/^[0-9a-f]{16}$/.test(c)) return c
+  if (/^[0-9a-f]{16}$/.test(c)) return c.match(/../g).slice(0, 6).map(h => LETRAS[parseInt(h, 16) % LETRAS.length]).join('')
   const curto = c.toUpperCase().replace(/[^A-Z0-9]/g, '')
   return curto.length === 6 ? curto : null
 }
@@ -654,7 +653,6 @@ async function entrar(escolhido) {
   codigo = escolhido
   history.replaceState(null, '', '#' + codigo)
   $('sala').textContent = codigo
-  $('sala').classList.toggle('longo', codigo.length > 6)
 
   canais = Object.fromEntries(['estado', 'pedido', 'posicao', 'martelo', 'voz'].map(n => [n, sala.makeAction(n)]))
   $('entrada').hidden = true
