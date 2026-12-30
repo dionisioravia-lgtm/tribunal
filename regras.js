@@ -9,7 +9,8 @@ const ORDEM = ['juiz', 'promotor', 'advogado', 'testemunha', 'jurado', 'jornalis
 export const MINIMO = 3
 export const FASES = { denuncia: 'A acusação', julgamento: 'Julgamento', veredito: 'Veredito' }
 export const LADOS = { promotor: 'Promotoria', advogado: 'Defesa' }
-const CARTAS_POR_LADO = 5, MAX_NOTICIAS = 3
+const CARTAS_POR_LADO = 9, MAX_NOTICIAS = 3
+export const MAX_PROVAS = 5
 
 export const REUS = ['Dona Neide do 302', 'Seu Osvaldo da padaria', 'Um pombo de gravata', 'O primo do Kleber', 'Papai Noel de shopping', 'A tia do bolo de pote', 'Um ET chamado Wesley', 'O síndico Valdemar', 'Bigode, o gato', 'O estagiário', 'A fada do dente', 'Juninho Bala Tensa', 'O mascote do posto', 'Vovó Creuza', 'Um palhaço aposentado']
 export const CRIMES = [
@@ -22,23 +23,24 @@ export const CRIMES = [
   'Deu spoiler do final para o cinema inteiro.', 'Alugou a casa do vizinho enquanto ele viajava.', 'Guardou feijão no pote de sorvete e estragou uma infância.'
 ]
 export const PROVAS = [
-  'Uma foto borrada que pode ser o réu ou um pé de alface.', 'Um recibo de 47 kg de gelatina.', 'Um bilhete escrito "não fui eu", assinado pelo réu.', 'Uma meia molhada encontrada no local.',
-  'O histórico de busca: "como esconder uma capivara".', 'Um vídeo do réu dançando na hora do crime.', 'Um atestado médico feito com giz de cera.', 'A digital do réu em um pudim.',
-  'Um papagaio que repete "foi ele, foi ele".', 'Um mapa do crime desenhado em um guardanapo.', 'Uma peruca loira com etiqueta de preço.', 'Três testemunhos idênticos, com a mesma letra.',
-  'Um pão de queijo mordido com a arcada do réu.', 'Uma passagem de ônibus para Nárnia.', 'Um boletim da quinta série: "mente muito bem".', 'Uma figurinha do réu rindo do crime.',
-  'Um GPS que mostra o réu no fundo do mar.', 'Um diploma de detetive comprado na feira.', 'Uma mancha suspeita que cheira a ketchup.', 'Um áudio com muito vento e a palavra "berinjela".',
-  'Um álibi: ele estava preso no banheiro.', 'O extrato bancário: R$ 3,50 e um cupom vencido.', 'Uma carta de amor para a vítima.', 'Uma luva que não serve em ninguém.',
-  'O diário do réu, com a página do dia arrancada.', 'Um retrato falado que parece um abacate.', 'Um troféu de "Pior Mentiroso 2019".', 'Um gêmeo malvado que ninguém conhecia.',
-  'Uma nota fiscal de fantasia de ninja.', 'Um pote de sorvete cheio de feijão.', 'Uma câmera de segurança que só filmou o teto.', 'O horóscopo do dia: "evite cometer crimes".',
-  'Uma pegada tamanho 58.', 'Um contrato assinado com um carimbo de batata.', 'Um cachorro que late quando vê o réu.', 'Um print com a hora cortada.',
-  'Uma receita médica: "precisa de férias do crime".', 'Um disquete que ninguém consegue abrir.', 'Um bigode falso ainda morno.', 'Uma cadeira de praia no local do crime.',
-  'Um depoimento da mãe do réu: "ele é um anjo".', 'Uma cartela de bingo com sangue de groselha.', 'Um abaixo-assinado com 200 nomes de pombos.', 'O crachá do réu, esquecido no cofre.',
-  'Uma fita cassete com risada maligna.', 'Um teste de polígrafo que explodiu.', 'Uma sacola com 14 controles remotos.', 'Um desenho infantil que mostra tudo.'
+  'Foto borrada | Pode ser o réu ou um pé de alface', 'Recibo de gelatina | 47 kg, sabor uva', 'Bilhete "não fui eu" | Assinado pelo réu', 'Meia molhada | Ainda morna',
+  'Histórico de busca | "como esconder uma capivara"', 'Vídeo de dancinha | Gravado na hora do crime', 'Atestado médico | Feito com giz de cera', 'Pudim com digital | O dedo inteiro, na verdade',
+  'Papagaio | Só sabe dizer "foi ele"', 'Mapa do crime | Desenhado em um guardanapo', 'Peruca loira | Com a etiqueta do preço', 'Pão de queijo mordido | A arcada bate',
+  'Passagem para Nárnia | Só de ida, saindo do armário', 'Boletim da quinta série | "Mente muito bem"', 'Figurinha do réu | Rindo do crime', 'GPS quebrado | Mostra o réu no fundo do mar',
+  'Diploma de detetive | Comprado na feira', 'Mancha suspeita | Cheira a ketchup', 'Áudio com vento | Dá para ouvir "berinjela"', 'Extrato bancário | R$ 3,50 e um cupom vencido',
+  'Carta de amor | Endereçada à vítima', 'Luva | Não serve em ninguém', 'Diário do réu | Falta a página do dia', 'Retrato falado | Parece um abacate',
+  'Troféu | "Pior Mentiroso 2019"', 'Fantasia de ninja | Tamanho GG', 'Pote de sorvete | Cheio de feijão', 'Contrato | Assinado com carimbo de batata',
+  'Disquete | Ninguém consegue abrir', 'Bigode falso | Usado mais de uma vez', 'Cadeira de praia | A 400 km do mar', 'Cartela de bingo | Com sangue de groselha',
+  'Crachá do réu | Esquecido dentro do cofre', 'Fita cassete | 40 minutos de risada maligna', 'Sacola | 14 controles remotos', 'Desenho infantil | Mostra absolutamente tudo',
+  'Preso no banheiro | Das 14h às 19h, sem papel | s', 'Gêmeo malvado | Ninguém conhecia até hoje | s', 'Três testemunhos iguais | Com a mesma letra | s', 'Câmera de segurança | Só filmou o teto | s',
+  'Horóscopo do dia | "Evite cometer crimes" | s', 'Pegada tamanho 58 | O réu calça 36 | s', 'Cachorro nervoso | Late sempre que vê o réu | s', 'Print | Com a hora cortada | s',
+  'Férias do crime | Por recomendação médica | s', 'Palavra da mãe | "Ele é um anjo" | s', 'Abaixo-assinado | 200 nomes, todos de pombos | s', 'Teste de polígrafo | A máquina explodiu | s'
 ]
+// Nome | detalhe | retrato
 export const PERSONAGENS = [
-  'Vizinha fofoqueira que viu tudo pela janela', 'Vidente que previu o crime, mas esqueceu de avisar', 'Motorista de aplicativo com nota 2,1', 'Ex do réu, ainda com mágoa', 'Pescador que aumenta toda história',
-  'Criança de 6 anos muito séria', 'Especialista em pegadas de pato', 'Vendedor de coco que só fala de coco', 'Robô tentando parecer humano', 'Avó do réu, um pouco surda', 'Influencer que gravou, mas quer cobrar',
-  'Ator de novela dramático demais', 'Detetive particular que nunca achou nada', 'Viajante do tempo que não pode contar o final', 'Personal trainer que mede tudo em flexões', 'Mordomo que jura que não foi o mordomo'
+  'Vizinha fofoqueira | Viu tudo pela janela | 👵', 'Vidente | Previu o crime e esqueceu de avisar | 🔮', 'Motorista de app | Nota 2,1 | 🚕', 'Ex do réu | Ainda com mágoa | 💔', 'Pescador | Aumenta toda história | 🎣',
+  'Criança de 6 anos | Muito séria | 🧒', 'Expert em pegadas | De pato | 🦆', 'Vendedor de coco | Só fala de coco | 🥥', 'Humano normal | Com certeza não é um robô | 🤖', 'Avó do réu | Um pouco surda | 🧶', 'Influencer | Gravou, mas quer cobrar | 🤳',
+  'Ator de novela | Dramático demais | 🎭', 'Detetive | Nunca achou nada | 🕵️', 'Viajante do tempo | Não pode contar o final | ⏳', 'Personal trainer | Mede tudo em flexões | 💪', 'Mordomo | Jura que não foi o mordomo | 🤵', 'Jardineira | Sabe onde está enterrado | 🌻'
 ]
 
 export function embaralhar(lista, sorte = Math.random) {
@@ -58,8 +60,12 @@ export const sortearPapeis = (ids, sorte) =>
 export const arteOk = s => typeof s === 'string' && s.length < 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)
 const limpo = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 
+// Carta é um texto só: "Título | piada | s" (s = situação, sem nada = objeto)
+export const partes = texto => String(texto).split('|').map(p => p.trim())
+export const usadas = (jogo, lado) => jogo.evidencias.filter(e => e.lado === lado).length
+
 export const VAZIO = {
-  papeis: {}, acusado: null, maos: {}, personagem: '', vez: null, testemunha: null, pedido: null, evidencias: [], noticias: [],
+  papeis: {}, acusado: null, maos: {}, personagens: {}, vez: null, testemunha: null, pedido: null, evidencias: [], noticias: [],
   votos: {}, quadros: {}, presos: {}, passaros: {}, sentenca: null, nota: ''
 }
 
@@ -76,7 +82,8 @@ export function agir(jogo, { tipo, valor } = {}, de, presentes, sorte = Math.ran
 
   if (tipo === 'comecar') {
     if (!['lobby', 'veredito'].includes(jogo.fase) || presentes.length < MINIMO) return null
-    return { ...VAZIO, fase: 'denuncia', papeis: sortearPapeis(presentes, sorte), personagem: umDe(PERSONAGENS, sorte) }
+    const [promotor, advogado] = embaralhar(PERSONAGENS, sorte)
+    return { ...VAZIO, fase: 'denuncia', papeis: sortearPapeis(presentes, sorte), personagens: { promotor, advogado } }
   }
   if (tipo === 'cartas') {
     if (jogo.fase !== 'lobby' || !Array.isArray(valor)) return null
@@ -101,14 +108,15 @@ export function agir(jogo, { tipo, valor } = {}, de, presentes, sorte = Math.ran
     if (tipo === 'testemunha' && LADOS[valor] && presentes.some(id => jogo.papeis[id] === 'testemunha')) {
       return { testemunha: jogo.testemunha === valor ? null : valor, pedido: null }
     }
-    if (tipo === 'descartar' && jogo.evidencias.length) {
-      return { evidencias: jogo.evidencias.map((e, i) => i === jogo.evidencias.length - 1 ? { ...e, fora: !e.fora } : e) }
+    if (tipo === 'descartar' && Object.hasOwn(jogo.evidencias, valor)) {
+      return { evidencias: jogo.evidencias.map((e, i) => i === valor ? { ...e, fora: !e.fora } : e) }
     }
     if (tipo === 'sentenca' && ['culpado', 'inocente'].includes(valor)) return { fase: 'veredito', sentenca: valor, vez: null, testemunha: null, presos: {}, passaros: {} }
   }
   if (temVez) {
     if (tipo === 'sino') return { vez: null }
     if (tipo === 'pedirTestemunha') return { pedido: papel }
+    if (usadas(jogo, papel) >= MAX_PROVAS) return null
     if (tipo === 'prova' && jogo.maos[papel]?.[valor]) {
       return {
         maos: { ...jogo.maos, [papel]: jogo.maos[papel].filter((_, i) => i !== valor) },
@@ -116,7 +124,7 @@ export function agir(jogo, { tipo, valor } = {}, de, presentes, sorte = Math.ran
       }
     }
     if (tipo === 'usarNoticia' && jogo.noticias[valor] && !jogo.evidencias.some(e => e.lado === papel && e.noticia === valor)) {
-      return { evidencias: [...jogo.evidencias, { lado: papel, noticia: valor, texto: 'Saiu no jornal: ' + jogo.noticias[valor].titulo }] }
+      return { evidencias: [...jogo.evidencias, { lado: papel, noticia: valor, texto: 'Saiu no jornal | ' + jogo.noticias[valor].titulo }] }
     }
   }
   if (papel === 'jornalista' && tipo === 'noticia' && jogo.noticias.length < MAX_NOTICIAS) {
