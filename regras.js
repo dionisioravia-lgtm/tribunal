@@ -4,9 +4,8 @@ export const PAPEIS = {
   juiz: 'Juiz', promotor: 'Promotor', advogado: 'Advogado de defesa', testemunha: 'Testemunha', jurado: 'Jurado',
   jornalista: 'Jornalista', oficial: 'Oficial de justiça', reu: 'Acusado', autor: 'Autor da queixa'
 }
-// Ordem em que o sorteio preenche os papéis livres; depois disso, todo mundo é jurado.
+// Do mais ao menos útil: um papel aberto para cada pessoa na sala; depois do último, todo mundo é jurado.
 const ORDEM = ['juiz', 'promotor', 'advogado', 'testemunha', 'jurado', 'jornalista', 'oficial', 'reu', 'autor']
-export const ESSENCIAIS = ORDEM.slice(0, 3) // sem eles não tem julgamento
 export const MINIMO = 3
 export const FASES = { escolha: 'Escolha dos papéis', denuncia: 'A acusação', julgamento: 'Julgamento', veredito: 'Veredito' }
 export const LADOS = { promotor: 'Promotoria', advogado: 'Defesa' }
@@ -54,15 +53,13 @@ export function embaralhar(lista, sorte = Math.random) {
 }
 export const umDe = (lista, sorte = Math.random) => lista[Math.floor(sorte() * lista.length)]
 
-const faltaEssencial = escolhas => ESSENCIAIS.filter(p => !Object.values(escolhas).includes(p)).length
+// Com quantas pessoas o papel libera: três jogam com os essenciais, e cada pessoa a mais abre o próximo da ORDEM.
+export const liberaCom = papel => Math.max(MINIMO, ORDEM.indexOf(papel) + 1)
 const semEscolha = (escolhas, ids) => ids.filter(id => !escolhas[id])
 
-// Um papel por pessoa, e sempre tem que sobrar gente para os essenciais.
-export function podeEscolher(escolhas, papel, id, presentes) {
-  if (!Object.hasOwn(PAPEIS, papel) || Object.entries(escolhas).some(([de, p]) => p === papel && de !== id)) return false
-  const nova = { ...escolhas, [id]: papel }
-  return faltaEssencial(nova) <= semEscolha(nova, presentes).length
-}
+// Um papel por pessoa. Como há um papel aberto para cada um, os essenciais sempre são preenchidos.
+export const podeEscolher = (escolhas, papel, id, presentes) =>
+  ORDEM.includes(papel) && liberaCom(papel) <= presentes.length && !Object.entries(escolhas).some(([de, p]) => p === papel && de !== id)
 
 // Quem escolheu fica com o seu; o resto recebe os papéis que sobraram.
 export function sortearPapeis(ids, sorte, escolhas = {}) {
@@ -172,8 +169,7 @@ export function saiu(jogo, id, nome, presentes = []) {
   if (jogo.fase === 'escolha') {
     if (presentes.length < MINIMO) return { ...VAZIO, fase: 'lobby', nota: `${nome} saiu. O julgamento precisa de 3 pessoas.` }
     const { [id]: _, ...escolhas } = jogo.escolhas
-    if (faltaEssencial(escolhas) <= semEscolha(escolhas, presentes).length) return { escolhas }
-    return { escolhas: Object.fromEntries(Object.entries(escolhas).filter(([, p]) => ESSENCIAIS.includes(p))) }
+    return { escolhas: Object.fromEntries(Object.entries(escolhas).filter(([, p]) => liberaCom(p) <= presentes.length)) }
   }
   const papel = jogo.papeis[id]
   if (!papel || !['denuncia', 'julgamento'].includes(jogo.fase)) return null

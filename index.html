@@ -455,7 +455,7 @@
 </section>
 
 <script type="module">
-import { PAPEIS, podeEscolher, FASES, LADOS, REUS, CRIMES, MINIMO, MAX_PROVAS, VAZIO, agir, saiu, umDe, arteOk, partes, usadas } from './regras.js?v=5'
+import { PAPEIS, podeEscolher, liberaCom, FASES, LADOS, REUS, CRIMES, MINIMO, MAX_PROVAS, VAZIO, agir, saiu, umDe, arteOk, partes, usadas } from './regras.js?v=7'
 const $ = id => document.getElementById(id)
 
 // O código fica depois do #: não é enviado para quem hospeda a página.
@@ -1186,7 +1186,7 @@ function desenharEscolha() {
     b.disabled = !livre
     b.className = `papel ${meu ? 'meu' : ''} ${!de && !livre ? 'trava' : ''}`
     b.setAttribute('aria-pressed', meu)
-    dono.textContent = meu ? 'VOCÊ' : de ? nomeDe(de) : livre ? '' : pessoas.size <= MINIMO ? 'Só com 4 ou mais pessoas' : 'Falta juiz, promotor ou advogado'
+    dono.textContent = meu ? 'VOCÊ' : de ? nomeDe(de) : livre ? '' : `Libera com ${liberaCom(p)} pessoas`
   }
   const faltam = presentes().filter(id => !jogo.escolhas[id])
   $('faltam').textContent = faltam.length ? `Falta escolher: ${faltam.map(id => id === euId ? 'você' : nomeDe(id)).join(', ')}` : 'Todo mundo escolheu!'
@@ -1645,7 +1645,7 @@ document.addEventListener('click', reviverSom)
 try {
   // A letra precisa chegar antes: ela é desenhada nas texturas. Sem ela, segue com a do aparelho.
   await Promise.race([document.fonts.load('900 20px "Grandstander Variable"').catch(() => {}), new Promise(ok => setTimeout(ok, 3000))])
-  cores = await import('./cena.js?v=5')
+  cores = await import('./cena.js?v=7')
   cena = cores.criarCena($('tela'))
   carregarVisual()
   ocupar('')
