@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tribunal</title>
+<meta property="og:title" content="Tribunal: te chamaram pra um julgamento">
+<meta property="og:description" content="Põe seu nome e entra. Não precisa instalar nada.">
+<style>
+  :root { --fundo:#1d1411; --mesa:#2e201a; --borda:#6b4d3d; --texto:#f6ece0; --fraco:#d3bfae; --ouro:#e5b454; --voz:#6fd08c; --erro:#ff9d8a; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; height:100dvh; overflow:hidden; background:var(--fundo); color:var(--texto); font:16px/1.4 system-ui,sans-serif; }
+  #tela { position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; }
+  #tela:active { cursor:grabbing; }
+  h1, h2, #carimbo { font-family:Georgia,serif; margin:0; }
+  p { margin:0; }
+  input { width:100%; padding:14px; font:inherit; color:var(--texto); background:var(--fundo); border:1px solid var(--borda); border-radius:10px; }
+  button { font:inherit; font-weight:650; min-height:44px; padding:8px 16px; border-radius:10px; border:1px solid var(--borda); background:var(--mesa); color:var(--texto); cursor:pointer; }
+  button:hover { border-color:var(--ouro); }
+  button:disabled { opacity:.6; cursor:default; }
+  .principal { background:var(--ouro); border-color:var(--ouro); color:#241703; }
+  :focus-visible { outline:3px solid var(--ouro); outline-offset:2px; }
+
+  #entrada { position:fixed; left:50%; top:50%; translate:-50% -50%; width:min(400px,calc(100vw - 32px)); padding:28px; display:grid; gap:12px; background:var(--mesa); border-radius:16px; }
+  #entrada h1 { font-size:52px; line-height:1; }
+  #entrada p { color:var(--fraco); }
+
+  #jogo { position:fixed; inset:0; pointer-events:none; }
+  #jogo button, #caso { pointer-events:auto; }
+  #placar { position:absolute; top:12px; left:50%; translate:-50% 0; width:min(460px,calc(100vw - 24px)); padding:12px 18px; text-align:center; background:var(--mesa); border-radius:14px; }
+  #placar h2 { font-size:24px; }
+  #tempo { font-variant-numeric:tabular-nums; color:var(--ouro); }
+  #papel { font-weight:650; color:var(--ouro); }
+  #aviso.erro { color:var(--erro); }
+  #caso { position:absolute; left:12px; top:12px; width:270px; padding:12px 16px; background:var(--mesa); border-radius:14px; }
+  #caso summary { font-weight:650; cursor:pointer; }
+  #caso ul { margin:8px 0 0; padding-left:20px; color:var(--fraco); }
+  #convite { position:absolute; right:12px; top:12px; display:grid; gap:8px; }
+  #baixo { position:absolute; inset:auto 0 0; padding:12px; display:grid; justify-items:center; gap:10px; }
+  #baixo > div { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+  #votar button { min-width:150px; min-height:60px; font-size:20px; }
+  #dica { padding:4px 12px; border-radius:8px; background:var(--mesa); font-size:14px; text-align:center; }
+  #pessoas { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
+  #pessoas li { padding:4px 12px; border-radius:99px; background:var(--mesa); border:2px solid transparent; font-size:14px; }
+  #pessoas li.falando { border-color:var(--voz); }
+  #pessoas small { color:var(--fraco); }
+  #mudo[aria-pressed=true] { color:var(--erro); border-color:var(--erro); }
+  #carimbo { position:absolute; top:42%; left:50%; translate:-50% -50%; width:max-content; max-width:94vw; padding:14px 28px; text-align:center; font-size:clamp(34px,8vw,84px); font-weight:700; line-height:1.05; background:var(--mesa); border:5px solid currentColor; border-radius:12px; rotate:-4deg; color:var(--ouro); }
+  #carimbo small { display:block; margin-top:8px; font:600 18px/1.35 system-ui,sans-serif; color:var(--texto); }
+  #carimbo.culpado { color:var(--erro); }
+  #carimbo.inocente { color:var(--voz); }
+  @media (max-width:1060px) {
+    #caso { top:auto; bottom:190px; width:min(270px,calc(100vw - 24px)); }
+    #convite { top:auto; bottom:190px; }
+    #placar h2 { font-size:20px; }
+    #carimbo { top:36%; }
+  }
+</style>
+</head>
+<body>
+<canvas id="tela" aria-label="Sala do tribunal em 3D"></canvas>
+
+<form id="entrada">
+  <h1>Tribunal</h1>
+  <p id="chamada" role="status"></p>
+  <label for="nome">Seu nome</label>
+  <input id="nome" maxlength="24" required autocomplete="nickname">
+  <button class="principal" id="entrar" disabled>Montando o tribunal…</button>
+</form>
+
+<section id="jogo" hidden>
+  <div id="placar">
+    <h2><span id="fase"></span> <span id="tempo"></span></h2>
+    <p id="papel"></p>
+    <p id="aviso" role="status"></p>
+  </div>
+  <details id="caso" hidden>
+    <summary id="titulo"></summary>
+    <p id="acusacao"></p>
+    <ul id="provas"></ul>
+  </details>
+  <div id="convite">
+    <button class="principal" id="copiar">Copiar convite</button>
+    <button id="whats">Mandar no WhatsApp</button>
+  </div>
+  <div id="carimbo" role="alert" hidden></div>
+  <div id="baixo">
+    <div id="votar" hidden>
+      <button data-voto="culpado" aria-pressed="false">Culpado</button>
+      <button data-voto="inocente" aria-pressed="false">Inocente</button>
+    </div>
+    <p id="dica"></p>
+    <ul id="pessoas"></ul>
+    <div>
+      <button class="principal" id="comecar">Começar julgamento</button>
+      <button class="principal" id="martelo" hidden>Bater martelo (G)</button>
+      <button id="pular" hidden>Próxima fase</button>
+      <button id="mudo" aria-pressed="false">Desligar microfone</button>
+      <button id="sair">Sair</button>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+import { PAPEIS, FASES, CASOS, sortearPapeis, proximaFase, eleitores, apurar } from './regras.js'
+const $ = id => document.getElementById(id)
+
+// O código fica depois do #: não é enviado para quem hospeda a página.
+const convidado = location.hash.length > 1
+if (!convidado) {
+  const bytes = crypto.getRandomValues(new Uint8Array(8))
+  history.replaceState(null, '', '#' + [...bytes].map(b => b.toString(16).padStart(2, '0')).join(''))
+}
+const codigo = location.hash.slice(1)
+addEventListener('hashchange', () => location.reload())
+
+$('chamada').textContent = convidado
+  ? 'Te chamaram pra um julgamento. Põe seu nome e entra.'
+  : 'Cria a sala, manda o link e julga seus amigos.'
+$('nome').value = localStorage.getItem('nome') ?? ''
+
+$('dica').textContent = matchMedia('(pointer: coarse)').matches
+  ? 'Dedo na esquerda anda, dedo na direita olha.'
+  : 'WASD ou setas andam. Arraste o mouse para olhar. M liga e desliga o microfone.'
+
+const SILENCIO = 4000, ESPERA_MARTELO = 12000
+const pessoas = new Map() // peerId -> { li, nome, desde, audio, analisador }
+const posicoes = new Map() // separado de pessoas: a posição pode chegar antes da voz
+let cena, audioCtx, sala, microfone, meuNome, euId, canais
+let temMicrofone = true, mudo = false, silencioAte = 0, ultimoMartelo = 0
+const desde = Date.now()
+let jogo = { rev: 0, fase: 'lobby', papeis: {}, votos: {} }
+
+const meuPapel = () => jogo.papeis[euId]
+const presentes = () => [...pessoas.keys()]
+// Quem está há mais tempo na sala conduz a partida; se sair, o próximo assume com o mesmo estado.
+const conduzo = () => presentes().every(id => id === euId || desde < pessoas.get(id).desde || (desde === pessoas.get(id).desde && euId < id))
+
+function avisar(texto, erro = false) {
+  $('aviso').textContent = texto
+  $('aviso').classList.toggle('erro', erro)
+}
+
+// ---------- Pessoas e voz ----------
+function mostrar(id, stream, dados) {
+  let p = pessoas.get(id)
+  if (!p) {
+    const li = document.createElement('li')
+    li.innerHTML = '<span></span> <small></small>'
+    $('pessoas').append(li)
+    p = { li, desde: id === euId ? desde : Number(dados?.desde) || Infinity }
+    pessoas.set(id, p)
+  }
+  if (p.stream !== stream) {
+    p.stream = stream
+    p.fonte?.disconnect()
+    p.fonte = audioCtx.createMediaStreamSource(stream)
+    p.analisador = audioCtx.createAnalyser()
+    p.fonte.connect(p.analisador)
+    if (id !== euId) {
+      p.audio ??= new Audio()
+      p.audio.srcObject = stream
+      p.audio.play().catch(() => avisar('O navegador bloqueou o som. Clique em qualquer lugar.', true))
+    }
+  }
+  p.nome = String(dados?.nome ?? '').trim().slice(0, 24) || 'Sem nome'
+  p.estado = { sem: 'só ouvindo', mudo: 'mudo' }[dados?.estado] ?? ''
+  if (id !== euId) {
+    cena.avatar(id, p.nome)
+    if (posicoes.has(id)) cena.mover(id, posicoes.get(id))
+  }
+  desenhar()
+}
+
+function remover(id) {
+  posicoes.delete(id)
+  const p = pessoas.get(id)
+  if (!p) return
+  p.audio?.pause()
+  p.fonte.disconnect()
+  p.li.remove()
+  pessoas.delete(id)
+  cena.remover(id)
+  if (conduzo() && jogo.fase !== 'lobby' && ['juiz', 'reu'].includes(jogo.papeis[id])) {
+    mudar({ fase: 'lobby', papeis: {}, votos: {}, nota: `${p.nome} saiu e o julgamento foi cancelado.` })
+  }
+  desenhar()
+}
+
+const meusDados = () => ({ nome: meuNome, desde, estado: !temMicrofone ? 'sem' : mudo ? 'mudo' : 'ligado' })
+
+// Nome e mudo viajam junto com o áudio; reenviar só atualiza os dados.
+function enviarVoz(target) {
+  sala.addStream(microfone, { ...(target && { target }), metadata: meusDados() })
+    .catch(e => { console.error(e); avisar('Falha ao mandar seu áudio. Saia e entre de novo.', true) })
+}
+
+function aplicarMicrofone() {
+  const ligado = !mudo && Date.now() >= silencioAte
+  microfone.getAudioTracks().forEach(t => { t.enabled = ligado })
+}
+
+function medirVozes() {
+  const amostras = new Float32Array(2048)
+  setInterval(() => {
+    for (const [id, { li, analisador }] of pessoas) {
+      analisador.getFloatTimeDomainData(amostras)
+      const volume = Math.sqrt(amostras.reduce((s, x) => s + x * x, 0) / amostras.length)
+      li.classList.toggle('falando', volume > 0.015)
+      cena.volume(id, volume)
+    }
+  }, 80)
+}
+
+// ---------- Partida ----------
+// shortcut: confia nos jogadores (dá para trapacear pelo console); usar servidor se o jogo abrir para estranhos.
+function transmitir(target) {
+  const { fim, ...resto } = jogo
+  canais.estado.send({ ...resto, resta: fim ? fim - Date.now() : 0 }, target ? { target } : undefined).catch(console.error)
+}
+
+function mudar(novo) {
+  aplicar({ ...jogo, ...novo, rev: jogo.rev + 1 })
+  transmitir()
+}
+
+function aplicar(novo) {
+  const antes = jogo.fase
+  jogo = novo
+  if (antes !== 'acusacao' && jogo.fase === 'acusacao' && meuPapel()) {
+    const colegas = Object.keys(jogo.papeis).filter(id => jogo.papeis[id] === meuPapel())
+    cena.irPara(meuPapel(), colegas.indexOf(euId))
+    $('caso').open = innerWidth > 1060
+  }
+  if (antes !== jogo.fase && jogo.fase !== 'lobby') bater()
+  desenhar()
+}
+
+function receberEstado(d) {
+  if (!(d?.rev > jogo.rev) || (d.fase !== 'lobby' && !Object.hasOwn(FASES, d.fase))) return
+  const { resta, ...novo } = d
+  aplicar({ ...novo, papeis: novo.papeis ?? {}, votos: novo.votos ?? {}, fim: Date.now() + resta })
+}
+
+function irParaFase(fase, extra = {}) {
+  if (fase === 'lobby') return mudar({ fase, papeis: {}, votos: {}, nota: '' })
+  if (fase === 'veredito') extra.placar = apurar(jogo.votos)
+  mudar({ fase, fim: Date.now() + FASES[fase].segundos * 1000, ...extra })
+}
+
+function pedir(tipo, valor) {
+  if (conduzo()) atender({ tipo, valor }, euId)
+  else canais.pedido.send({ tipo, valor }).catch(console.error)
+}
+
+function atender({ tipo, valor } = {}, de) {
+  if (!conduzo()) return
+  if (tipo === 'comecar' && jogo.fase === 'lobby' && pessoas.size >= 2) {
+    irParaFase('acusacao', {
+      papeis: sortearPapeis(presentes()), votos: {}, nota: '',
+      caso: Math.floor(Math.random() * CASOS.length), verdade: Math.random() < 0.5 ? 'culpado' : 'inocente'
+    })
+  }
+  if (tipo === 'pular' && jogo.papeis[de] === 'juiz' && jogo.fase !== 'lobby') irParaFase(proximaFase(jogo.fase))
+  if (tipo === 'voto' && jogo.fase === 'votacao' && ['culpado', 'inocente'].includes(valor)) {
+    const quem = eleitores(jogo.papeis, presentes())
+    if (!quem.includes(de)) return
+    mudar({ votos: { ...jogo.votos, [de]: valor } })
+    if (quem.every(id => jogo.votos[id])) irParaFase('veredito')
+  }
+}
+
+function bater() {
+  cena.martelar()
+  for (const atraso of [0, 0.22]) {
+    const t = audioCtx.currentTime + atraso
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain()
+    o.type = 'triangle'
+    o.frequency.setValueAtTime(320, t)
+    o.frequency.exponentialRampToValueAtTime(70, t + 0.09)
+    g.gain.setValueAtTime(0.7, t)
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.16)
+    o.connect(g).connect(audioCtx.destination)
+    o.start(t)
+    o.stop(t + 0.17)
+  }
+}
+
+function ordem(de) {
+  if (jogo.papeis[de] !== 'juiz' || Date.now() - ultimoMartelo < ESPERA_MARTELO - 1000) return
+  ultimoMartelo = Date.now()
+  bater()
+  silencioAte = Date.now() + SILENCIO
+  if (de !== euId) {
+    aplicarMicrofone()
+    setTimeout(aplicarMicrofone, SILENCIO + 20)
+  }
+  desenhar()
+  setTimeout(desenhar, SILENCIO + 20)
+  setTimeout(desenhar, ESPERA_MARTELO)
+}
+
+function martelar() {
+  if (meuPapel() !== 'juiz' || Date.now() - ultimoMartelo < ESPERA_MARTELO) return
+  canais.martelo.send(1).catch(console.error)
+  ordem(euId)
+}
+
+function instrucao() {
+  const p = meuPapel()
+  if (jogo.fase === 'lobby') {
+    return jogo.nota || (pessoas.size < 2 ? 'Só você por enquanto. Manda o convite!' : 'Quando a galera chegar, comece o julgamento.')
+  }
+  if (!p) return 'Você entrou no meio: assiste este e joga o próximo.'
+  const temPromotor = Object.values(jogo.papeis).includes('promotor')
+  if (jogo.fase === 'acusacao') {
+    if (p === 'promotor' || (p === 'juiz' && !temPromotor)) return 'Sua vez: convença todos de que o réu é culpado.'
+    return temPromotor ? 'O promotor está com a palavra.' : 'O juiz lê a acusação.'
+  }
+  if (jogo.fase === 'defesa') return p === 'reu' || p === 'advogado' ? 'Sua vez: defenda o réu!' : 'A defesa está com a palavra.'
+  if (jogo.fase === 'debate') return p === 'juiz' ? 'Todos podem falar. Use o martelo se virar bagunça.' : 'Todos podem falar.'
+  if (jogo.fase === 'votacao') {
+    const quem = eleitores(jogo.papeis, presentes())
+    return `${quem.includes(euId) ? 'Vote agora!' : 'Aguarde a decisão.'} ${Object.keys(jogo.votos).length} de ${quem.length} votos.`
+  }
+  return 'A sessão está encerrada.'
+}
+
+function desenhar() {
+  const p = meuPapel(), lobby = jogo.fase === 'lobby', caso = CASOS[jogo.caso]
+  $('fase').textContent = lobby ? 'Sala de espera' : FASES[jogo.fase].nome
+  $('papel').textContent = !p ? '' : p === 'reu'
+    ? `Você é o Réu. Segredo: você é ${jogo.verdade === 'culpado' ? 'CULPADO. Minta bem!' : 'INOCENTE. Prove!'}`
+    : `Você é: ${PAPEIS[p]}`
+  avisar(instrucao())
+
+  $('caso').hidden = lobby || !caso
+  if (!lobby && caso) {
+    $('titulo').textContent = caso.titulo
+    $('acusacao').textContent = caso.acusacao
+    $('provas').replaceChildren(...caso.provas.slice(0, FASES[jogo.fase].provas).map(t => {
+      const li = document.createElement('li')
+      li.textContent = t
+      return li
+    }))
+  }
+  $('convite').hidden = $('dica').hidden = !lobby
+  $('comecar').hidden = !lobby
+  $('comecar').disabled = pessoas.size < 2
+  $('martelo').hidden = $('pular').hidden = p !== 'juiz'
+  $('martelo').disabled = Date.now() - ultimoMartelo < ESPERA_MARTELO
+  $('votar').hidden = jogo.fase !== 'votacao' || !eleitores(jogo.papeis, presentes()).includes(euId)
+  for (const b of $('votar').children) {
+    const meu = jogo.votos[euId] === b.dataset.voto
+    b.classList.toggle('principal', meu)
+    b.setAttribute('aria-pressed', meu)
+  }
+
+  const carimbo = $('carimbo')
+  carimbo.hidden = true
+  carimbo.className = ''
+  if (jogo.fase === 'veredito' && jogo.placar) {
+    const { resultado, culpado, inocente } = jogo.placar
+    const detalhe = document.createElement('small')
+    detalhe.textContent = `${culpado} x ${inocente} nos votos. Na verdade, o réu era ${jogo.verdade}: ${resultado === jogo.verdade ? 'justiça feita!' : 'o tribunal errou!'}`
+    carimbo.replaceChildren(resultado === 'culpado' ? 'CULPADO' : 'INOCENTE', detalhe)
+    carimbo.className = resultado === 'culpado' ? 'culpado' : 'inocente'
+    carimbo.hidden = false
+  } else if (Date.now() < silencioAte) {
+    carimbo.textContent = 'Ordem no tribunal!'
+    carimbo.hidden = false
+  }
+
+  for (const [id, x] of pessoas) {
+    x.li.querySelector('span').textContent = id === euId ? `${x.nome} (você)` : x.nome
+    x.li.querySelector('small').textContent = [PAPEIS[jogo.papeis[id]], x.estado].filter(Boolean).join(', ')
+    cena.papel(id, jogo.papeis[id])
+  }
+  if (!temMicrofone) {
+    $('mudo').disabled = true
+    $('mudo').textContent = 'Sem microfone'
+    $('mudo').title = 'Para falar, libere o microfone no navegador e recarregue.'
+  }
+}
+
+let ultimaPosicao = ''
+const minhaPosicao = () => [cena.eu.x, cena.eu.z, cena.eu.yaw, cena.eu.pitch].map(n => Math.round(n * 100) / 100)
+
+function ciclo() {
+  setInterval(() => {
+    const posicao = minhaPosicao()
+    if (pessoas.size > 1 && String(posicao) !== ultimaPosicao) {
+      ultimaPosicao = String(posicao)
+      canais.posicao.send(posicao).catch(console.error)
+    }
+  }, 100)
+  setInterval(() => {
+    const falta = Math.max(0, Math.ceil((jogo.fim - Date.now()) / 1000))
+    $('tempo').textContent = jogo.fase === 'lobby' ? '' : `${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, '0')}`
+    if (jogo.fase !== 'lobby' && falta === 0 && conduzo()) irParaFase(proximaFase(jogo.fase))
+  }, 250)
+}
+
+// ---------- Entrar ----------
+$('entrada').onsubmit = async e => {
+  e.preventDefault()
+  meuNome = $('nome').value.trim()
+  if (!meuNome) return $('nome').focus()
+  localStorage.setItem('nome', meuNome)
+  $('entrar').disabled = true
+  $('entrar').textContent = 'Libere o microfone…'
+  audioCtx ??= new AudioContext()
+  try {
+    try {
+      microfone = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      })
+      temMicrofone = true
+    } catch {
+      temMicrofone = false
+      microfone = audioCtx.createMediaStreamDestination().stream
+    }
+    $('entrar').textContent = 'Entrando…'
+    const { joinRoom } = await import('https://esm.run/trystero@0.27.0')
+    // shortcut: sem servidor TURN, redes muito fechadas não conectam; pôr turnConfig se isso acontecer.
+    // shortcut: todos ligam com todos, bom até umas 8 pessoas; acima disso, usar servidor de voz.
+    sala ??= joinRoom({ appId: 'tribunal-3d-call', password: codigo, identity: 'none' }, codigo)
+    euId = (await sala.getSelf()).peerId
+  } catch (erro) {
+    console.error(erro)
+    $('chamada').textContent = 'Não deu para entrar. Confira sua internet e tente de novo.'
+    $('entrar').disabled = false
+    $('entrar').textContent = 'Tentar de novo'
+    return
+  }
+
+  canais = Object.fromEntries(['estado', 'pedido', 'posicao', 'martelo'].map(n => [n, sala.makeAction(n)]))
+  $('entrada').hidden = true
+  $('jogo').hidden = false
+  cena.entrar()
+  mostrar(euId, microfone, meusDados())
+
+  canais.estado.onMessage(receberEstado)
+  canais.pedido.onMessage((d, { peerId }) => atender(d ?? {}, peerId))
+  canais.martelo.onMessage((_, { peerId }) => ordem(peerId))
+  canais.posicao.onMessage((d, { peerId }) => {
+    if (!Array.isArray(d) || d.length !== 4 || !d.every(Number.isFinite)) return
+    posicoes.set(peerId, d)
+    cena.mover(peerId, d)
+  })
+  sala.onPeerStream((stream, { peerId, metadata }) => {
+    const novo = !pessoas.has(peerId)
+    mostrar(peerId, stream, metadata)
+    if (novo) ultimaPosicao = '' // reenvia minha posição para quem chegou
+  }, { replay: true })
+  sala.onPeerJoin(({ peerId }) => {
+    enviarVoz(peerId)
+    if (jogo.rev) transmitir(peerId)
+  }, { replay: true })
+  sala.onPeerLeave(({ peerId }) => remover(peerId))
+  sala.onError(erro => {
+    console.error(erro)
+    if (erro.code === 'peer-connect-failed') avisar('Alguém não conseguiu conectar. Tentem outra rede, como o 4G.', true)
+  })
+  medirVozes()
+  ciclo()
+}
+
+$('comecar').onclick = () => pedir('comecar')
+$('pular').onclick = () => pedir('pular')
+$('martelo').onclick = martelar
+for (const b of $('votar').children) b.onclick = () => pedir('voto', b.dataset.voto)
+
+function trocarMudo() {
+  if (!temMicrofone) return
+  mudo = !mudo
+  aplicarMicrofone()
+  $('mudo').textContent = mudo ? 'Ligar microfone' : 'Desligar microfone'
+  $('mudo').setAttribute('aria-pressed', mudo)
+  mostrar(euId, microfone, meusDados())
+  enviarVoz()
+}
+$('mudo').onclick = trocarMudo
+
+addEventListener('keydown', e => {
+  if (!canais || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.code === 'KeyG') martelar()
+  if (e.code === 'KeyM') trocarMudo()
+})
+
+$('sair').onclick = async () => {
+  await sala.leave()
+  location.reload()
+}
+addEventListener('pagehide', () => sala?.leave())
+
+$('copiar').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(location.href)
+    $('copiar').textContent = 'Copiado!'
+    setTimeout(() => { $('copiar').textContent = 'Copiar convite' }, 2500)
+  } catch {
+    prompt('Copie o convite:', location.href)
+  }
+}
+$('whats').onclick = () =>
+  open('https://wa.me/?text=' + encodeURIComponent('Você foi intimado! Entra no Tribunal: ' + location.href), '_blank', 'noopener')
+
+document.addEventListener('click', () => {
+  audioCtx?.resume()
+  for (const { audio } of pessoas.values()) if (audio?.paused) audio.play().then(desenhar, () => {})
+})
+
+try {
+  cena = (await import('./cena.js')).criarCena($('tela'))
+  $('entrar').disabled = false
+  $('entrar').textContent = 'Entrar no tribunal'
+} catch (erro) {
+  console.error(erro)
+  $('entrar').textContent = 'Não carregou'
+  $('chamada').textContent = 'O 3D não abriu. Confira a internet e recarregue, ou tente no Chrome.'
+}
+</script>
+</body>
+</html>
