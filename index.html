@@ -25,6 +25,17 @@
   #entrada { position:fixed; left:50%; top:50%; translate:-50% -50%; width:min(400px,calc(100vw - 32px)); padding:28px; display:grid; gap:12px; background:var(--mesa); border-radius:16px; }
   #entrada h1 { font-size:52px; line-height:1; }
   #entrada p { color:var(--fraco); }
+  #entrada #erro { color:var(--erro); }
+  #entrada > button { min-height:54px; }
+  #outra { display:grid; gap:8px; padding-top:16px; margin-top:4px; border-top:1px solid var(--borda); }
+  #outra div { display:flex; gap:8px; }
+  #codigo { text-transform:uppercase; letter-spacing:.12em; }
+  #codigo::placeholder { letter-spacing:0; text-transform:none; color:var(--fraco); }
+  dialog { width:min(420px,calc(100vw - 32px)); padding:24px; color:var(--texto); background:var(--mesa); border:1px solid var(--borda); border-radius:16px; }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+  dialog form { display:grid; gap:12px; }
+  select { width:100%; min-height:48px; padding:10px; font:inherit; color:var(--texto); background:var(--fundo); border:1px solid var(--borda); border-radius:10px; }
+  meter { width:100%; height:22px; }
 
   #jogo { position:fixed; inset:0; pointer-events:none; }
   #jogo button, #caso { pointer-events:auto; }
@@ -32,13 +43,17 @@
   #placar h2 { font-size:24px; }
   #tempo { font-variant-numeric:tabular-nums; color:var(--ouro); }
   #papel { font-weight:650; color:var(--ouro); }
-  #aviso.erro { color:var(--erro); }
-  #caso { position:absolute; left:12px; top:12px; width:270px; padding:12px 16px; background:var(--mesa); border-radius:14px; }
+  #problema { margin-top:8px; padding-top:8px; border-top:1px solid var(--borda); display:grid; justify-items:center; gap:8px; }
+  #problema p { color:var(--erro); }
+  #caso { position:fixed; left:12px; top:12px; width:270px; padding:12px 16px; background:var(--mesa); border-radius:14px; }
   #caso summary { font-weight:650; cursor:pointer; }
   #caso ul { margin:8px 0 0; padding-left:20px; color:var(--fraco); }
-  #convite { position:absolute; right:12px; top:12px; display:grid; gap:8px; }
+  #convite p { padding:6px 14px; text-align:center; background:var(--mesa); border-radius:10px; }
+  #convite strong { font-size:24px; letter-spacing:.12em; color:var(--ouro); user-select:all; pointer-events:auto; }
+  #convite strong.longo { font-size:14px; letter-spacing:0; }
   #baixo { position:absolute; inset:auto 0 0; padding:12px; display:grid; justify-items:center; gap:10px; }
   #baixo > div { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+  #baixo #convite { position:fixed; right:12px; top:12px; display:grid; }
   #votar button { min-width:150px; min-height:60px; font-size:20px; }
   #dica { padding:4px 12px; border-radius:8px; background:var(--mesa); font-size:14px; text-align:center; }
   #pessoas { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
@@ -51,8 +66,8 @@
   #carimbo.culpado { color:var(--erro); }
   #carimbo.inocente { color:var(--voz); }
   @media (max-width:1060px) {
-    #caso { top:auto; bottom:190px; width:min(270px,calc(100vw - 24px)); }
-    #convite { top:auto; bottom:190px; }
+    #caso { position:static; width:min(420px,100%); }
+    #baixo #convite { position:static; display:flex; align-items:center; }
     #placar h2 { font-size:20px; }
     #carimbo { top:36%; }
   }
@@ -67,25 +82,48 @@
   <label for="nome">Seu nome</label>
   <input id="nome" maxlength="24" required autocomplete="nickname">
   <button class="principal" id="entrar" disabled>Montando o tribunal…</button>
+  <p id="erro" role="alert" hidden></p>
+  <div id="outra">
+    <label for="codigo">Já tem uma sala? Digite o código</label>
+    <div>
+      <input id="codigo" placeholder="Código ou link" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button type="button" id="usar" disabled>Entrar</button>
+    </div>
+  </div>
+  <button type="button" id="nova" hidden>Criar outra sala</button>
 </form>
+
+<dialog id="config" aria-labelledby="configTitulo">
+  <form method="dialog">
+    <h2 id="configTitulo">Som e microfone</h2>
+    <label for="dispositivo">Microfone</label>
+    <select id="dispositivo"></select>
+    <label for="nivel">Fale algo: a barra tem que mexer</label>
+    <meter id="nivel" min="0" max="1" value="0"></meter>
+    <button type="button" id="testar">Tocar som de teste</button>
+    <button class="principal">Pronto</button>
+  </form>
+</dialog>
 
 <section id="jogo" hidden>
   <div id="placar">
     <h2><span id="fase"></span> <span id="tempo"></span></h2>
     <p id="papel"></p>
     <p id="aviso" role="status"></p>
-  </div>
-  <details id="caso" hidden>
-    <summary id="titulo"></summary>
-    <p id="acusacao"></p>
-    <ul id="provas"></ul>
-  </details>
-  <div id="convite">
-    <button class="principal" id="copiar">Copiar convite</button>
-    <button id="whats">Mandar no WhatsApp</button>
+    <div id="problema" role="alert" hidden><p></p><button></button></div>
   </div>
   <div id="carimbo" role="alert" hidden></div>
   <div id="baixo">
+    <details id="caso" hidden>
+      <summary id="titulo"></summary>
+      <p id="acusacao"></p>
+      <ul id="provas"></ul>
+    </details>
+    <div id="convite">
+      <p>Sala <strong id="sala"></strong></p>
+      <button class="principal" id="copiar">Copiar convite</button>
+      <button id="whats">Mandar no WhatsApp</button>
+    </div>
     <div id="votar" hidden>
       <button data-voto="culpado" aria-pressed="false">Culpado</button>
       <button data-voto="inocente" aria-pressed="false">Inocente</button>
@@ -97,6 +135,7 @@
       <button class="principal" id="martelo" hidden>Bater martelo (G)</button>
       <button id="pular" hidden>Próxima fase</button>
       <button id="mudo" aria-pressed="false">Desligar microfone</button>
+      <button id="som">Som</button>
       <button id="sair">Sair</button>
     </div>
   </div>
@@ -107,17 +146,27 @@ import { PAPEIS, FASES, CASOS, sortearPapeis, proximaFase, eleitores, apurar } f
 const $ = id => document.getElementById(id)
 
 // O código fica depois do #: não é enviado para quem hospeda a página.
-const convidado = location.hash.length > 1
-if (!convidado) {
-  const bytes = crypto.getRandomValues(new Uint8Array(8))
-  history.replaceState(null, '', '#' + [...bytes].map(b => b.toString(16).padStart(2, '0')).join(''))
+// Aceita o código curto (sem 0/O, 1/I/L para não confundir) ou o longo dos primeiros convites.
+const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+function lerCodigo(texto) {
+  const c = texto.split('#').pop().trim()
+  if (/^[0-9a-f]{16}$/.test(c)) return c
+  const curto = c.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  return curto.length === 6 ? curto : null
 }
-const codigo = location.hash.slice(1)
+const novoCodigo = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => LETRAS[b % LETRAS.length]).join('')
+
+let codigo = lerCodigo(location.hash), viaCodigo = false
+const convidado = !!codigo
+const textoEntrar = convidado ? 'Entrar na sala' : 'Criar sala'
 addEventListener('hashchange', () => location.reload())
 
 $('chamada').textContent = convidado
   ? 'Te chamaram pra um julgamento. Põe seu nome e entra.'
-  : 'Cria a sala, manda o link e julga seus amigos.'
+  : 'Cria a sala, manda o convite e julga seus amigos.'
+$('outra').hidden = convidado
+$('nova').hidden = !convidado
+$('nova').onclick = () => { location.href = location.pathname }
 $('nome').value = localStorage.getItem('nome') ?? ''
 
 $('dica').textContent = matchMedia('(pointer: coarse)').matches
@@ -128,7 +177,7 @@ const SILENCIO = 4000, ESPERA_MARTELO = 12000
 const pessoas = new Map() // peerId -> { li, nome, desde, audio, analisador }
 const posicoes = new Map() // separado de pessoas: a posição pode chegar antes da voz
 let cena, audioCtx, sala, microfone, meuNome, euId, canais
-let temMicrofone = true, mudo = false, silencioAte = 0, ultimoMartelo = 0
+let temMicrofone = false, mudo = false, silencioAte = 0, ultimoMartelo = 0
 const desde = Date.now()
 let jogo = { rev: 0, fase: 'lobby', papeis: {}, votos: {} }
 
@@ -137,9 +186,23 @@ const presentes = () => [...pessoas.keys()]
 // Quem está há mais tempo na sala conduz a partida; se sair, o próximo assume com o mesmo estado.
 const conduzo = () => presentes().every(id => id === euId || desde < pessoas.get(id).desde || (desde === pessoas.get(id).desde && euId < id))
 
-function avisar(texto, erro = false) {
-  $('aviso').textContent = texto
-  $('aviso').classList.toggle('erro', erro)
+// Problemas ficam na tela até serem resolvidos, cada um com o botão que resolve.
+const problemas = { som: null, mic: null, conexao: null }
+const RESOLVER = {
+  som: ['Ativar som', () => reviverSom()],
+  mic: ['Tentar de novo', () => ligarMicrofone()],
+  mudoFisico: ['Escolher microfone', () => abrirConfig()],
+  conexao: ['Entendi', () => problema('conexao', null)]
+}
+function problema(tipo, texto, acao = tipo) {
+  problemas[tipo] = texto && { texto, acao }
+  const atual = problemas.som ?? problemas.mic ?? problemas.conexao
+  $('problema').hidden = !atual
+  if (!atual) return
+  const [rotulo, resolver] = RESOLVER[atual.acao]
+  $('problema').querySelector('p').textContent = atual.texto
+  $('problema').querySelector('button').textContent = rotulo
+  $('problema').querySelector('button').onclick = resolver
 }
 
 // ---------- Pessoas e voz ----------
@@ -159,9 +222,13 @@ function mostrar(id, stream, dados) {
     p.analisador = audioCtx.createAnalyser()
     p.fonte.connect(p.analisador)
     if (id !== euId) {
-      p.audio ??= new Audio()
+      if (!p.audio) {
+        p.audio = new Audio()
+        // Celular pausa o som ao tirar o fone ou atender ligação.
+        p.audio.onpause = () => { if (pessoas.has(id)) tocar(p.audio) }
+      }
       p.audio.srcObject = stream
-      p.audio.play().catch(() => avisar('O navegador bloqueou o som. Clique em qualquer lugar.', true))
+      tocar(p.audio)
     }
   }
   p.nome = String(dados?.nome ?? '').trim().slice(0, 24) || 'Sem nome'
@@ -191,14 +258,146 @@ function remover(id) {
 const meusDados = () => ({ nome: meuNome, desde, estado: !temMicrofone ? 'sem' : mudo ? 'mudo' : 'ligado' })
 
 // Nome e mudo viajam junto com o áudio; reenviar só atualiza os dados.
-function enviarVoz(target) {
-  sala.addStream(microfone, { ...(target && { target }), metadata: meusDados() })
-    .catch(e => { console.error(e); avisar('Falha ao mandar seu áudio. Saia e entre de novo.', true) })
+function enviarVoz(target, tentativa = 1) {
+  const enviado = microfone
+  sala.addStream(enviado, { ...(target && { target }), metadata: meusDados() }).catch(e => {
+    console.error(e)
+    if (tentativa < 3) setTimeout(() => { if (microfone === enviado) enviarVoz(target, tentativa + 1) }, 1500)
+    else problema('conexao', 'Seu som não chegou em alguém. Saia e entre de novo na sala.')
+  })
+}
+
+function tocar(audio) {
+  return audio.play().catch(e => {
+    if (e.name === 'NotAllowedError') problema('som', 'O navegador bloqueou o som das outras pessoas.')
+  })
+}
+
+function reviverSom() {
+  audioCtx?.resume().catch(() => {})
+  problema('som', null)
+  for (const { audio } of pessoas.values()) if (audio?.paused) tocar(audio)
+}
+
+// Se a voz de alguém não chegou ou parou de chegar, pede para a pessoa mandar de novo.
+const falhas = new Map()
+function vigiarVozes() {
+  setInterval(() => {
+    for (const id of Object.keys(sala.getPeers())) {
+      const p = pessoas.get(id), faixa = p?.stream.getAudioTracks()[0]
+      const ruim = !p || (p.estado !== 'só ouvindo' && (!faixa || faixa.muted || faixa.readyState === 'ended'))
+      const vezes = ruim ? (falhas.get(id) ?? 0) + 1 : 0
+      falhas.set(id, vezes)
+      if (vezes >= 2 && vezes <= 7) canais.voz.send(1, { target: id }).catch(console.error)
+      if (vezes === 7) problema('conexao', `O som de ${p?.nome ?? 'alguém'} não está chegando. Peça para sair e entrar de novo.`)
+    }
+  }, 4000)
+}
+
+// ---------- Microfone ----------
+const MOTIVOS = {
+  NotAllowedError: 'O microfone está bloqueado. Clique no ícone ao lado do endereço do site e permita o microfone.',
+  NotFoundError: 'Não achei nenhum microfone. Conecte um fone com microfone.',
+  NotReadableError: 'Outro programa está segurando o microfone. Feche o programa (Discord, Zoom) e tente de novo.',
+  SemSuporte: 'Este navegador não libera o microfone. Abra o link no Chrome ou no Safari.'
+}
+
+async function pedirMicrofone(dispositivo) {
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'SemSuporte' })
+  const filtros = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+  const opcoes = [filtros, true]
+  if (dispositivo) opcoes.unshift({ ...filtros, deviceId: { exact: dispositivo } })
+  let erro
+  for (const audio of opcoes) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio })
+    } catch (e) {
+      erro = e
+      if (e.name === 'NotAllowedError') break // insistir só abriria o pedido de novo
+    }
+  }
+  throw erro
+}
+
+let pedidoMic = 0
+async function ligarMicrofone(dispositivo = localStorage.getItem('microfone')) {
+  const pedido = ++pedidoMic
+  let novo
+  try {
+    novo = await pedirMicrofone(dispositivo)
+  } catch (e) {
+    console.warn('microfone:', e.name)
+    if (pedido === pedidoMic && !temMicrofone) problema('mic', MOTIVOS[e.name] ?? 'O microfone não ligou.')
+    return
+  }
+  if (pedido !== pedidoMic) return novo.getTracks().forEach(t => t.stop())
+  const antigo = microfone
+  microfone = novo
+  temMicrofone = true
+  ouviMeuSom = false
+  semSomDesde = Date.now()
+  problema('mic', null)
+  novo.getAudioTracks()[0].onended = () => { // fone desconectado
+    if (microfone !== novo) return
+    temMicrofone = false
+    atualizarVoz()
+    ligarMicrofone()
+  }
+  aplicarMicrofone()
+  if (canais) {
+    sala.removeStream(antigo)
+    atualizarVoz()
+  }
+  antigo.getTracks().forEach(t => t.stop())
+  listarMicrofones()
+}
+
+function atualizarVoz() {
+  if (!canais) return
+  mostrar(euId, microfone, meusDados())
+  enviarVoz()
 }
 
 function aplicarMicrofone() {
   const ligado = !mudo && Date.now() >= silencioAte
   microfone.getAudioTracks().forEach(t => { t.enabled = ligado })
+}
+
+async function listarMicrofones() {
+  const lista = (await navigator.mediaDevices?.enumerateDevices?.() ?? []).filter(d => d.kind === 'audioinput' && d.deviceId)
+  $('dispositivo').replaceChildren(...lista.map((d, i) => new Option(d.label || `Microfone ${i + 1}`, d.deviceId)))
+  if (!lista.length) $('dispositivo').append(new Option('Nenhum microfone liberado', ''))
+  $('dispositivo').disabled = !lista.length
+  const atual = temMicrofone && microfone.getAudioTracks()[0]?.getSettings().deviceId
+  if (atual) $('dispositivo').value = atual
+}
+
+function abrirConfig() {
+  listarMicrofones()
+  $('config').showModal()
+}
+
+function vigiarMicrofone() {
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+    if (!temMicrofone && problemas.mic) ligarMicrofone()
+    listarMicrofones()
+  })
+  // Liberou nas configurações do navegador: liga sozinho, sem recarregar.
+  navigator.permissions?.query({ name: 'microphone' })
+    .then(p => { p.onchange = () => { if (p.state === 'granted' && !temMicrofone) ligarMicrofone() } })
+    .catch(() => {})
+}
+
+let ouviMeuSom = false, semSomDesde = 0
+function conferirMeuSom(volume) {
+  $('nivel').value = Math.min(1, volume * 8)
+  if (!temMicrofone || mudo || Date.now() < silencioAte) return void (semSomDesde = Date.now())
+  if (volume > 0.00001) {
+    if (!ouviMeuSom && problemas.mic) problema('mic', null)
+    ouviMeuSom = true
+  } else if (!ouviMeuSom && !problemas.mic && Date.now() - semSomDesde > 8000) {
+    problema('mic', 'Seu microfone ligou, mas não sai som dele. Veja se está mudo no fone ou escolha outro.', 'mudoFisico')
+  }
 }
 
 function medirVozes() {
@@ -209,6 +408,7 @@ function medirVozes() {
       const volume = Math.sqrt(amostras.reduce((s, x) => s + x * x, 0) / amostras.length)
       li.classList.toggle('falando', volume > 0.015)
       cena.volume(id, volume)
+      if (id === euId) conferirMeuSom(volume)
     }
   }, 80)
 }
@@ -310,7 +510,7 @@ function martelar() {
 function instrucao() {
   const p = meuPapel()
   if (jogo.fase === 'lobby') {
-    return jogo.nota || (pessoas.size < 2 ? 'Só você por enquanto. Manda o convite!' : 'Quando a galera chegar, comece o julgamento.')
+    return jogo.nota || (pessoas.size < 2 ? convidado || viaCodigo ? 'Procurando a galera… Se demorar, confira o código.' : 'Só você por enquanto. Manda o convite!' : 'Quando a galera chegar, comece o julgamento.')
   }
   if (!p) return 'Você entrou no meio: assiste este e joga o próximo.'
   const temPromotor = Object.values(jogo.papeis).includes('promotor')
@@ -333,7 +533,7 @@ function desenhar() {
   $('papel').textContent = !p ? '' : p === 'reu'
     ? `Você é o Réu. Segredo: você é ${jogo.verdade === 'culpado' ? 'CULPADO. Minta bem!' : 'INOCENTE. Prove!'}`
     : `Você é: ${PAPEIS[p]}`
-  avisar(instrucao())
+  $('aviso').textContent = instrucao()
 
   $('caso').hidden = lobby || !caso
   if (!lobby && caso) {
@@ -377,11 +577,8 @@ function desenhar() {
     x.li.querySelector('small').textContent = [PAPEIS[jogo.papeis[id]], x.estado].filter(Boolean).join(', ')
     cena.papel(id, jogo.papeis[id])
   }
-  if (!temMicrofone) {
-    $('mudo').disabled = true
-    $('mudo').textContent = 'Sem microfone'
-    $('mudo').title = 'Para falar, libere o microfone no navegador e recarregue.'
-  }
+  $('mudo').textContent = !temMicrofone ? 'Ativar microfone' : mudo ? 'Ligar microfone' : 'Desligar microfone'
+  $('mudo').setAttribute('aria-pressed', mudo || !temMicrofone)
 }
 
 let ultimaPosicao = ''
@@ -403,45 +600,73 @@ function ciclo() {
 }
 
 // ---------- Entrar ----------
-$('entrada').onsubmit = async e => {
+function erroEntrada(texto) {
+  $('erro').textContent = texto
+  $('erro').hidden = !texto
+}
+
+function ocupar(texto) {
+  $('entrar').disabled = $('usar').disabled = !!texto
+  $('entrar').textContent = texto || textoEntrar
+}
+
+$('entrada').onsubmit = e => {
   e.preventDefault()
+  entrar(codigo ?? novoCodigo())
+}
+$('usar').onclick = () => {
+  const c = lerCodigo($('codigo').value)
+  if (!c) {
+    erroEntrada('O código da sala tem 6 letras e números.')
+    return $('codigo').focus()
+  }
+  if (!$('nome').value.trim()) { erroEntrada('Falta o seu nome.'); return $('nome').focus() }
+  viaCodigo = true
+  entrar(c)
+}
+$('codigo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('usar').click() } }
+
+async function entrar(escolhido) {
   meuNome = $('nome').value.trim()
   if (!meuNome) return $('nome').focus()
   localStorage.setItem('nome', meuNome)
-  $('entrar').disabled = true
-  $('entrar').textContent = 'Libere o microfone…'
+  erroEntrada('')
+  ocupar('Clique em Permitir o microfone…')
   audioCtx ??= new AudioContext()
+  audioCtx.resume().catch(() => {})
+  microfone ??= audioCtx.createMediaStreamDestination().stream
+  // Quem demora para permitir entra ouvindo, e a voz liga assim que permitir.
+  if (!temMicrofone) await Promise.race([ligarMicrofone(), new Promise(ok => setTimeout(ok, 10000))])
+  ocupar('Entrando…')
   try {
-    try {
-      microfone = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-      })
-      temMicrofone = true
-    } catch {
-      temMicrofone = false
-      microfone = audioCtx.createMediaStreamDestination().stream
-    }
-    $('entrar').textContent = 'Entrando…'
-    const { joinRoom } = await import('https://esm.run/trystero@0.27.0')
+    const { joinRoom } = await import('https://esm.run/trystero@0.27.0').catch(() => import('https://esm.sh/trystero@0.27.0'))
     // shortcut: sem servidor TURN, redes muito fechadas não conectam; pôr turnConfig se isso acontecer.
     // shortcut: todos ligam com todos, bom até umas 8 pessoas; acima disso, usar servidor de voz.
-    sala ??= joinRoom({ appId: 'tribunal-3d-call', password: codigo, identity: 'none' }, codigo)
+    sala ??= joinRoom({ appId: 'tribunal-3d-call', password: escolhido, identity: 'none' }, escolhido)
     euId = (await sala.getSelf()).peerId
   } catch (erro) {
     console.error(erro)
-    $('chamada').textContent = 'Não deu para entrar. Confira sua internet e tente de novo.'
-    $('entrar').disabled = false
-    $('entrar').textContent = 'Tentar de novo'
-    return
+    await sala?.leave().catch(() => {})
+    sala = null
+    erroEntrada('Não deu para entrar. Confira sua internet e tente de novo.')
+    return ocupar('')
   }
+  codigo = escolhido
+  history.replaceState(null, '', '#' + codigo)
+  $('sala').textContent = codigo
+  $('sala').classList.toggle('longo', codigo.length > 6)
 
-  canais = Object.fromEntries(['estado', 'pedido', 'posicao', 'martelo'].map(n => [n, sala.makeAction(n)]))
+  canais = Object.fromEntries(['estado', 'pedido', 'posicao', 'martelo', 'voz'].map(n => [n, sala.makeAction(n)]))
   $('entrada').hidden = true
   $('jogo').hidden = false
   cena.entrar()
   mostrar(euId, microfone, meusDados())
 
   canais.estado.onMessage(receberEstado)
+  canais.voz.onMessage((_, { peerId }) => {
+    sala.removeStream(microfone, { target: peerId })
+    enviarVoz(peerId)
+  })
   canais.pedido.onMessage((d, { peerId }) => atender(d ?? {}, peerId))
   canais.martelo.onMessage((_, { peerId }) => ordem(peerId))
   canais.posicao.onMessage((d, { peerId }) => {
@@ -461,10 +686,18 @@ $('entrada').onsubmit = async e => {
   sala.onPeerLeave(({ peerId }) => remover(peerId))
   sala.onError(erro => {
     console.error(erro)
-    if (erro.code === 'peer-connect-failed') avisar('Alguém não conseguiu conectar. Tentem outra rede, como o 4G.', true)
+    if (erro.code === 'peer-connect-failed') problema('conexao', 'A rede de alguém bloqueou a ligação. Essa pessoa deve trocar de rede: do Wi-Fi para o 4G, ou o contrário.')
   })
   medirVozes()
+  vigiarVozes()
+  vigiarMicrofone()
   ciclo()
+  // Celular com a tela apagada corta a voz.
+  const manterTela = () => navigator.wakeLock?.request('screen').catch(() => {})
+  manterTela()
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { manterTela(); reviverSom() }
+  })
 }
 
 $('comecar').onclick = () => pedir('comecar')
@@ -473,18 +706,21 @@ $('martelo').onclick = martelar
 for (const b of $('votar').children) b.onclick = () => pedir('voto', b.dataset.voto)
 
 function trocarMudo() {
-  if (!temMicrofone) return
+  if (!temMicrofone) return ligarMicrofone()
   mudo = !mudo
   aplicarMicrofone()
-  $('mudo').textContent = mudo ? 'Ligar microfone' : 'Desligar microfone'
-  $('mudo').setAttribute('aria-pressed', mudo)
-  mostrar(euId, microfone, meusDados())
-  enviarVoz()
+  atualizarVoz()
 }
 $('mudo').onclick = trocarMudo
+$('som').onclick = abrirConfig
+$('testar').onclick = bater
+$('dispositivo').onchange = e => {
+  localStorage.setItem('microfone', e.target.value)
+  ligarMicrofone(e.target.value)
+}
 
 addEventListener('keydown', e => {
-  if (!canais || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+  if (!canais || $('config').open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.code === 'KeyG') martelar()
   if (e.code === 'KeyM') trocarMudo()
 })
@@ -505,21 +741,17 @@ $('copiar').onclick = async () => {
   }
 }
 $('whats').onclick = () =>
-  open('https://wa.me/?text=' + encodeURIComponent('Você foi intimado! Entra no Tribunal: ' + location.href), '_blank', 'noopener')
+  open('https://wa.me/?text=' + encodeURIComponent(`Você foi intimado! Entra no Tribunal: ${location.href}`), '_blank', 'noopener')
 
-document.addEventListener('click', () => {
-  audioCtx?.resume()
-  for (const { audio } of pessoas.values()) if (audio?.paused) audio.play().then(desenhar, () => {})
-})
+document.addEventListener('click', reviverSom)
 
 try {
   cena = (await import('./cena.js')).criarCena($('tela'))
-  $('entrar').disabled = false
-  $('entrar').textContent = 'Entrar no tribunal'
+  ocupar('')
 } catch (erro) {
   console.error(erro)
   $('entrar').textContent = 'Não carregou'
-  $('chamada').textContent = 'O 3D não abriu. Confira a internet e recarregue, ou tente no Chrome.'
+  erroEntrada('O 3D não abriu. Confira a internet e recarregue, ou tente no Chrome.')
 }
 </script>
 </body>
