@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Banana Bomba</title>
-<meta property="og:title" content="Banana Bomba: te chamaram pra desarmar">
+<title>Bomba Caótica</title>
+<meta property="og:title" content="Bomba Caótica: te chamaram pra desarmar">
 <meta property="og:description" content="Um não vê, um não ouve, um não fala. Põe seu nome e entra.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/grandstander@5/index.css">
 <style>
@@ -123,7 +123,7 @@
 <canvas id="tela" tabindex="0" aria-label="Van com a bomba em 3D"></canvas>
 
 <form id="entrada">
-  <h1>Banana Bomba</h1>
+  <h1>Bomba Caótica</h1>
   <p id="chamada" role="status"></p>
   <label for="nome">Seu nome</label>
   <input id="nome" maxlength="16" required autocomplete="nickname">
@@ -427,7 +427,7 @@ $('copiar').onclick = async () => {
   $('copiar').textContent = 'Copiado!'
   setTimeout(() => { $('copiar').textContent = 'Copiar convite' }, 1500)
 }
-$('whats').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(`Bora desarmar uma bomba? Entra na Banana Bomba: ${location.href}`), '_blank', 'noopener')
+$('whats').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(`Bora desarmar uma bomba? Entra na Bomba Caótica: ${location.href}`), '_blank', 'noopener')
 
 // ---------- Manual do mudo ----------
 const NOME_COR = { vermelho: 'Vermelho', azul: 'Azul', amarelo: 'Amarelo', verde: 'Verde', branco: 'Branco', apagada: 'Apagada' }

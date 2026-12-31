@@ -539,7 +539,7 @@ const semTravar = (promessa, nome) => Promise.race([promessa, new Promise(ok => 
 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) {
   $('entrar').textContent = 'Precisa de teclado e mouse'
-  erroEntrada('A Cozinha Caótica é só pra computador. No celular dá pra jogar o Tribunal.')
+  erroEntrada('A Cozinha Caótica é só pra computador. No celular dá pra jogar o Tribunal Caótico.')
 } else try {
   const buscar = window.fetch
   window.fetch = async (url, opcoes) => { // o motor vem compactado: 10 MB em vez de 39
