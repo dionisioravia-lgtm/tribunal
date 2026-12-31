@@ -207,7 +207,36 @@
   #recados strong { display:block; font-weight:900; text-transform:uppercase; color:#c51f36; }
   #recados img { display:block; width:100%; margin-top:6px; border-radius:8px; }
   /* prova que acabou de ser mostrada */
-  #destaque { position:absolute; left:26px; top:50%; translate:0 -50%; animation:chega .35s ease-out; }
+  #emotes { position:absolute; left:14px; top:50%; translate:0 -50%; display:grid; justify-items:start; gap:7px; }
+  #emotes button { --cor:rgba(58,23,18,.8); pointer-events:auto; display:flex; align-items:center; gap:7px; min-height:44px; padding:4px 10px; box-shadow:none; transform-origin:left; transition:scale .12s; }
+  #emotes span { font-size:24px; line-height:1; }
+  #emotes b { display:none; font-size:17px; }
+  #emotes .usando { --cor:var(--laranja); color:var(--tinta); scale:1.3; }
+  #emotes .usando b { display:inline; }
+  /* tempo até poder jogar outro papel */
+  #espera { position:fixed; left:50%; top:calc(50% - 26px); width:70px; height:9px; margin-left:-35px; border:2px solid var(--tinta); border-radius:6px; background:#fff; overflow:hidden; }
+  #espera::before { content:""; display:block; height:100%; background:var(--laranja); transform-origin:left; animation:enche 3s linear; }
+  @keyframes enche { from { transform:scaleX(0); } }
+  /* Painel de volume: um cartão por jogador */
+  #config { width:min(760px,calc(100vw - 24px)); }
+  #config h3 { margin:8px 0 0; padding-top:12px; border-top:3px dashed #cbbfb8; font-size:19px; }
+  #volumes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:10px; }
+  .jogador { display:grid; grid-template-columns:58px 1fr auto; align-items:center; gap:2px 12px; padding:8px 10px; background:#fff; border:3px solid var(--tinta); border-radius:16px; }
+  .jogador.todos { grid-column:1/-1; background:var(--ouro); }
+  .jogador i { position:relative; grid-row:1/4; width:58px; height:58px; border-radius:50%; overflow:hidden; background:radial-gradient(circle at 50% 122%,var(--terno,#3a4254) 0 48%,transparent 49%),#ffd9a0; border:4px solid var(--tinta); }
+  .jogador i::before { content:""; position:absolute; left:12px; top:7px; width:26px; height:27px; border-radius:50%; background:radial-gradient(circle at 32% 58%,#241815 0 2.4px,transparent 3px),radial-gradient(circle at 68% 58%,#241815 0 2.4px,transparent 3px),linear-gradient(var(--cabelo,#5c331c) 0 34%,#ffc88f 34%); }
+  .jogador.todos i { display:grid; place-items:center; background:#fff; font-style:normal; font-size:28px; }
+  .jogador.todos i::before { content:"👥"; position:static; width:auto; height:auto; background:none; }
+  .jogador.falando i { border-color:#35c455; box-shadow:0 0 0 4px #35c45566; }
+  .jogador b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:18px; }
+  .jogador small { grid-column:2; min-height:1.1em; color:#7c4a3e; }
+  .jogador button { grid-column:3; grid-row:1/3; min-height:44px; width:52px; padding:0; font-size:22px; --cor:var(--verde); }
+  .jogador button[aria-pressed=true] { --cor:var(--vermelho); }
+  .jogador input { grid-column:2; width:100%; min-width:0; min-height:30px; padding:0; border:0; background:none; accent-color:var(--verde); }
+  .jogador output { grid-column:3; text-align:center; }
+  .jogador.quieto { background:#e6ddd8; }
+  .jogador.quieto i { filter:grayscale(1); }
+  #destaque { position:absolute; left:96px; top:50%; translate:0 -50%; animation:chega .35s ease-out; }
   #destaque .carta { width:210px; height:288px; }
   #destaque b { font-size:21px; }
   #destaque i { font-size:15px; }
@@ -236,7 +265,10 @@
     #fita kbd { display:none; }
     #jogo:not(.sessao) #placar { max-width:calc(100vw - 16px); }
     #baixo #convite { position:static; justify-items:center; }
-    #recados { top:104px; right:12px; left:12px; width:auto; }
+    #emotes { left:8px; top:140px; translate:0; display:flex; }
+    #emotes button { padding:4px 9px; }
+    #emotes .usando { scale:1; }
+    #recados { top:194px; right:12px; left:12px; width:auto; }
     #baixo { gap:7px; padding:8px; }
     .sessao #pessoas { display:none; }
     #baixo #ferramentas { flex-wrap:nowrap; justify-content:safe center; max-width:100%; overflow-x:auto; pointer-events:auto; padding:4px; }
@@ -294,7 +326,10 @@
 
 <dialog id="config" aria-labelledby="configTitulo">
   <form method="dialog">
-    <h2 id="configTitulo">Som e microfone</h2>
+    <h2 id="configTitulo">Volume dos jogadores</h2>
+    <div id="volumes" role="group" aria-label="Volume dos jogadores"></div>
+    <p id="sozinho">Quando alguém entrar, aparece aqui.</p>
+    <h3>Seu microfone</h3>
     <label for="dispositivo">Microfone</label>
     <select id="dispositivo"></select>
     <label for="nivel">Fale algo: a barra tem que mexer</label>
@@ -428,6 +463,8 @@
     <div id="problema" role="alert" hidden><p></p><button></button></div>
   </div>
   <button id="fita" aria-label="Ver o caso e as provas"><span aria-hidden="true">🗂️</span><kbd>TAB</kbd></button>
+  <div id="espera" hidden></div>
+  <div id="emotes" role="group" aria-label="Gestos"></div>
   <div id="destaque" role="status" hidden></div>
   <div id="carimbo" role="alert" hidden></div>
   <div id="baixo">
@@ -448,14 +485,14 @@
       <button id="ajudar">Como joga (H)</button>
       <button id="notas">Notas (N)</button>
       <button id="mudo" aria-pressed="false"></button>
-      <button id="som">Som</button>
+      <button id="som">Volume (V)</button>
       <button id="sair">Sair</button>
     </div>
   </div>
 </section>
 
 <script type="module">
-import { PAPEIS, podeEscolher, liberaCom, FASES, LADOS, REUS, CRIMES, MINIMO, MAX_PROVAS, VAZIO, agir, saiu, umDe, arteOk, partes, usadas } from './regras.js?v=7'
+import { PAPEIS, podeEscolher, liberaCom, FASES, LADOS, REUS, CRIMES, MINIMO, MAX_PROVAS, VAZIO, agir, saiu, umDe, arteOk, partes, usadas } from './regras.js?v=8'
 const $ = id => document.getElementById(id)
 
 // O código fica depois do #: não é enviado para quem hospeda a página.
@@ -483,12 +520,12 @@ $('nova').onclick = () => { location.href = location.pathname }
 $('nome').value = localStorage.getItem('nome') ?? ''
 
 const toque = matchMedia('(pointer: coarse)').matches
-for (const id of ['copiar', 'notas', 'ajudar']) if (toque) $(id).textContent = $(id).textContent.replace(/ \(.\)/, '')
-const TONTO = 4000, ESPERA_GOLPE = 1200
+for (const id of ['copiar', 'notas', 'ajudar', 'som']) if (toque) $(id).textContent = $(id).textContent.replace(/ \(.\)/, '')
+const TONTO = 4000, ESPERA_GOLPE = 1200, ESPERA_PAPEL = 3000, TEMPO_EMOTE = 1800
 const pessoas = new Map() // peerId -> { li, nome, desde, audio, analisador }
 const posicoes = new Map() // separado de pessoas: a posição pode chegar antes da voz
 let cena, cores, audioCtx, sala, microfone, meuNome, euId, canais
-let temMicrofone = false, mudo = false, tontoAte = 0, ultimoGolpe = 0
+let temMicrofone = false, mudo = false, tontoAte = 0, ultimoGolpe = 0, ultimoPapel = -Infinity
 const desde = Date.now()
 let jogo = { ...VAZIO, rev: 0, fase: 'lobby', cartas: {} }
 
@@ -529,6 +566,7 @@ function ouvir(id, p, stream) {
   if (stream.getAudioTracks().length) { // stream vazio daria erro aqui; vigiarVozes acha a voz depois
     p.fonte = audioCtx.createMediaStreamSource(stream)
     p.fonte.connect(p.analisador)
+    if (p.ganho) p.fonte.connect(p.ganho)
   }
   if (id === euId) return
   if (!p.audio) {
@@ -538,6 +576,76 @@ function ouvir(id, p, stream) {
   }
   p.audio.srcObject = stream
   tocar(p.audio)
+}
+
+// O volume fica guardado pelo nome, porque a identificação de cada um muda a cada entrada.
+let volumes = {}
+try { volumes = JSON.parse(localStorage.getItem('volumes')) ?? {} } catch {}
+const TODOS = '*'
+const volumeDe = nome => Number.isFinite(volumes[nome]) ? Math.min(3, Math.max(0, volumes[nome])) : 1
+let limite
+function aplicarVolume(p) {
+  if (!p.audio) return
+  const v = silenciados.has(TODOS) || silenciados.has(p.nome) ? 0 : volumeDe(TODOS) * volumeDe(p.nome)
+  // <audio> não passa de 100% e o iPhone ignora o volume dele: fora do 100%, quem toca é o ganho.
+  if (v !== 1 && !p.ganho) {
+    if (!limite) { // segura o estouro de quem já fala alto
+      limite = new DynamicsCompressorNode(audioCtx, { threshold: -6, knee: 6, ratio: 20, attack: 0.003, release: 0.2 })
+      limite.connect(audioCtx.destination)
+    }
+    p.ganho = audioCtx.createGain()
+    p.ganho.connect(limite)
+    p.fonte?.connect(p.ganho)
+  }
+  if (p.ganho) p.ganho.gain.value = v === 1 ? 0 : v
+  p.audio.muted = v !== 1
+}
+// Painel com um cartão por jogador. Silenciar vale só até sair da sala, para ninguém ficar mudo sem querer amanhã.
+const silenciados = new Set()
+let jogadores = [], jogadoresNaTela = ''
+function cartaoVolume(id, nome) {
+  const c = document.createElement('div'), rosto = document.createElement('i'), titulo = document.createElement('b'), estado = document.createElement('small')
+  const botao = document.createElement('button'), barra = document.createElement('input'), numero = document.createElement('output')
+  c.className = id ? 'jogador' : 'jogador todos'
+  titulo.textContent = id ? nome : 'Todo mundo'
+  botao.type = 'button'
+  Object.assign(barra, { type: 'range', min: 0, max: 300, step: 10 })
+  barra.setAttribute('aria-label', 'Volume: ' + titulo.textContent)
+  const mudou = () => {
+    for (const p of pessoas.values()) aplicarVolume(p)
+    for (const x of jogadores) x.atualizar()
+  }
+  barra.oninput = () => {
+    volumes[nome] = barra.value / 100
+    silenciados.delete(nome)
+    localStorage.setItem('volumes', JSON.stringify(volumes))
+    mudou()
+  }
+  botao.onclick = () => { silenciados.delete(nome) || silenciados.add(nome); mudou() }
+  c.atualizar = () => {
+    const quieto = silenciados.has(nome), [terno, cabelo] = (id && cena.tintas(id)) || []
+    if (terno) { rosto.style.setProperty('--terno', terno); rosto.style.setProperty('--cabelo', cabelo) }
+    estado.textContent = quieto ? 'silenciado por você' : pessoas.get(id)?.estado ?? ''
+    barra.value = volumeDe(nome) * 100
+    numero.textContent = quieto ? '0%' : barra.value + '%'
+    botao.textContent = quieto ? '🔇' : '🔊'
+    botao.setAttribute('aria-pressed', quieto)
+    botao.setAttribute('aria-label', 'Silenciar ' + titulo.textContent)
+    c.classList.toggle('quieto', quieto)
+  }
+  c.pessoa = id
+  c.append(rosto, titulo, estado, botao, barra, numero)
+  c.atualizar()
+  return c
+}
+function desenharVolumes() {
+  if (!$('config').open) return
+  const outros = [...pessoas].filter(([id]) => id !== euId), chave = JSON.stringify(outros.map(([id, p]) => [id, p.nome]))
+  if (chave === jogadoresNaTela) return jogadores.forEach(c => c.atualizar()) // refazer no meio do arrasto soltaria a barra
+  jogadoresNaTela = chave
+  jogadores = [cartaoVolume('', TODOS), ...outros.map(([id, p]) => cartaoVolume(id, p.nome))]
+  $('volumes').replaceChildren(...jogadores)
+  $('sozinho').hidden = outros.length > 0
 }
 
 function mostrar(id, stream, dados) {
@@ -552,6 +660,7 @@ function mostrar(id, stream, dados) {
   // Atualização de nome/mudo repete o stream antigo: não trocar uma voz que está chegando por ele.
   if (id === euId || !comSom(p.stream) || comSom(stream)) ouvir(id, p, stream)
   p.nome = String(dados?.nome ?? '').trim().slice(0, 24) || 'Sem nome'
+  aplicarVolume(p)
   p.estado = { sem: 'só ouvindo', mudo: 'mudo' }[dados?.estado] ?? ''
   if (id !== euId) {
     cena.avatar(id, p.nome)
@@ -567,6 +676,7 @@ function remover(id) {
   if (!p) return
   p.audio?.pause()
   p.fonte?.disconnect()
+  p.ganho?.disconnect()
   p.li.remove()
   pessoas.delete(id)
   cena.remover(id)
@@ -701,6 +811,7 @@ async function listarMicrofones() {
 function abrirConfig() {
   listarMicrofones()
   abrir($('config'))
+  desenharVolumes()
 }
 
 function vigiarMicrofone() {
@@ -733,6 +844,7 @@ function medirVozes() {
       analisador.getFloatTimeDomainData(amostras)
       const volume = Math.sqrt(amostras.reduce((s, x) => s + x * x, 0) / amostras.length)
       li.classList.toggle('falando', volume > 0.015)
+      if ($('config').open) jogadores.find(c => c.pessoa === id)?.classList.toggle('falando', volume > 0.015)
       cena.volume(id, volume)
       if (id === euId) conferirMeuSom(volume)
     }
@@ -874,7 +986,7 @@ const USO = {
   mao: 'Clique nas coisas com plaquinha para usar.', palavra: 'Clique no botão vermelho ou azul para deixar aquele lado falar.',
   chamar: 'Clique no botão vermelho ou azul para chamar a testemunha daquele lado.', sentenca: 'Clique na gaiola (culpado) ou na algema quebrada (inocente) para terminar.',
   algemas: 'Clique em alguém: ele fala, mas não mexe em nada.', bastao: 'Clique em alguém para calar por 4 segundos.', varinha: 'Clique em alguém para virar um passarinho mudo.',
-  recado: 'Clique em alguém para mandar um recado secreto.', bolinha: 'Clique para jogar onde está mirando.', aviao: 'Clique para jogar onde está mirando.'
+  recado: 'Clique em alguém para mandar um recado secreto.', bolinha: 'Clique para jogar onde está mirando. Um a cada 3 segundos.', aviao: 'Clique para jogar onde está mirando. Um a cada 3 segundos.'
 }
 const DO_PAPEL = { juiz: ['palavra', 'chamar', 'sentenca'], oficial: ['algemas', 'bastao', 'varinha'], reu: ['recado'], autor: ['recado'] }
 const MODELO = { palavra: 'martelo-palavra', chamar: 'martelo-chamar', sentenca: 'martelo-sentenca', mao: '', recado: '' }
@@ -900,8 +1012,11 @@ function acao(d, target) {
 }
 
 function jogarPapel(aviao) {
-  if (impedido() || Date.now() - ultimoGolpe < 250) return
-  ultimoGolpe = Date.now()
+  if (impedido() || Date.now() - ultimoPapel < ESPERA_PAPEL) return
+  ultimoPapel = Date.now()
+  $('espera').hidden = false
+  setTimeout(() => { $('espera').hidden = true; desenharMira() }, ESPERA_PAPEL)
+  desenharMira()
   const [o, d] = cena.arremesso(aviao)
   cena.balancar()
   cena.atirar(null, o, d, aviao)
@@ -961,7 +1076,12 @@ function golpear(alvo, de) {
 
 const trio = v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) < 50)
 function receberAcao(d, de) {
-  if (d?.t === 'atirar' && trio(d.o) && trio(d.d)) cena.atirar(de, d.o, d.d, !!d.aviao)
+  const p = pessoas.get(de)
+  // Quem recebe também confere, com folga para atraso da internet.
+  if (d?.t === 'atirar' && trio(d.o) && trio(d.d) && p && !(Date.now() - p.papelEm < ESPERA_PAPEL * 0.7)) {
+    p.papelEm = Date.now()
+    cena.atirar(de, d.o, d.d, !!d.aviao)
+  }
   if (d?.t === 'tontear') golpear(d.alvo, de)
   if (d?.t === 'emote' && [1, 2, 3, 4].includes(d.n)) { cena.emote(de, d.n); if (d.n === 3) nota(120, 60, 0.12, 0, 'triangle', 0.4) }
   if (d?.t === 'mao' && typeof d.f === 'string') cena.ferramenta(de, d.f)
@@ -974,8 +1094,28 @@ function receberAcao(d, de) {
   }
 }
 
+const EMOTES = [['👋', 'Acenar'], ['👉', 'Apontar'], ['✊', 'Bater na mesa'], ['🎉', 'Comemorar']]
+$('emotes').append(...EMOTES.map(([emoji, nome], i) => {
+  const b = document.createElement('button'), k = document.createElement('kbd'), e = document.createElement('span'), t = document.createElement('b')
+  k.textContent = i + 1
+  k.hidden = toque
+  e.textContent = emoji
+  t.textContent = nome
+  b.title = nome
+  b.setAttribute('aria-label', nome)
+  b.append(k, e, t)
+  b.onclick = () => gesticular(i + 1)
+  return b
+}))
+let emoteSome
+function acenderEmote(n) {
+  for (const [i, b] of [...$('emotes').children].entries()) b.classList.toggle('usando', i === n - 1)
+  clearTimeout(emoteSome)
+  if (n) emoteSome = setTimeout(acenderEmote, TEMPO_EMOTE, 0)
+}
 function gesticular(n) {
   if (impedido()) return
+  acenderEmote(n)
   acao({ t: 'emote', n })
   cena.balancar()
   if (n === 3) nota(120, 60, 0.12, 0, 'triangle', 0.4)
@@ -1154,7 +1294,7 @@ function abrirAjuda() {
   $('ajudaLista').replaceChildren(...como.map(item))
   $('ajudaControles').replaceChildren(...(toque
     ? [['Dedo na direita', 'olha em volta.'], ['Dedo na esquerda', 'anda, na sala de espera.'], ['Toque curto', 'usa o que está embaixo do dedo.'], ['Barra de baixo', 'troca o que está na sua mão.'], ['Fita roxa', 'mostra o caso e as provas.']]
-    : [['Mouse', 'olha em volta.'], ['Clique', 'usa o que está na mira.'], ['Rodinha', 'troca o que está na sua mão.'], ['Botão direito', 'joga papel.'], ['WASD', 'anda, na sala de espera.'], ['TAB', 'mostra o caso e as provas.'], ['1 a 4', 'acena, aponta, bate na mesa, comemora.'], ['M', 'liga e desliga o microfone.'], ['N', 'abre suas anotações.'], ['Esc', 'solta o mouse.']]
+    : [['Mouse', 'olha em volta.'], ['Clique', 'usa o que está na mira.'], ['Rodinha', 'troca o que está na sua mão.'], ['Botão direito', 'joga papel.'], ['WASD', 'anda, na sala de espera.'], ['TAB', 'mostra o caso e as provas.'], ['1 a 4', 'acena, aponta, bate na mesa, comemora.'], ['M', 'liga e desliga o microfone.'], ['V', 'aumenta ou abaixa a voz de cada um.'], ['N', 'abre suas anotações.'], ['Esc', 'solta o mouse.']]
   ).map(item))
   abrir($('ajuda'))
 }
@@ -1360,7 +1500,7 @@ function textoAlvo() {
     if (acao === 'botao') return f === 'chamar' ? (jogo.testemunha === valor ? 'Dispensar a testemunha' : `Testemunha para a ${LADOS[valor]}`) : jogo.vez === valor ? `Tirar a palavra da ${LADOS[valor]}` : `Dar a palavra à ${LADOS[valor]}`
     return { sentenca: valor === 'culpado' ? 'Gaiola: CULPADO' : 'Algema quebrada: INOCENTE', documento: 'Suas provas', sino: 'Sino: encerrar sua vez', voto: valor === 'culpado' ? 'Votar culpado' : 'Votar inocente', quadro: 'Desenhar na lousa', maquina: 'Escrever notícia', cao: 'Fazer carinho' }[acao]
   }
-  if (f === 'bolinha' || f === 'aviao') return 'Jogar em ' + nomeDe(id)
+  if (f === 'bolinha' || f === 'aviao') return Date.now() - ultimoPapel < ESPERA_PAPEL ? 'Pegando outro papel…' : 'Jogar em ' + nomeDe(id)
   if (jogo.fase === 'lobby' || !p) return ''
   if (p === 'juiz' || f === 'bastao') return `Calar ${nomeDe(id)}`
   return { algemas: jogo.presos[id] ? 'Soltar ' : 'Algemar ', varinha: jogo.passaros[id] ? 'Desfazer feitiço de ' : 'Virar passarinho: ', recado: 'Mandar recado para ' }[f]?.concat(nomeDe(id)) ?? ''
@@ -1425,6 +1565,7 @@ function desenhar() {
     acao({ t: 'mao', f: modelo })
   }
   if ($('documento').open) desenharMao()
+  desenharVolumes()
 
   const carimbo = $('carimbo')
   carimbo.hidden = true
@@ -1602,11 +1743,13 @@ $('dispositivo').onchange = e => {
 
 addEventListener('keydown', e => {
   if (e.key === 'Shift') return canais && !document.querySelector('dialog[open]') && erguer(true)
+  if (e.code === 'KeyV' && !e.repeat && $('config').open) return $('config').close()
   if (e.code === 'Tab' && !e.shiftKey && $('quadroCaso').open) { e.preventDefault(); return $('quadroCaso').close() }
   if (!canais || document.querySelector('dialog[open]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.code === 'Tab' && jogo.fase !== 'lobby' && e.target === document.body) { e.preventDefault(); return abrirQuadro() }
   if (e.code === 'KeyM') trocarMudo()
   if (e.code === 'KeyH') abrirAjuda()
+  if (e.code === 'KeyV') abrirConfig()
   if (e.code === 'KeyN') { e.preventDefault(); abrir($('bloco')) }
   if (e.code === 'KeyE') usar(mirando)
   if (e.code === 'KeyC' && jogo.fase === 'lobby') $('copiar').click()
@@ -1645,7 +1788,7 @@ document.addEventListener('click', reviverSom)
 try {
   // A letra precisa chegar antes: ela é desenhada nas texturas. Sem ela, segue com a do aparelho.
   await Promise.race([document.fonts.load('900 20px "Grandstander Variable"').catch(() => {}), new Promise(ok => setTimeout(ok, 3000))])
-  cores = await import('./cena.js?v=7')
+  cores = await import('./cena.js?v=8')
   cena = cores.criarCena($('tela'))
   carregarVisual()
   ocupar('')

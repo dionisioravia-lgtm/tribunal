@@ -799,6 +799,12 @@ export function criarCena(canvas) {
     g.lineWidth = 5
     for (const r of [10, 20]) { g.beginPath(); g.arc(36, 32, r, -0.8, 0.8); g.stroke() }
   })
+  const BALOES = ['👋', '👉', '✊', '🎉'].map(emoji => new THREE.SpriteMaterial({ toneMapped: false, map: textura(128, 128, g => {
+    g.fillStyle = '#fff'; g.strokeStyle = '#3a1712'; g.lineWidth = 7
+    g.beginPath(); g.arc(64, 64, 57, 0, 7); g.fill(); g.stroke()
+    g.font = '66px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a1712'
+    g.fillText(emoji, 64, 70)
+  }) }))
   const CALADO = sinal(g => {
     g.fillStyle = g.strokeStyle = '#e8322c'
     g.beginPath(); g.roundRect(23, 6, 18, 32, 9); g.fill()
@@ -903,9 +909,10 @@ export function criarCena(canvas) {
       const fala = new THREE.Sprite(FALANDO)
       fala.scale.setScalar(0.2)
       fala.position.y = 2.55
-      corpo.add(estrelas, passaro, lousa, fala)
-      for (const o of [preso, estrelas, cartaz, passaro, lousa, fala]) o.visible = false
-      a = { nome, fala, capacete, chapeus, extras, cabelos, visual: [0, 0, 0, (n >>> 7) % 5, (n >>> 4) % 3], preso, estrelas, cartaz, passaro, lousa, ferramenta, tonto: 0, susto: 0, emote: 0, emoteAte: 0, corpo, boneco, tintas, paleto, toga, cabelo, peruca: perucaJuiz, terno: TERNOS[(n >>> 10) % TERNOS.length], livre: CORES_LIVRES[n % 8], cabeca, boca, maos, volume: 0, alvo: [0, 3.8, 0, 0], passo: n % 7, anda: 0 }
+      const balao = new THREE.Sprite(BALOES[0])
+      corpo.add(estrelas, passaro, lousa, fala, balao)
+      for (const o of [preso, estrelas, cartaz, passaro, lousa, fala, balao]) o.visible = false
+      a = { nome, fala, balao, capacete, chapeus, extras, cabelos, visual: [0, 0, 0, (n >>> 7) % 5, (n >>> 4) % 3], preso, estrelas, cartaz, passaro, lousa, ferramenta, tonto: 0, susto: 0, emote: 0, emoteAte: 0, corpo, boneco, tintas, paleto, toga, cabelo, peruca: perucaJuiz, terno: TERNOS[(n >>> 10) % TERNOS.length], livre: CORES_LIVRES[n % 8], cabeca, boca, maos, volume: 0, alvo: [0, 3.8, 0, 0], passo: n % 7, anda: 0 }
       avatares.set(id, a)
       vestir(a)
     }
@@ -1183,7 +1190,11 @@ export function criarCena(canvas) {
       a.gesto = (a.gesto ?? 0) + ((fala > 0.12 ? 1 : 0) - (a.gesto ?? 0)) * Math.min(1, dt * 8)
       a.maos[0].rotation.set(s * 1.25 * w + respira + a.gesto * (1 + Math.sin(t * 7) * 0.35), s * 0.2 * w, -abre)
       a.maos[1].rotation.set(-s * 1.25 * w + respira + a.gesto * (0.8 + Math.cos(t * 6) * 0.35), -s * 0.2 * w, abre)
+      a.balao.visible = a.emoteAte > t && !a.passaro.visible
       if (a.emoteAte > t) {
+        a.balao.material = BALOES[a.emote - 1]
+        a.balao.scale.setScalar(0.62 * letra * Math.min(1, (a.emoteAte - t) * 6, (1.85 - a.emoteAte + t) * 8)) // cresce ao aparecer, some encolhendo
+        a.balao.position.y = a.placa.position.y + 0.55 * letra
         const v = Math.sin(t * 11)
         if (a.emote === 1) a.maos[1].rotation.set(2.7, 0, 0.35 + v * 0.35)          // acenar
         if (a.emote === 2) a.maos[1].rotation.set(1.55, 0, 0.05)                    // apontar
@@ -1232,6 +1243,7 @@ export function criarCena(canvas) {
       if (pai) guardar(pai, nome)
       if (id === null) pai.scale.setScalar(nome?.startsWith('martelo') ? 0.54 : 1)
     },
+    tintas(id) { const a = avatares.get(id); return a && [a.tintas.avental.color.getStyle(), a.tintas.cabelo.color.getStyle()] },
     balancar() { gesto = 0.3 },
     apertar(o) { o.aperto = 0.22 },
     carinho() { carinho = 1.2 },
