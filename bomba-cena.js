@@ -1,6 +1,6 @@
 // A van da Banana Bomba. Os bonecos são os mesmos do Tribunal e da Cozinha (bonecos.bin).
 import { THREE, cor, liso, modelo, textura, FONTE, CABELOS } from './cena.js?v=10'
-import { CORES, MODULOS, BRAILE, MAX_ERROS } from './bomba-regras.js?v=1'
+import { CORES, MODULOS, BRAILE, MAX_ERROS } from './bomba-regras.js?v=2'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
 const hex = c => new THREE.Color(c)
@@ -290,7 +290,7 @@ export function criarOficina(canvas) {
     if (!bomba) return
     bomba.modulos.forEach((m, i) => {
       const g = new THREE.Group(), total = bomba.modulos.length, colunas = total === 4 ? 2 : Math.min(3, total), linhas = Math.ceil(total / colunas)
-      const naLinha = Math.min(colunas, total - Math.floor(i / colunas) * colunas), escala = total === 2 ? 0.88 : linhas === 1 ? 0.62 : 0.6
+      const naLinha = Math.min(colunas, total - Math.floor(i / colunas) * colunas), escala = total === 1 ? 1.25 : total === 2 ? 0.88 : linhas === 1 ? 0.62 : 0.6
       g.position.set((i % colunas - (naLinha - 1) / 2) * 0.64 * escala, linhas > 1 ? 0.18 - Math.floor(i / colunas) * 0.36 : 0, 0)
       g.scale.setScalar(escala)
       pecas.add(g)
@@ -362,7 +362,7 @@ export function criarOficina(canvas) {
       }
       if (m.tipo === 'senha') {
         peca(g, G.cubo, tinta('#2a201c'), [0.23, 0.15, 0.03], [-0.165, 0.06, 0.028])
-        if (!cego) peca(g, G.placa, adesivo(230, 150, c => { c.font = '86px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(m.frutas.join(''), 115, 82) }), [0.22, 0.143, 1], [-0.165, 0.06, 0.045])
+        if (!cego) peca(g, G.placa, adesivo(230, 150, c => { c.font = `${[0, 104, 86, 60][m.frutas.length]}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(m.frutas.join(''), 115, 82) }), [0.22, 0.143, 1], [-0.165, 0.06, 0.045])
         contador(-0.165, -0.08)
         for (let n = 1; n <= 9; n++) {
           const x = 0.06 + (n - 1) % 3 * 0.09, y = 0.1 - Math.floor((n - 1) / 3) * 0.1
@@ -371,8 +371,7 @@ export function criarOficina(canvas) {
         }
       }
       if (m.tipo === 'luzes') {
-        const l = lampada(CORES.apagada, -0.1, 0.09, 0.052)
-        braile(m.digito, 0.16, 0.08)
+        const l = lampada(CORES.apagada, 0, 0.09, 0.06)
         contador(0, -0.02)
         if (!cego && !e.feito) animados.push(t => {
           const volta = t % (m.seq.length * 1.1 + 1.8), n = Math.floor(volta / 1.1)

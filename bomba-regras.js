@@ -8,8 +8,17 @@ export const MODULOS = { fios: 'Fios', botao: 'Botão', setas: 'Setas', chaves: 
 // Pontos em braile de 1 a 6: [coluna, linha]
 export const BRAILE = { 1: [[0, 0]], 2: [[0, 0], [0, 1]], 3: [[0, 0], [1, 0]], 4: [[0, 0], [1, 0], [1, 1]], 5: [[0, 0], [1, 1]], 6: [[0, 0], [0, 1], [1, 0]] }
 export const MAX_ERROS = 3
-// Cada fase: [quantas peças, segundos]. A fase nova sempre traz a peça nova.
-export const FASES = [[2, 240], [3, 270], [3, 240], [4, 300], [4, 270], [5, 330], [5, 280], [6, 330], [6, 270], [6, 210]]
+// Cada nível: [quantas peças, segundos, dureza de 1 a 3, peça certa]. Sem a última, as peças são sorteadas.
+export const FASES = [
+  [1, 150, 1, 'fios'], [1, 150, 1, 'botao'], [1, 150, 1, 'setas'], [1, 150, 1, 'chaves'], [1, 150, 1, 'senha'], [1, 150, 1, 'luzes'],
+  [2, 240, 1], [2, 200, 1], [2, 170, 1], [2, 220, 2], [2, 180, 2], [2, 150, 2],
+  [3, 300, 1], [3, 250, 1], [3, 280, 2], [3, 230, 2], [3, 260, 3], [3, 210, 3],
+  [4, 330, 1], [4, 300, 2], [4, 250, 2], [4, 300, 3], [4, 240, 3],
+  [5, 360, 2], [5, 300, 2], [5, 330, 3], [5, 270, 3],
+  [6, 420, 3], [6, 330, 3], [6, 240, 3]
+]
+// Nome de cada grupo e o último nível dele
+export const GRUPOS = [['Aprender', 6], ['Fácil', 12], ['Médio', 18], ['Difícil', 23], ['Insano', 27], ['Impossível', 30]]
 
 const TIPOS = Object.keys(MODULOS)
 const LAMPADAS = ['vermelho', 'azul', 'amarelo', 'verde']
@@ -35,29 +44,28 @@ const tabela = (chaves, f) => Object.fromEntries(chaves.map((c, i) => [c, f(c, i
 
 export function criarBomba(semente, fase) {
   const s = sorteador(semente)
-  const vezes = s.embaralhar([1, 2, 3, 4, 5])
+  const vezes = s.embaralhar([1, 2, 3, 4, 5]), lados = s.embaralhar([true, true, false, false]), botoes = s.embaralhar([1, 2, 3, 4])
   const manual = {
-    fios: tabela(LAMPADAS, () => s.embaralhar(FIOS)),
+    fios: tabela([3, 4, 5], () => tabela(LAMPADAS, () => s.um(FIOS))), // quantos fios -> cor da luz -> cor do fio
     botao: tabela(LAMPADAS, (_, i) => vezes[i]),
-    setas: tabela(LAMPADAS, () => s.varios(6, () => s.um(DIRECOES))),
-    chaves: tabela(['verde', 'vermelho', 'apagada'], () => s.varios(4, () => s.um([true, false]))),
+    setas: tabela(LAMPADAS, () => s.varios(4, () => s.um(DIRECOES))),
+    chaves: tabela(LAMPADAS, (_, i) => lados[i]),
     senha: tabela(FRUTAS, () => s.varios(2, () => s.inteiro(1, 9))),
-    luzes: { par: tabela(LAMPADAS, () => 0), impar: tabela(LAMPADAS, () => 0) }
-  }
-  for (const lado of ['par', 'impar']) {
-    const ordem = s.embaralhar([1, 2, 3, 4])
-    LAMPADAS.forEach((c, i) => { manual.luzes[lado][c] = ordem[i] })
+    luzes: tabela(LAMPADAS, (_, i) => botoes[i])
   }
 
-  const [quantas] = FASES[fase - 1], liberados = TIPOS.slice(0, fase + 1), novo = liberados.at(-1)
-  const tipos = s.embaralhar([novo, ...s.embaralhar(liberados.filter(t => t !== novo)).slice(0, quantas - 1)])
+  const [quantas, , dureza, fixa] = FASES[fase - 1]
+  const tipos = fixa ? [fixa] : s.embaralhar(TIPOS).slice(0, quantas)
   const fabrica = {
-    fios: () => ({ luz: s.um(LAMPADAS), fios: s.varios(s.inteiro(3, 5), () => s.um(FIOS)) }),
-    botao: () => ({ luzes: s.embaralhar(LAMPADAS).slice(0, 3) }),
-    setas: () => ({ luzes: s.varios(3, () => s.um(LAMPADAS)), digitos: s.varios(3, () => s.inteiro(1, 6)) }),
-    chaves: () => ({ luzes: s.varios(4, () => s.um(['verde', 'vermelho', 'apagada'])) }),
-    senha: () => ({ frutas: s.embaralhar(FRUTAS).slice(0, 2) }),
-    luzes: () => ({ digito: s.inteiro(1, 6), seq: s.varios(4, () => s.um(LAMPADAS)) })
+    fios: () => {
+      const luz = s.um(LAMPADAS), n = s.inteiro(3, 2 + dureza), cor = manual.fios[n][luz], outras = FIOS.filter(c => c !== cor)
+      return { luz, fios: s.embaralhar([cor, ...s.varios(n - 1, () => s.um(outras))]) } // a cor certa aparece uma vez só
+    },
+    botao: () => ({ luzes: s.embaralhar(LAMPADAS).slice(0, dureza) }),
+    setas: () => ({ luzes: s.varios(dureza, () => s.um(LAMPADAS)), digitos: s.varios(dureza, () => s.inteiro(1, 4)) }),
+    chaves: () => ({ luzes: s.varios(4, () => s.um(LAMPADAS)) }),
+    senha: () => ({ frutas: s.embaralhar(FRUTAS).slice(0, dureza) }),
+    luzes: () => ({ seq: s.varios(dureza + 1, () => s.um(LAMPADAS)) })
   }
   const modulos = tipos.map(tipo => {
     const m = { tipo, ...fabrica[tipo]() }
@@ -69,12 +77,12 @@ export function criarBomba(semente, fase) {
 
 // O que o manual manda fazer em cada peça, passo a passo.
 const respostas = {
-  fios: (man, m) => [m.fios.indexOf(man[m.luz].find(c => m.fios.includes(c)))],
+  fios: (man, m) => [m.fios.indexOf(man[m.fios.length][m.luz])],
   botao: (man, m) => m.luzes.map(l => man[l]),
   setas: (man, m) => m.luzes.map((l, i) => man[l][m.digitos[i] - 1]),
-  chaves: (man, m) => [m.luzes.map((l, i) => man[l][i]).join()],
+  chaves: (man, m) => [m.luzes.map(l => man[l]).join()],
   senha: (man, m) => m.frutas.flatMap(f => man[f]),
-  luzes: (man, m) => m.seq.map(c => man[m.digito % 2 ? 'impar' : 'par'][c])
+  luzes: (man, m) => m.seq.map(c => man[c])
 }
 
 export const estadoInicial = bomba => bomba.modulos.map(m => ({ passo: 0, feito: false, toques: 0, cortados: [], chaves: [false, false, false, false], tipo: m.tipo }))

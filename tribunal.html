@@ -1352,7 +1352,6 @@ const tamanhos = () => [7, 5, cores.TERNOS.length + 1, cores.CABELOS.length, 3]
 const visualOk = v => Array.isArray(v) && v.length === 5 && v.every((n, i) => Number.isInteger(n) && n >= 0 && n < tamanhos()[i])
 let meuVisual
 function carregarVisual() {
-  try { meuVisual = JSON.parse(localStorage.getItem('visual')) } catch {}
   if (!visualOk(meuVisual)) meuVisual = tamanhos().map((n, i) => i < 3 ? 0 : Math.floor(Math.random() * Math.min(n, 5)))
 }
 function desenharVestiario() {
@@ -1370,7 +1369,6 @@ function desenharVestiario() {
       if (tom) b.style.setProperty('--cor', `rgb(${tom.map(c => Math.round(c * 255))})`)
       b.onclick = () => {
         meuVisual = meuVisual.map((v, k) => k === q ? i : v)
-        localStorage.setItem('visual', JSON.stringify(meuVisual))
         for (const x of d.children) x.setAttribute('aria-pressed', x === b)
         cena.visual(ESPELHO, meuVisual)
       }
@@ -1460,10 +1458,11 @@ $('recado').querySelector('form').onsubmit = () => {
   if (texto && pessoas.has(recadoPara)) acao({ t: 'recado', texto }, recadoPara)
 }
 
-const minhasCartas = () => (localStorage.getItem('cartas') ?? '').split('\n').map(c => c.trim()).filter(Boolean).slice(0, 20)
+let cartasEscritas = ''
+const minhasCartas = () => cartasEscritas.split('\n').map(c => c.trim()).filter(Boolean).slice(0, 20)
 $('cartas').onclick = () => { $('minhasCartas').value = minhasCartas().join('\n'); abrir($('baralho')) }
 $('baralho').querySelector('form').onsubmit = () => {
-  localStorage.setItem('cartas', $('minhasCartas').value)
+  cartasEscritas = $('minhasCartas').value
   pedir('cartas', minhasCartas())
 }
 

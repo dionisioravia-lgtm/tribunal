@@ -64,7 +64,9 @@
   .papel em { font-style:normal; min-height:26px; padding:3px 8px 1px; border-radius:9px; background:#efe3c8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .papel.meu { outline:5px solid var(--verde); outline-offset:1px; } .papel.meu em { background:var(--verde); color:#fff; }
   .papel:disabled { background:#e9dfcb; border-color:var(--tinta); color:var(--tinta); } .papel:disabled em { background:var(--tinta); color:#fff; }
-  #fase { display:flex; align-items:center; gap:8px; margin-right:auto; font-size:20px; } #fase button { padding:4px 13px; --cor:var(--roxo); }
+  #trocarNivel { --cor:var(--roxo); margin-right:auto; font-size:18px; } #trocarNivel:disabled { color:var(--tinta); background:#efe3c8; border-color:var(--tinta); opacity:1; }
+  #niveis h3 { margin:4px 0 0; font-size:18px; font-weight:900; } #niveis .grade { display:grid; grid-template-columns:repeat(6,1fr); gap:7px; }
+  #niveis .grade button { display:grid; justify-items:center; padding:7px 0 4px; min-height:54px; font-size:21px; line-height:1; background:var(--g); box-shadow:none; } #niveis .grade small { font-size:12px; font-weight:700; } #niveis .grade [aria-pressed=true] { outline:4px solid var(--tinta); outline-offset:1px; }
   #comecar { --cor:var(--vermelho); font-size:20px; min-height:52px; }
   #falta { flex-basis:100%; }
   /* Durante a partida */
@@ -98,8 +100,11 @@
   #livro.vira #esq { animation:vira .28s ease-out; } @keyframes vira { from { transform:rotateY(110deg); } }
   #livro.volta #dir { animation:volta .28s ease-out; } @keyframes volta { from { transform:rotateY(-110deg); } }
   #dir table { width:100%; border-collapse:collapse; background:#fff; } #dir td, #dir th { padding:6px 3px 4px; border:3px solid #1d1a22; text-align:center; font-weight:800; }
-  #dir p { margin:8px 0 0; } #dir .grande { font-size:23px; line-height:1.1; }
-  .cor { display:inline-block; padding:2px 8px 0; border:2px solid var(--tinta); border-radius:8px; font-size:14px; }
+  #dir table .ic { width:36px; height:39px; } #dir .ic { fill:none; stroke:#1d1a22; stroke-width:3; stroke-linejoin:round; stroke-linecap:round; vertical-align:middle; } #dir small { display:block; font-size:13px; line-height:1.1; }
+  .mostre { padding:9px 12px 7px; background:#ffe9a8; border:3px solid #1d1a22; border-radius:12px; font-weight:800; text-align:center; } .ouca { margin:10px 0 0; padding:0; list-style:none; text-align:left; display:grid; gap:6px; } .ouca li { padding:6px 10px 4px; background:#e4f2f5; border-radius:10px; font-size:15px; }
+  .frutas { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .frutas span { display:flex; align-items:center; justify-content:center; gap:10px; padding:3px 6px; border:3px solid #1d1a22; border-radius:10px; background:#fff; font-size:25px; font-weight:900; }
+  .botoes { display:inline-grid; grid-template-columns:repeat(4,30px); gap:5px; } .botoes i { padding:4px 0 1px; border:2px solid #b9b4ad; border-radius:7px; color:#b9b4ad; font-style:normal; font-size:18px; } .botoes i.sim { background:#f0934a; border-color:#1d1a22; color:#1d1a22; }
+  #dir p { margin:12px 0 0; } #dir .grande { font-size:23px; line-height:1.1; }
   .braile { display:inline-grid; grid-template-columns:repeat(2,9px); gap:4px; padding:4px; background:#efe3c8; border-radius:6px; vertical-align:middle; } .braile i { width:9px; height:9px; border-radius:50%; border:1px solid #c9b182; } .braile i.sim { background:var(--tinta); border-color:var(--tinta); }
   #topo, #dica, #atalhos, #fazendo { z-index:1; } @media (prefers-reduced-motion:reduce) { #livro > *, #manual, #roda > div { animation:none !important; } }
   #barra { position:fixed; right:12px; bottom:12px; display:grid; justify-items:end; gap:8px; pointer-events:none; z-index:1; }
@@ -110,7 +115,7 @@
   #aviso { position:fixed; z-index:3; left:50%; top:14px; translate:-50% 0; width:max-content; max-width:min(560px,94vw); display:grid; justify-items:center; gap:8px; padding:10px 20px 8px; color:#fff; background:var(--tinta); border:2px solid #fff; border-radius:14px; text-align:center; }
   #aviso button { --cor:var(--vermelho); border-color:#fff; box-shadow:none; }
   @media (max-width:760px) {
-    #manual { bottom:118px; } #livro { gap:10px; height:46dvh; } .folha { padding:8px 7px; border-width:6px; border-radius:14px; font-size:12px; } #esq h2 { font-size:17px; } #argolas { width:36px; } #argolas i { height:8px; } #dir .grande { font-size:17px; } .cor { font-size:11px; padding:1px 4px 0; } #abas button { padding:2px 8px 0; font-size:13px; }
+    #manual { bottom:118px; } #livro { gap:6px; height:58dvh; grid-template-columns:1fr; grid-template-rows:auto 1fr; } #argolas, #esq svg { display:none !important; } #livro #dir table .ic { width:28px; height:30px; } #livro #dir td, #livro #dir th { padding:2px; } #manual:not([hidden]) ~ #barra #falando { display:none; } .ouca { gap:3px; margin-top:4px; } .ouca li { font-size:12px; padding:3px 8px 1px; } .mostre { padding:5px 8px 3px; } .folha { padding:8px 7px; border-width:6px; border-radius:14px; font-size:12px; } #esq h2 { font-size:17px; } #argolas { width:36px; } #argolas i { height:8px; } #dir .grande { font-size:17px; } #abas button { padding:2px 8px 0; font-size:13px; }
     #atalhos { bottom:60px; } #atalhos button { min-height:46px; font-size:16px; padding:5px 13px 3px; } #roda > div { width:92vmin; }
     #fazendo { bottom:116px; font-size:18px; } #fazendo span { font-size:44px; }
     #lobby[hidden] ~ #barra, #barra { grid-auto-flow:column; bottom:8px; } #falando { position:fixed; right:8px; bottom:170px; }
@@ -146,7 +151,7 @@
   <div id="papeis"></div>
   <p id="lista"></p>
   <div class="linha">
-    <span id="fase"><button type="button" id="menos" aria-label="Fase anterior">◀</button><span id="faseTexto"></span><button type="button" id="mais" aria-label="Próxima fase">▶</button></span>
+    <button type="button" id="trocarNivel"></button>
     <button type="button" id="comecar">Começar!</button>
     <p id="falta" role="status"></p>
   </div>
@@ -166,6 +171,10 @@
   <button type="button" id="som">🔊 Volumes (L)</button>
 </div>
 
+<dialog id="niveis" aria-labelledby="niveisTitulo">
+  <form method="dialog"><h2 id="niveisTitulo">Escolha o nível</h2><div id="listaNiveis"></div><button class="principal">Voltar</button></form>
+</dialog>
+
 <dialog id="config" aria-labelledby="configTitulo">
   <form method="dialog">
     <h2 id="configTitulo">Volume da galera</h2>
@@ -180,8 +189,8 @@
 
 <script type="module">
 import { escolherAnfitriao } from './sala.js?v=1'
-import { criarBomba, estadoInicial, agir, CORES, FRUTAS, MODULOS, BRAILE, FASES, MAX_ERROS } from './bomba-regras.js?v=1'
-import { criarOficina, GESTOS, TEMPO_GESTO } from './bomba-cena.js?v=1'
+import { criarBomba, estadoInicial, agir, CORES, FRUTAS, MODULOS, BRAILE, FASES, GRUPOS, MAX_ERROS } from './bomba-regras.js?v=2'
+import { criarOficina, GESTOS, TEMPO_GESTO } from './bomba-cena.js?v=2'
 const $ = id => document.getElementById(id)
 const tela = $('tela')
 
@@ -295,7 +304,6 @@ function acabar(ganhou, motivo) {
   jogo.fase = 'sala'
   jogo.papeis = {} // depois de cada bomba todo mundo escolhe de novo
   if (ganhou) jogo.nivel = Math.min(FASES.length, jogo.nivel + 1)
-  localStorage.setItem('faseBomba', Math.max(Number(localStorage.getItem('faseBomba')) || 1, jogo.nivel))
   mandar()
 }
 function conferirPapeis() { // alguém saiu: solta o papel e, no meio da bomba, para a partida
@@ -353,6 +361,7 @@ function aplicar() {
       bombaAntes = ''
       papelAntes = 'novo'
       $('config').close()
+      $('niveis').close()
       cena.comecar()
     }
     if (papelAntes !== eu) { cena.entrar(eu ?? null); bombaAntes = ''; papelAntes = eu; montarManual() }
@@ -393,7 +402,7 @@ function pintarSala() {
   const r = jogo.resultado
   $('resultado').hidden = !r
   $('resultado').className = r?.ganhou ? 'ganhou' : ''
-  if (r) $('resultado').textContent = r.motivo ?? (r.ganhou ? `Desarmaram a fase ${r.nivel} com ${r.segundos}s sobrando!${r.nivel === FASES.length ? ' Zeraram o jogo!' : ''}` : 'BUM! A bomba explodiu. Troquem os papéis e tentem de novo!')
+  if (r) $('resultado').textContent = r.motivo ?? (r.ganhou ? `Desarmaram o nível ${r.nivel} com ${r.segundos}s sobrando!${r.nivel === FASES.length ? ' Era o mais difícil!' : ''}` : 'BUM! A bomba explodiu. Troquem os papéis e tentem de novo!')
   $('codigoSala').textContent = codigo
   for (const [p, b] of cartoes) {
     const dono = donoDe(p)
@@ -404,10 +413,9 @@ function pintarSala() {
   }
   $('lista').textContent = `Na sala (${todos.length}): ${todos.map(nomeDe).join(', ')}`
   const livres = Object.keys(PAPEIS).filter(p => !donoDe(p)).map(p => PAPEIS[p][0].toLowerCase())
-  $('faseTexto').textContent = `Fase ${jogo.nivel} de ${FASES.length}`
-  $('menos').hidden = $('mais').hidden = $('comecar').hidden = !souAnf
-  $('menos').disabled = jogo.nivel <= 1
-  $('mais').disabled = jogo.nivel >= Math.max(jogo.nivel, Number(localStorage.getItem('faseBomba')) || 1)
+  $('trocarNivel').textContent = `Nível ${jogo.nivel}: ${GRUPOS.find(g => jogo.nivel <= g[1])[0]}${souAnf ? ' (trocar)' : ''}`
+  $('trocarNivel').disabled = $('comecar').hidden = !souAnf
+  document.querySelectorAll('.grade button').forEach((b, i) => b.setAttribute('aria-pressed', i + 1 === jogo.nivel))
   $('comecar').disabled = livres.length > 0
   $('falta').textContent = todos.length < 3 ? `Precisa de 3 pessoas: falta${todos.length === 1 ? 'm 2' : ' 1'}.` : livres.length ? `Falta alguém ser: ${livres.join(', ')}.` : souAnf ? 'Tudo pronto!' : `Esperando ${nomeDe(anfitriao) ?? 'o dono da sala'} começar…`
 }
@@ -419,9 +427,19 @@ const cartoes = Object.entries(PAPEIS).map(([p, [nome, texto]]) => {
 })
 $('papeis').append(...cartoes.map(([, b]) => b))
 $('comecar').onclick = comecar
-const mudarFase = n => { if (souAnf && jogo.fase === 'sala' && FASES[jogo.nivel - 1 + n]) { jogo.nivel += n; mandar() } }
-$('menos').onclick = () => mudarFase(-1)
-$('mais').onclick = () => mudarFase(1)
+// Todos os níveis abertos desde o começo; nada fica salvo.
+$('listaNiveis').append(...GRUPOS.flatMap(([nome, ate], g) => {
+  const grade = Object.assign(document.createElement('div'), { className: 'grade' })
+  for (let n = (GRUPOS[g - 1]?.[1] ?? 0) + 1; n <= ate; n++) {
+    const [pecas, s] = FASES[n - 1], b = Object.assign(document.createElement('button'), { textContent: n, onclick: () => { if (souAnf && jogo.fase === 'sala') { jogo.nivel = n; mandar() } } })
+    b.append(Object.assign(document.createElement('small'), { textContent: `${pecas} peça${pecas > 1 ? 's' : ''}` }))
+    b.title = `${pecas} peça${pecas > 1 ? 's' : ''} em ${s} segundos`
+    b.style.setProperty('--g', ['#2e8b46', '#1f7f9e', '#4a63c9', '#b3591a', '#c0322b', '#6b2a8f'][g])
+    grade.append(b)
+  }
+  return [Object.assign(document.createElement('h3'), { textContent: nome }), grade]
+}))
+$('trocarNivel').onclick = () => $('niveis').showModal()
 $('copiar').onclick = async () => {
   try { await navigator.clipboard.writeText(location.href) } catch { return prompt('Copie o convite:', location.href) }
   $('copiar').textContent = 'Copiado!'
@@ -431,8 +449,11 @@ $('whats').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(`Bor
 
 // ---------- Manual do mudo ----------
 const NOME_COR = { vermelho: 'Vermelho', azul: 'Azul', amarelo: 'Amarelo', verde: 'Verde', branco: 'Branco', apagada: 'Apagada' }
-const SETA = { cima: '⬆', baixo: '⬇', esquerda: '⬅', direita: '➡' }
-const etiqueta = c => `<span class="cor" style="background:${CORES[c]};color:${['amarelo', 'branco'].includes(c) ? '#542b1a' : '#fff'}">${NOME_COR[c]}</span>`
+const LUZES = ['vermelho', 'azul', 'amarelo', 'verde']
+const bulbo = c => `<svg class="ic" viewBox="0 0 40 48" aria-hidden="true"><path fill="${CORES[c]}" d="M20 4a13 13 0 0 1 7 24v6H13v-6a13 13 0 0 1 7-24z"/><path d="M14 39h12M16 44h8"/></svg><small>${NOME_COR[c]}</small>`
+const fio = c => `<svg class="ic" viewBox="0 0 40 48" aria-hidden="true"><path stroke-width="13" d="M30 7C4 17 36 31 10 41"/><path stroke="${CORES[c]}" stroke-width="8" d="M30 7C4 17 36 31 10 41"/></svg><small>${NOME_COR[c]}</small>`
+const seta = d => `<svg class="ic" viewBox="0 0 40 48" role="img" aria-label="${d}"><path fill="#2f49b8" transform="rotate(${{ cima: 0, direita: 90, baixo: 180, esquerda: 270 }[d]} 20 24)" d="M20 6l15 17h-9v18H14V23H5z"/></svg>`
+const fiosJuntos = n => `<svg class="ic" viewBox="0 0 48 48" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<path d="M${6 + i * 9} 6q-5 18 0 36"/>`).join('')}</svg><small>${n} fios</small>`
 const pontos = n => `<span class="braile">${[0, 1, 2].flatMap(l => [0, 1].map(c => `<i class="${BRAILE[n].some(([x, y]) => x === c && y === l) ? 'sim' : ''}"></i>`)).join('')}</span>`
 const linhas = (cabeca, corpo) => `<table><tr>${cabeca.map(c => `<th>${c}</th>`).join('')}</tr>${corpo.map(l => `<tr>${l.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`
 // Desenho de cada peça na folha da esquerda, no traço de caneta
@@ -443,34 +464,44 @@ const DESENHOS = {
   setas: '<path d="M70 14l17 21H53zM70 106l17-21H53zM20 60l21-17v34zM120 60l-21-17v34z"/><circle cx="70" cy="60" r="11"/><circle cx="152" cy="82" r="4"/><circle cx="168" cy="82" r="4"/><circle cx="152" cy="98" r="4"/>' + LAMPADA(160, 42),
   chaves: [28, 66, 104, 142].map((x, i) => `<rect x="${x}" y="46" width="22" height="56" rx="8"/><rect x="${x + 3}" y="${i % 2 ? 74 : 50}" width="16" height="24" rx="5"/><circle cx="${x + 11}" cy="28" r="7"/>`).join('') + '<rect x="172" y="82" width="16" height="20" rx="4"/>',
   senha: '<rect x="18" y="26" width="72" height="66" rx="8"/><circle cx="42" cy="58" r="11"/><circle cx="68" cy="58" r="11"/>' + [0, 1, 2].flatMap(l => [0, 1, 2].map(c => `<rect x="${106 + c * 27}" y="${20 + l * 28}" width="21" height="22" rx="4"/>`)).join(''),
-  luzes: [0, 1, 2, 3].map(i => `<rect x="${20 + i * 34}" y="66" width="26" height="32" rx="6"/>`).join('') + '<circle cx="166" cy="74" r="4"/><circle cx="180" cy="74" r="4"/><circle cx="166" cy="90" r="4"/>' + LAMPADA(86, 38)
+  luzes: [0, 1, 2, 3].map(i => `<rect x="${20 + i * 34}" y="66" width="26" height="32" rx="6"/>`).join('') + LAMPADA(86, 38)
 }
+// Cada página: a regra numa frase, o que esperar ouvir do surdo e do cego, a tabela e como mostrar a resposta.
 const PAGINAS = {
-  fios: m => [`Olhe a linha da cor da <b>lâmpada</b>. Vá da esquerda pra direita: a <b>primeira cor que existir</b> na bomba é o fio pra cortar. Se tiver dois dessa cor, corta o da esquerda.`, `${linhas(['Lâmpada', 'Cortar'], Object.entries(m).map(([l, f]) => [etiqueta(l), f.map(etiqueta).join(' ')]))}<p>Mostre com os dedos qual fio é, contando da esquerda.</p>`],
-  botao: m => [`A cor da <b>lâmpada</b> diz quantas vezes apertar o botão grande. Depois, OK. A cor muda: são 3 vezes.`, `${linhas(['Lâmpada', 'Apertar'], Object.entries(m).map(([l, n]) => [etiqueta(l), `<b class="grande">${n}</b>`]))}`],
-  setas: m => [`O cego sente o <b>número em braile</b>, o surdo vê a <b>lâmpada</b>. Aponte a seta certa. São 3 vezes.`, `${linhas(['', ...[1, 2, 3, 4, 5, 6].map(n => `${n}<br>${pontos(n)}`)], Object.entries(m).map(([l, d]) => [etiqueta(l), ...d.map(x => `<span class="grande">${SETA[x]}</span>`)]))}`],
-  chaves: m => [`Para cada chave, veja a <b>lâmpada em cima dela</b>. Deixe todas certas e só depois aperte OK.`, `${linhas(['Lâmpada', 'Chave 1', 'Chave 2', 'Chave 3', 'Chave 4'], Object.entries(m).map(([l, c]) => [etiqueta(l), ...c.map(x => `<span class="grande">${x ? '⬆' : '⬇'}</span>`)]))}`],
-  senha: m => [`Na telinha aparecem <b>duas frutas</b>. Digite os 2 números da primeira e depois os 2 da segunda. Errou, começa de novo.`, `${linhas(['Fruta', 'Números', 'Fruta', 'Números'], [0, 1, 2, 3].map(i => [i, i + 4].flatMap(n => [`<span class="grande">${FRUTAS[n]}</span>`, `<b class="grande">${m[FRUTAS[n]].join(' ')}</b>`])))}`],
-  luzes: m => [`A lâmpada <b>pisca 4 cores</b>. O cego sente o <b>número em braile</b>: veja se é par ou ímpar. Troque cada cor pelo botão (1 a 4), na ordem. Errou, começa de novo.`, `${linhas(['Cor', 'Número par', 'Número ímpar'], Object.keys(m.par).map(c => [etiqueta(c), `<b class="grande">${m.par[c]}</b>`, `<b class="grande">${m.impar[c]}</b>`]))}<p>Braile: ${[1, 2, 3, 4, 5, 6].map(n => `${n} ${pontos(n)}`).join(' &nbsp; ')}</p>`]
+  fios: { regra: 'Corte só 1 fio.', surdo: 'quantos fios tem, as cores deles e a cor da luz', mostre: '👍 quando o surdo falar a cor certa',
+    tabela: m => linhas(['Luz ➡', ...LUZES.map(bulbo)], [3, 4, 5].map(n => [fiosJuntos(n), ...LUZES.map(l => fio(m[n][l]))])) },
+  botao: { regra: 'Aperte o botão grande o número certo de vezes. Depois aperte OK.', surdo: 'a cor da luz (ela pode mudar depois do OK)', mostre: '✋ o número com os dedos',
+    tabela: m => linhas(['Luz', 'Quantas vezes'], LUZES.map(l => [bulbo(l), `<b class="grande">${m[l]}</b> ${'👆'.repeat(m[l])}`])) },
+  setas: { regra: 'Aperte a seta certa.', surdo: 'a cor da luz', cego: 'as bolinhas que sente', mostre: '👆 aponte para o lado da seta',
+    tabela: m => linhas(['Sentiu ➡', ...[1, 2, 3, 4].map(pontos)], LUZES.map(l => [bulbo(l), ...m[l].map(seta)])) },
+  chaves: { regra: 'Cada chave tem uma luz em cima. Ponha todas no lugar e aperte OK.', surdo: 'a cor da luz de cada chave', cego: 'se a chave está pra cima ou pra baixo', mostre: '👆 cima ou baixo, uma chave por vez',
+    tabela: m => linhas(LUZES.map(bulbo), [LUZES.map(l => `${seta(m[l] ? 'cima' : 'baixo')}<small>${m[l] ? 'CIMA' : 'BAIXO'}</small>`)]) },
+  senha: { regra: 'Cada fruta vale 2 números. Digite na ordem das frutas. Errou, começa de novo.', surdo: 'as frutas da telinha', mostre: '✋ um número por vez, com os dedos',
+    tabela: m => `<div class="frutas">${FRUTAS.map(f => `<span>${f} ${m[f].join(' ')}</span>`).join('')}</div>` },
+  luzes: { regra: 'A luz pisca várias cores. Cada cor é um botão: aperte na mesma ordem. Errou, começa de novo.', surdo: 'as cores, na ordem que piscam', mostre: '✋ o número do botão, um por vez',
+    tabela: m => linhas(['Piscou', 'Aperte'], LUZES.map(l => [bulbo(l), `<span class="botoes">${[1, 2, 3, 4].map(n => `<i class="${n === m[l] ? 'sim' : ''}">${n}</i>`).join('')}</span>`])) }
 }
-const ORDEM = Object.keys(MODULOS)
 let pagina = 0
 function virarPara(n) {
-  n = (n + ORDEM.length) % ORDEM.length
-  const tipo = ORDEM[n], [texto, tabela] = PAGINAS[tipo](bomba.manual[tipo]), livro = $('livro')
+  n = (n + bomba.modulos.length) % bomba.modulos.length
+  const { tipo } = bomba.modulos[n], p = PAGINAS[tipo], livro = $('livro')
   livro.className = ''
   livro.offsetWidth // recomeça a animação de virar a folha
   livro.className = n === pagina ? '' : n > pagina ? 'vira' : 'volta'
   if (n !== pagina) nota(300, 0.07, 'sawtooth', 0.03, 0, 900)
   pagina = n
   // Só texto nosso: nada aqui vem de outra pessoa
-  $('esq').innerHTML = `<h2>${MODULOS[tipo]}</h2><svg viewBox="0 0 200 120" aria-hidden="true">${CAIXA}${DESENHOS[tipo]}</svg><p>${texto}</p>`
-  $('dir').innerHTML = tabela
+  $('esq').innerHTML = `<h2>${MODULOS[tipo]}</h2><svg viewBox="0 0 200 120" aria-hidden="true">${CAIXA}${DESENHOS[tipo]}</svg><p>${p.regra}</p><ul class="ouca"><li>🎧 <b>Surdo</b> te fala ${p.surdo}</li>${p.cego ? `<li>🙈 <b>Cego</b> te fala ${p.cego}</li>` : ''}</ul>`
+  $('dir').innerHTML = `${p.tabela(bomba.manual[tipo])}<p class="mostre">Mostre: ${p.mostre}</p>`
   $('esq').scrollTop = $('dir').scrollTop = 0
   ;[...$('abas').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n))
 }
-$('abas').append(...ORDEM.map((tipo, i) => Object.assign(document.createElement('button'), { type: 'button', textContent: MODULOS[tipo], onclick: () => virarPara(i) })))
-function montarManual() { if (meuPapel() === 'mudo') virarPara(0) }
+function montarManual() { // só as páginas das peças desta bomba
+  if (meuPapel() !== 'mudo') return
+  $('abas').replaceChildren(...bomba.modulos.map(({ tipo }, i) => Object.assign(document.createElement('button'), { type: 'button', textContent: MODULOS[tipo], onclick: () => virarPara(i) })))
+  pagina = 0
+  virarPara(0)
+}
 function abrirManual(abre) { $('manual').hidden = !abre; $('abrirManual').setAttribute('aria-pressed', abre) }
 $('abrirManual').onclick = () => { abrirManual($('manual').hidden); tela.focus() }
 
