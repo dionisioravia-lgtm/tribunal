@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tribunal</title>
+<meta property="og:title" content="Tribunal: te chamaram pra um julgamento">
+<meta property="og:description" content="Põe seu nome e entra. Não precisa instalar nada.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/grandstander@5/index.css">
+<style>
+  /* Marrom-escuro, branco e xadrez laranja */
+  :root { --creme:#f4f0d9; --tinta:#3a1712; --laranja:#ffac2b; --vermelho:#f4485c; --verde:#48b85c; --azul:#3f86d8; --roxo:#6d68ea; --ouro:#ffd33d;
+    --xadrez:repeating-conic-gradient(#ffac2b 0 90deg,#ffbd4f 0 180deg) 0 0/130px 130px; --cinza:repeating-conic-gradient(#5b5b5f 0 90deg,#68686c 0 180deg) 0 0/26px 26px; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; height:100dvh; overflow:hidden; background:#26100c; color:var(--tinta); font:700 17px/1.35 "Grandstander Variable","Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif; }
+  #tela { position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; }
+  body::before { content:""; position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(farthest-corner,transparent 55%,rgba(48,8,4,.5)); }
+  #entrada, #jogo { z-index:1; }
+  h1, h2, #carimbo, #sala { font-weight:900; margin:0; text-transform:uppercase; letter-spacing:.02em; }
+  p { margin:0; }
+  input, select, textarea { width:100%; min-height:48px; padding:8px 12px; font:inherit; color:var(--tinta); background:#fff; border:3px solid var(--tinta); border-radius:12px; }
+  textarea { min-height:90px; resize:vertical; }
+  button { --cor:var(--tinta); font:inherit; font-weight:800; min-height:46px; padding:9px 20px; border:3px solid var(--tinta); border-radius:14px; background:var(--cor); color:#fff; box-shadow:3px 4px 0 var(--tinta); cursor:pointer; }
+  button:hover { background:color-mix(in srgb,var(--cor),#fff 16%); }
+  button:active { translate:2px 3px; box-shadow:1px 1px 0 var(--tinta); }
+  button:disabled { background:#a08d86; border-color:#7c6761; box-shadow:none; cursor:default; translate:none; }
+  .principal { --cor:var(--vermelho); }
+  :focus-visible { outline:3px solid #fff; outline-offset:2px; box-shadow:0 0 0 7px var(--roxo); }
+
+  #entrada, dialog { width:min(500px,calc(100vw - 24px)); padding:0 26px 26px; color:var(--tinta); background:#f3f1ee; border:4px solid var(--tinta); border-radius:22px; box-shadow:6px 8px 0 rgba(58,23,18,.55); }
+  #entrada { position:fixed; left:50%; top:50%; translate:-50% -50%; max-height:calc(100dvh - 16px); overflow:auto; display:grid; gap:12px; }
+  #entrada h1, dialog h2 { margin:0 -26px 6px; padding:14px 26px 10px; color:#fff; background:var(--tinta); font-size:28px; line-height:1.15; }
+  #entrada h1 { font-size:clamp(40px,11vw,58px); text-align:center; }
+  #chamada, #erro { text-align:center; }
+  #erro { color:#c51f36; }
+  #entrar { min-height:54px; font-size:21px; }
+  #outra { display:grid; gap:8px; padding-top:14px; margin-top:4px; border-top:3px dashed #cbbfb8; }
+  #outra div { display:flex; gap:10px; }
+  #codigo { text-transform:uppercase; letter-spacing:.12em; }
+  #codigo::placeholder { letter-spacing:0; text-transform:none; color:#7c6761; }
+  #usar { --cor:var(--roxo); }
+  dialog { max-height:calc(100dvh - 16px); overflow:auto; }
+  dialog::backdrop { background:rgba(48,14,8,.45); }
+  dialog form { display:grid; gap:12px; }
+  meter { width:100%; height:22px; }
+  .linha { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+
+  /* Folha da acusação */
+  #denuncia, #quadroCaso { width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:18px; border:0; border-radius:0; box-shadow:none; background:var(--xadrez); }
+  #denuncia form { position:relative; width:min(780px,100%); margin:auto; padding:30px 40px 24px; grid-template-columns:1fr 210px; gap:6px 28px; align-content:start; background:var(--creme); clip-path:polygon(0 0,100% 0,100% 100%,60% calc(100% - 9px),28% calc(100% - 14px),0 100%); box-shadow:inset 0 0 0 14px var(--creme),inset 0 0 0 16px #d9d2b4; }
+  #denuncia h2, #denuncia label, #denuncia .rotulo { font-family:"Courier New",monospace; font-weight:700; }
+  #denuncia h2 { justify-self:start; margin:0; padding:7px 26px; border-radius:30px; font-size:21px; letter-spacing:.06em; }
+  #denuncia label, #denuncia .rotulo { font-size:18px; text-transform:uppercase; letter-spacing:.06em; }
+  #denuncia .largo { grid-column:1/-1; }
+  #denuncia input, #denuncia textarea { border:3px solid; border-radius:2px; font-size:21px; font-weight:800; }
+  #reuNome { min-height:60px; background:#80d3ff; border-color:#5aa9e6 !important; }
+  #reuCrime { min-height:112px; resize:none; line-height:44px; padding:4px 14px; border-color:#dd9549 !important; background:repeating-linear-gradient(transparent 0 40px,#dd9549 40px 42px,transparent 42px 44px) 0 4px/100% 44px local,#fdcb7d; }
+  #retrato { grid-column:2; grid-row:1/5; display:grid; gap:6px; align-content:start; justify-items:center; cursor:pointer; }
+  #retrato .moldura { display:grid; place-items:center; width:190px; aspect-ratio:1; background:repeating-linear-gradient(#b9adba 0 16px,#a99dab 16px 18px); border:7px solid #fff; outline:3px solid var(--tinta); box-shadow:5px 7px 0 3px var(--tinta); }
+  #fotoVer { width:138px; height:138px; border-radius:50%; border:14px solid #6b6266; outline:4px solid var(--tinta); object-fit:cover; background:#7fd6b4; }
+  #retrato small { text-align:center; }
+  #foto { position:absolute; opacity:0; width:1px; height:1px; min-height:0; padding:0; }
+  #foto:focus-visible + .moldura { outline:5px solid var(--roxo); }
+  #pronto { grid-column:1/-1; justify-self:center; width:128px; height:128px; border-radius:50%; border:3px dashed #dd9549; outline:9px solid #fdcb7d; background:#fdcb7d; color:var(--tinta); box-shadow:none; font-size:25px; font-weight:900; text-transform:uppercase; margin:12px; }
+  #pronto:hover { background:#ffdc9f; }
+  #ideia { justify-self:start; min-height:40px; padding:6px 16px; --cor:var(--roxo); }
+
+  /* Quadro do TAB */
+  #quadroCaso { overflow:auto; }
+  #quadroCaso form { width:min(1080px,100%); margin:auto; grid-template-columns:250px 1fr; gap:22px; align-items:start; }
+  #quadroCaso h2 { grid-column:1/-1; margin:0; border-radius:18px; display:flex; justify-content:space-between; align-items:center; }
+  .fechar.x { min-height:42px; width:42px; padding:0; border-radius:50%; border-color:#fff; box-shadow:none; }
+  #ficha { background:var(--creme); padding:16px; border:4px solid var(--tinta); box-shadow:5px 7px 0 var(--tinta); display:grid; gap:8px; rotate:-1.5deg; }
+  #ficha img { width:100%; aspect-ratio:1; object-fit:cover; background:#7fd6b4; border:3px solid var(--tinta); }
+  #ficha strong { font-size:22px; line-height:1.15; text-transform:uppercase; }
+  #lados { display:grid; gap:16px; }
+  #lados section { background:rgba(255,255,255,.55); border:4px solid var(--tinta); border-radius:18px; padding:10px 14px 14px; }
+  #lados h3 { margin:0 0 8px; display:inline-block; padding:4px 16px 2px; border-radius:20px; color:#fff; background:#ee6c14; text-transform:uppercase; font-size:17px; }
+  #lados .advogado h3 { background:#4a55c4; }
+  #lados .imprensa h3 { background:var(--vermelho); }
+  .fileira { display:flex; flex-wrap:wrap; gap:10px; }
+  .fileira p { opacity:.7; }
+
+  /* Carta: moldura branca, miolo xadrez cinza e papelzinho */
+  .carta { position:relative; flex:none; width:150px; height:206px; min-height:0; padding:9px; display:block; background:#fff; border:3px solid var(--tinta); border-radius:16px; box-shadow:3px 4px 0 var(--tinta); color:var(--tinta); text-align:center; }
+  .carta:hover, .carta:disabled { background:#fff; }
+  .carta:disabled { border-color:var(--tinta); }
+  .carta > span { display:grid; place-items:center; height:100%; padding:7px; border-radius:9px; background:var(--cinza); }
+  .carta > span > span { display:grid; justify-items:center; align-content:center; gap:3px; width:100%; min-height:72%; padding:8px 5px; background:#fff; border-radius:7px; }
+  .carta small { font-size:9px; letter-spacing:.12em; color:#6b6266; }
+  .carta small::before { content:"📦"; display:block; font-size:19px; line-height:1.1; filter:grayscale(1); }
+  .carta.s small::before { content:"💬"; }
+  .carta.n small::before { content:"📰"; }
+  .carta b { font-size:15px; font-weight:900; line-height:1.08; text-transform:uppercase; overflow-wrap:anywhere; }
+  .carta i { font-size:11.5px; font-style:normal; line-height:1.2; color:#6b6266; overflow-wrap:anywhere; }
+  .carta img { width:100%; aspect-ratio:8/5; object-fit:cover; border-radius:5px; }
+  .carta.n b { font-size:13px; }
+  .carta.promotor > span { background:repeating-conic-gradient(#ee6c14 0 90deg,#f98a2e 0 180deg) 0 0/26px 26px; }
+  .carta.advogado > span { background:repeating-conic-gradient(#4a55c4 0 90deg,#6472db 0 180deg) 0 0/26px 26px; }
+  .carta.fora::after { content:"DESCARTADA"; position:absolute; left:50%; top:46%; translate:-50% -50%; rotate:-18deg; padding:5px 9px 2px; font-size:17px; font-weight:900; color:#c51f36; background:#fff; border:4px solid #c51f36; border-radius:8px; }
+  .carta.fora > span { opacity:.5; }
+
+  /* Mão de cartas em leque dentro da pasta */
+  #documento { position:fixed; inset:auto 0 0; width:min(1180px,100vw); max-width:none; margin:0 auto; padding:0; overflow:visible; background:none; border:0; box-shadow:none; }
+  #documento::backdrop { background:none; }
+  #documento form { position:relative; grid-template-columns:auto 1fr auto; align-items:end; gap:18px; padding:16px 24px 0; background:linear-gradient(#f6b850 0 55%,#f0a882 55%); border:4px solid var(--tinta); border-bottom:0; border-radius:26px 26px 0 0; }
+  #documentoAviso { position:absolute; left:50%; top:-64px; translate:-50% 0; width:max-content; max-width:94vw; padding:7px 18px 5px; color:#fff; background:var(--tinta); border-radius:14px; text-align:center; }
+  #conta { align-self:start; margin-top:-16px; width:92px; padding:16px 0 26px; color:#fff; background:var(--tinta); clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%); font-size:40px; font-weight:900; line-height:1; text-align:center; }
+  #conta small { color:var(--laranja); font-size:25px; }
+  #mao { display:flex; justify-content:center; min-width:0; padding:20px 0 0; }
+  #mao .carta { flex:0 1 150px; min-width:0; overflow:visible; margin-bottom:-26px; transform-origin:50% 120%; rotate:var(--g,0deg); translate:0 var(--y,0); transition:translate .12s,scale .12s; }
+  #mao .carta > span { width:126px; }
+  #mao .carta:nth-child(n) { width:150px; margin-right:calc((min(1180px,100vw) - 1180px)/12 - 58px); }
+  #mao .carta:last-child { margin-right:0; }
+  #mao .carta:is(:hover,:focus-visible) { z-index:2; translate:0 -34px; scale:1.12; rotate:0deg; }
+  #mao .carta:disabled { filter:brightness(.82); }
+  #testemunhaMinha { display:grid; justify-items:center; gap:8px; width:150px; padding-bottom:16px; }
+  #testemunhaMinha .foto3 { display:grid; place-items:center; width:104px; height:104px; background:#fff; border:6px solid #cfc6cf; outline:3px solid var(--tinta); box-shadow:4px 5px 0 3px var(--tinta); font-size:60px; line-height:1; rotate:2deg; }
+  #pedirTestemunha { min-height:40px; width:100%; padding:5px 8px 3px; border-radius:24px; font-size:14px; line-height:1.1; text-transform:uppercase; }
+  #documento .fechar { position:absolute; right:-6px; top:-24px; }
+
+  /* Escolha dos papéis */
+  #escolha { width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:16px; border:0; border-radius:0; box-shadow:none; background:var(--xadrez); }
+  #escolha form { width:min(1180px,100%); min-height:100%; margin:auto; grid-template-rows:auto 1fr auto; gap:12px; }
+  #escolha header { text-align:center; }
+  #escolha h2 { display:inline-block; margin:0 0 6px; padding:9px 30px 5px; border-radius:18px; font-size:clamp(22px,4vw,34px); }
+  #escolha header p { font-weight:800; }
+  #papeis { display:flex; flex-wrap:wrap; justify-content:center; align-content:center; gap:12px; }
+  .papel { position:relative; width:calc(20% - 10px); display:grid; align-content:start; grid-template-rows:auto auto 1fr; gap:3px; min-height:0; padding:8px 8px 10px; color:var(--tinta); background:#fff; border:4px solid var(--tinta); border-radius:18px; text-align:center; box-shadow:4px 5px 0 var(--tinta); }
+  .papel:hover { background:#fff; translate:0 -3px; }
+  .papel:disabled { background:#e6ddd6; border-color:var(--tinta); box-shadow:none; }
+  .papel:disabled:hover { translate:none; }
+  .papel i { display:block; justify-self:center; width:100%; max-width:clamp(90px,20vh,190px); aspect-ratio:1; border-radius:11px; background:url(papeis.jpg) 0 0/900% 100%; }
+  .papel:disabled i { filter:grayscale(.85) brightness(.8); }
+  .papel b { font-size:18px; font-weight:900; line-height:1.1; text-transform:uppercase; margin-top:5px; }
+  .papel span { font-size:13.5px; font-weight:600; line-height:1.25; }
+  .papel em { position:absolute; left:50%; top:clamp(66px,14vh,130px); translate:-50% 0; rotate:-5deg; max-width:94%; padding:5px 14px 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-style:normal; font-size:17px; font-weight:900; color:#fff; background:var(--tinta); border:3px solid #fff; border-radius:10px; }
+  .papel em:empty { display:none; }
+  .papel.meu { border-color:var(--verde); outline:5px solid var(--verde); }
+  .papel.meu em { background:#23803a; }
+  .papel.trava em { rotate:none; font-size:13px; white-space:normal; width:90%; line-height:1.15; }
+  #escolha footer { position:sticky; bottom:-16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px 14px; padding:10px 14px; background:#f3f1ee; border:4px solid var(--tinta); border-radius:18px; }
+  #faltam { flex:1 1 220px; }
+  #iniciar { --cor:#23803a; font-size:20px; }
+
+  .sessao #pessoas { display:none; } /* os nomes já flutuam nos bonecos e cobriam a mesa */
+
+  /* Ajuda */
+  #ajuda { width:min(620px,calc(100vw - 24px)); }
+  #ajudaTitulo, #escolhaTitulo { outline:0; box-shadow:none; }
+  #ajuda h3 { margin:6px 0 -4px; font-size:16px; text-transform:uppercase; color:#b3203a; }
+  #ajuda ul { margin:0; padding:0; list-style:none; display:grid; gap:7px; }
+  #ajuda li { padding:7px 12px 5px; background:#fff; border:2px solid #d8cbc3; border-radius:10px; line-height:1.3; }
+  #ajuda li b { font-weight:900; }
+  #ajudaMeta { font-size:19px; font-weight:800; }
+  #ajuda .controles { grid-template-columns:1fr 1fr; }
+  #uso { padding:5px 16px 3px; color:var(--tinta); background:#fff; border:3px solid var(--tinta); border-radius:14px; font-size:15px; text-align:center; }
+  #lembrete { margin-top:4px; font-size:14px; opacity:.8; }
+
+  /* Vestiário */
+  #vestiario { margin:auto auto auto 4vw; width:min(520px,calc(100vw - 24px)); }
+  #vestiario::backdrop { background:none; }
+  .opcoes { display:flex; flex-wrap:wrap; gap:8px; }
+  .opcoes button { display:grid; place-items:center; line-height:1; width:58px; min-height:58px; padding:0; font-size:29px; --cor:#fff; color:var(--tinta); }
+  .opcoes button[aria-pressed=true] { outline:4px solid var(--roxo); outline-offset:1px; }
+  #vestiario h3 { margin:4px 0 -4px; font-size:16px; text-transform:uppercase; }
+
+  #jogo { position:fixed; inset:0; pointer-events:none; }
+  #jogo button { pointer-events:auto; }
+  #placar { position:absolute; top:12px; left:14px; width:max-content; max-width:min(400px,calc(100vw - 130px)); padding:9px 18px 7px; color:#fff; background:var(--tinta); border-radius:16px; }
+  #placar h2 { font-size:22px; line-height:1.2; }
+  #papel { color:var(--laranja); font-weight:900; text-transform:uppercase; }
+  #problema { margin-top:8px; padding-top:8px; border-top:2px solid rgba(255,255,255,.2); display:grid; justify-items:start; gap:8px; }
+  #problema p { color:#ffb3a1; }
+  #problema button { border-color:#fff; --cor:var(--vermelho); }
+  /* fita do quadro */
+  #fita { position:absolute; right:26px; top:0; width:92px; min-height:0; height:122px; padding:10px 0 0; display:grid; justify-items:center; align-content:start; gap:6px; background:var(--roxo); border:0; border-radius:0; box-shadow:none; clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%); font-size:38px; line-height:1; }
+  #fita kbd { padding:4px 12px 2px; font:inherit; font-size:14px; font-weight:900; color:var(--tinta); background:#fff; border:3px solid var(--tinta); border-radius:8px; }
+  #fita.novo::before { content:""; position:absolute; left:8px; top:8px; width:18px; height:18px; border-radius:50%; background:#fff; border:4px solid var(--vermelho); }
+  #baixo #convite { position:fixed; right:14px; top:14px; display:grid; gap:9px; }
+  #convite p { padding:7px 18px 3px; text-align:center; color:#fff; background:var(--tinta); border-radius:14px; }
+  #sala { font-size:30px; line-height:1.2; letter-spacing:.08em; color:var(--laranja); user-select:all; pointer-events:auto; }
+  #copiar { --cor:var(--vermelho); }
+  #whats { --cor:var(--verde); }
+  #baixo { position:absolute; inset:auto 0 0; padding:12px; display:grid; justify-items:center; gap:10px; }
+  #baixo > div { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+  #comecar { --cor:var(--verde); }
+  #mudo[aria-pressed=true] { --cor:var(--vermelho); }
+  #cartas, #visual { --cor:var(--roxo); }
+  #dica { padding:6px 16px 4px; border-radius:16px; color:#fff; background:rgba(58,23,18,.86); font-size:15px; text-align:center; }
+  #pessoas { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; justify-content:center; gap:7px; }
+  #pessoas li { padding:4px 14px 2px; border-radius:14px; background:#fff; border:3px solid var(--tinta); font-size:15px; }
+  #pessoas li.falando { border-color:#35c455; }
+  #pessoas small { color:#7c4a3e; }
+  #carimbo { position:absolute; top:40%; left:50%; translate:-50% -50%; width:max-content; max-width:94vw; padding:20px 40px 14px; text-align:center; font-size:clamp(36px,9vw,96px); line-height:1.05; color:var(--vermelho); background:#fff; border:10px solid currentColor; border-radius:24px; box-shadow:7px 9px 0 var(--tinta); rotate:-6deg; }
+  #carimbo small { display:block; margin-top:8px; font-size:18px; line-height:1.3; letter-spacing:0; text-transform:none; color:var(--tinta); }
+  #carimbo.inocente { color:#2c9c48; }
+  #mira { position:fixed; left:50%; top:50%; width:10px; height:10px; margin:-5px; border-radius:50%; background:#fff; border:2px solid var(--tinta); }
+  #mira.ativa { background:var(--ouro); scale:1.7; }
+  #alvo { position:fixed; left:50%; top:calc(50% + 22px); translate:-50% 0; width:max-content; max-width:90vw; padding:6px 14px 3px; border-radius:12px; color:#fff; background:var(--tinta); font-size:16px; text-align:center; }
+  #alvo:empty { display:none; }
+  #ferramentas button { --cor:rgba(58,23,18,.8); min-height:40px; padding:6px 13px 4px; font-size:15px; box-shadow:none; }
+  #ferramentas button[aria-pressed=true] { --cor:var(--laranja); color:var(--tinta); }
+  #recados { position:fixed; right:14px; top:136px; width:min(290px,calc(100vw - 28px)); display:grid; gap:8px; }
+  #recados div { padding:10px 14px 8px; background:var(--creme); border:3px solid var(--tinta); border-radius:12px; box-shadow:3px 4px 0 var(--tinta); font-size:15px; overflow-wrap:anywhere; }
+  #recados strong { display:block; font-weight:900; text-transform:uppercase; color:#c51f36; }
+  #recados img { display:block; width:100%; margin-top:6px; border-radius:8px; }
+  /* prova que acabou de ser mostrada */
+  #emotes { position:absolute; left:14px; top:50%; translate:0 -50%; display:grid; justify-items:start; gap:7px; }
+  #emotes button { --cor:rgba(58,23,18,.8); pointer-events:auto; display:flex; align-items:center; gap:7px; min-height:44px; padding:4px 10px; box-shadow:none; transform-origin:left; transition:scale .12s; }
+  #emotes span { font-size:24px; line-height:1; }
+  #emotes b { display:none; font-size:17px; }
+  #emotes .usando { --cor:var(--laranja); color:var(--tinta); scale:1.3; }
+  #emotes .usando b { display:inline; }
+  /* tempo até poder jogar outro papel */
+  #espera { position:fixed; left:50%; top:calc(50% - 26px); width:70px; height:9px; margin-left:-35px; border:2px solid var(--tinta); border-radius:6px; background:#fff; overflow:hidden; }
+  #espera::before { content:""; display:block; height:100%; background:var(--laranja); transform-origin:left; animation:enche 3s linear; }
+  @keyframes enche { from { transform:scaleX(0); } }
+  /* Painel de volume: um cartão por jogador */
+  #config { width:min(760px,calc(100vw - 24px)); }
+  #config h3 { margin:8px 0 0; padding-top:12px; border-top:3px dashed #cbbfb8; font-size:19px; }
+  #volumes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:10px; }
+  .jogador { display:grid; grid-template-columns:58px 1fr auto; align-items:center; gap:2px 12px; padding:8px 10px; background:#fff; border:3px solid var(--tinta); border-radius:16px; }
+  .jogador.todos { grid-column:1/-1; background:var(--ouro); }
+  .jogador i { position:relative; grid-row:1/4; width:58px; height:58px; border-radius:50%; overflow:hidden; background:radial-gradient(circle at 50% 122%,var(--terno,#3a4254) 0 48%,transparent 49%),#ffd9a0; border:4px solid var(--tinta); }
+  .jogador i::before { content:""; position:absolute; left:12px; top:7px; width:26px; height:27px; border-radius:50%; background:radial-gradient(circle at 32% 58%,#241815 0 2.4px,transparent 3px),radial-gradient(circle at 68% 58%,#241815 0 2.4px,transparent 3px),linear-gradient(var(--cabelo,#5c331c) 0 34%,#ffc88f 34%); }
+  .jogador.todos i { display:grid; place-items:center; background:#fff; font-style:normal; font-size:28px; }
+  .jogador.todos i::before { content:"👥"; position:static; width:auto; height:auto; background:none; }
+  .jogador.falando i { border-color:#35c455; box-shadow:0 0 0 4px #35c45566; }
+  .jogador b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:18px; }
+  .jogador small { grid-column:2; min-height:1.1em; color:#7c4a3e; }
+  .jogador button { grid-column:3; grid-row:1/3; min-height:44px; width:52px; padding:0; font-size:22px; --cor:var(--verde); }
+  .jogador button[aria-pressed=true] { --cor:var(--vermelho); }
+  .jogador input { grid-column:2; width:100%; min-width:0; min-height:30px; padding:0; border:0; background:none; accent-color:var(--verde); }
+  .jogador output { grid-column:3; text-align:center; }
+  .jogador.quieto { background:#e6ddd8; }
+  .jogador.quieto i { filter:grayscale(1); }
+  #destaque { position:absolute; left:96px; top:50%; translate:0 -50%; animation:chega .35s ease-out; }
+  #destaque .carta { width:210px; height:288px; }
+  #destaque b { font-size:21px; }
+  #destaque i { font-size:15px; }
+  @keyframes chega { from { translate:-240px -50%; rotate:-25deg; } }
+  @media (prefers-reduced-motion:reduce) { #destaque { animation:none; } }
+  #desenho { width:100%; aspect-ratio:8/5; background:#fff; border:3px solid var(--tinta); border-radius:10px; touch-action:none; cursor:crosshair; }
+  #tintas button { width:40px; min-height:40px; padding:0; border-radius:50%; }
+  #tintas button[aria-pressed=true] { outline:4px solid var(--roxo); }
+
+  /* Mouse preso no jogo: some tudo que tem tecla; as ferramentas aparecem ao girar a roda */
+  .sessao #fase { display:none; }
+  .preso #botoes button:not(#comecar, #mudo[aria-pressed=true]), .preso #whats, .preso.sessao #pessoas, .preso.sessao #ferramentas:not(.mostra), .preso.sessao #ferramentas:not(.mostra) + #uso { display:none; }
+  @media (max-width:1060px) {
+    #escolha footer button { min-height:40px; padding:6px 14px 4px; font-size:16px; }
+    #placar { padding:7px 14px 5px; font-size:15px; max-width:min(330px,calc(100vw - 130px)); }
+    #jogo #baixo button { padding:7px 13px 5px; min-height:40px; font-size:15px; }
+    #recados { width:230px; }
+    #documento form { gap:10px; padding-inline:14px; }
+    #conta { width:64px; font-size:28px; } #conta small { font-size:18px; }
+    #testemunhaMinha { width:112px; }
+    #testemunhaMinha .foto3 { width:78px; height:78px; font-size:44px; }
+  }
+  @media (max-width:760px) {
+    #placar { max-width:calc(100vw - 104px); left:8px; top:8px; }
+    #fita { right:8px; width:74px; height:92px; font-size:32px; }
+    #fita kbd { display:none; }
+    #jogo:not(.sessao) #placar { max-width:calc(100vw - 16px); }
+    #baixo #convite { position:static; justify-items:center; }
+    #emotes { left:8px; top:140px; translate:0; display:flex; }
+    #emotes button { padding:4px 9px; }
+    #emotes .usando { scale:1; }
+    #recados { top:194px; right:12px; left:12px; width:auto; }
+    #baixo { gap:7px; padding:8px; }
+    .sessao #pessoas { display:none; }
+    #baixo #ferramentas { flex-wrap:nowrap; justify-content:safe center; max-width:100%; overflow-x:auto; pointer-events:auto; padding:4px; }
+    #ferramentas button { flex:none; }
+    #destaque { left:50%; translate:-50% -50%; animation:none; }
+    #denuncia { padding:8px; }
+    #denuncia form { grid-template-columns:1fr; padding:26px 24px; }
+    #retrato { grid-column:1; grid-row:auto; }
+    #retrato .moldura { width:150px; } #fotoVer { width:112px; height:112px; border-width:11px; }
+    #pronto { width:112px; height:112px; font-size:19px; }
+    #quadroCaso { padding:10px; }
+    #quadroCaso form { grid-template-columns:1fr; gap:12px; }
+    #ficha { grid-template-columns:84px 1fr; rotate:none; }
+    #ficha p { grid-column:1/-1; }
+    #documento form { grid-template-columns:auto 1fr; padding:12px 12px 0; }
+    #testemunhaMinha { grid-row:1; grid-column:2; width:auto; grid-template-columns:auto 1fr; align-items:center; padding:0; }
+    #testemunhaMinha .foto3 { width:58px; height:58px; font-size:34px; }
+    #mao { grid-column:1/-1; justify-content:flex-start; overflow-x:auto; padding:34px 6px 0; margin-top:-24px; }
+    #mao .carta:nth-child(n) { flex:none; margin-right:-34px; rotate:none; translate:none; }
+    #mao .carta:is(:hover,:focus-visible) { translate:0 -14px; scale:1; }
+    #vestiario { margin:auto auto 6px; max-height:56dvh; }
+    #escolha { padding:8px; }
+    #papeis { gap:9px; } .papel { width:calc(50% - 5px); }
+    .papel i { max-width:116px; } .papel em { top:76px; font-size:15px; }
+    .papel b { font-size:15px; } .papel span { font-size:12.5px; }
+    #escolha footer { bottom:-8px; padding:8px; gap:8px; }
+    #escolha footer button { min-height:42px; padding:6px 12px; font-size:15px; }
+    #faltam { flex-basis:100%; text-align:center; font-size:15px; }
+    #ajuda .controles { grid-template-columns:1fr; }
+    #uso { font-size:13px; }
+    .opcoes button { width:46px; min-height:46px; font-size:23px; }
+  }
+  @media (max-width:560px) { #entrada, dialog { padding-inline:18px; } #entrada h1, dialog h2 { margin-inline:-18px; } }
+</style>
+</head>
+<body>
+<canvas id="tela" aria-label="Sala do tribunal em 3D"></canvas>
+
+<form id="entrada">
+  <h1>Tribunal</h1>
+  <p id="chamada" role="status"></p>
+  <label for="nome">Seu nome</label>
+  <input id="nome" maxlength="24" required autocomplete="nickname">
+  <button class="principal" id="entrar" disabled>Montando o tribunal…</button>
+  <p id="erro" role="alert" hidden></p>
+  <div id="outra">
+    <label for="codigo">Já tem uma sala? Digite o código</label>
+    <div>
+      <input id="codigo" placeholder="Código ou link" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button type="button" id="usar" disabled>Entrar</button>
+    </div>
+  </div>
+  <button type="button" id="nova" hidden>Criar outra sala</button>
+  <a href="./" style="justify-self:center;color:inherit">← Escolher outro jogo</a>
+</form>
+
+<dialog id="config" aria-labelledby="configTitulo">
+  <form method="dialog">
+    <h2 id="configTitulo">Volume dos jogadores</h2>
+    <div id="volumes" role="group" aria-label="Volume dos jogadores"></div>
+    <p id="sozinho">Quando alguém entrar, aparece aqui.</p>
+    <h3>Seu microfone</h3>
+    <label for="dispositivo">Microfone</label>
+    <select id="dispositivo"></select>
+    <label for="nivel">Fale algo: a barra tem que mexer</label>
+    <meter id="nivel" min="0" max="1" value="0"></meter>
+    <button type="button" id="testar">Tocar som de teste</button>
+    <button class="principal">Pronto</button>
+  </form>
+</dialog>
+
+<dialog id="denuncia" aria-labelledby="denunciaTitulo">
+  <form method="dialog">
+    <h2 id="denunciaTitulo">Escreva a acusação</h2>
+    <p>Você está mudo até terminar, mas ouve tudo. Invente à vontade!</p>
+    <label for="reuNome">Nome do réu</label>
+    <input id="reuNome" maxlength="40" required autocomplete="off">
+    <label id="retrato"><span class="rotulo">Retrato</span>
+      <input id="foto" type="file" accept="image/*">
+      <span class="moldura"><img id="fotoVer" alt=""></span>
+      <small>Clique para pôr um rosto (opcional)</small>
+    </label>
+    <label class="largo" for="reuCrime">Acusado de</label>
+    <textarea class="largo" id="reuCrime" maxlength="160" required></textarea>
+    <button type="button" id="ideia">Me dá uma ideia</button>
+    <button id="pronto">Pronto?</button>
+  </form>
+</dialog>
+
+<dialog id="documento" aria-label="Suas provas">
+  <form method="dialog">
+    <p id="documentoAviso"></p>
+    <div id="conta" role="img"></div>
+    <div id="mao"></div>
+    <div id="testemunhaMinha">
+      <span class="foto3" aria-hidden="true"></span>
+      <button type="button" class="principal" id="pedirTestemunha"></button>
+    </div>
+    <button type="button" class="fechar x" aria-label="Fechar">✕</button>
+  </form>
+</dialog>
+
+<dialog id="quadroCaso" aria-labelledby="quadroTitulo">
+  <form method="dialog">
+    <h2 id="quadroTitulo"><span>O caso</span><button class="fechar x" aria-label="Fechar">✕</button></h2>
+    <div id="ficha"><img id="reuFoto" alt=""><strong id="titulo"></strong><p id="acusacao"></p></div>
+    <div id="lados"></div>
+  </form>
+</dialog>
+
+<dialog id="escolha" aria-labelledby="escolhaTitulo">
+  <form method="dialog">
+    <header>
+      <h2 id="escolhaTitulo" tabindex="-1" autofocus>Quem você vai ser?</h2>
+      <p>Cada papel é de uma pessoa só. Clique para pegar, clique de novo para largar.</p>
+    </header>
+    <div id="papeis"></div>
+    <footer>
+      <p id="faltam" role="status"></p>
+      <button type="button" id="voltar">Sala de espera</button>
+      <button type="button" id="mudoEscolha"></button>
+      <button type="button" id="iniciar"></button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="ajuda" aria-labelledby="ajudaTitulo">
+  <form method="dialog">
+    <h2 id="ajudaTitulo" tabindex="-1" autofocus></h2>
+    <p id="ajudaMeta"></p>
+    <h3 id="ajudaComo"></h3>
+    <ul id="ajudaLista"></ul>
+    <h3>Controles</h3>
+    <ul id="ajudaControles" class="controles"></ul>
+    <button class="principal">Entendi</button>
+  </form>
+</dialog>
+
+<dialog id="vestiario" aria-labelledby="vestiarioTitulo">
+  <form method="dialog">
+    <h2 id="vestiarioTitulo">Seu visual</h2>
+    <div id="pecas"></div>
+    <button class="principal">Pronto</button>
+  </form>
+</dialog>
+
+<dialog id="arte" aria-labelledby="arteTitulo">
+  <form method="dialog">
+    <h2 id="arteTitulo"></h2>
+    <input id="manchete" maxlength="80" placeholder="Manchete" aria-label="Manchete" autocomplete="off">
+    <canvas id="desenho" width="320" height="200" aria-label="Área de desenho"></canvas>
+    <div class="linha" id="tintas"></div>
+    <button class="principal" id="publicar"></button>
+    <button type="button" class="fechar">Cancelar</button>
+  </form>
+</dialog>
+
+<dialog id="recado" aria-labelledby="recadoTitulo">
+  <form method="dialog">
+    <h2 id="recadoTitulo">Recado</h2>
+    <input id="recadoTexto" maxlength="140" required aria-label="Recado" autocomplete="off">
+    <button class="principal">Mandar</button>
+    <button type="button" class="fechar">Cancelar</button>
+  </form>
+</dialog>
+
+<dialog id="bloco" aria-labelledby="blocoTitulo">
+  <form method="dialog">
+    <h2 id="blocoTitulo">Bloco de notas</h2>
+    <textarea id="anotacoes" rows="9" aria-label="Anotações, só você vê"></textarea>
+    <button class="principal">Fechar</button>
+  </form>
+</dialog>
+
+<dialog id="baralho" aria-labelledby="baralhoTitulo">
+  <form method="dialog">
+    <h2 id="baralhoTitulo">Suas cartas</h2>
+    <p>Escreva provas inventadas por você, uma por linha (até 20). Use | para separar o título da piada: <em>Peruca loira | Com etiqueta de preço</em>.</p>
+    <textarea id="minhasCartas" rows="8" aria-label="Suas cartas, uma por linha"></textarea>
+    <button class="principal">Salvar</button>
+  </form>
+</dialog>
+
+<section id="jogo" hidden>
+  <div id="mira"></div>
+  <p id="alvo"></p>
+  <div id="recados" role="log"></div>
+  <div id="placar">
+    <h2 id="fase"></h2>
+    <p id="papel"></p>
+    <p id="aviso" role="status"></p>
+    <p id="lembrete">Aperte H para ver o que você pode fazer.</p>
+    <div id="problema" role="alert" hidden><p></p><button></button></div>
+  </div>
+  <button id="fita" aria-label="Ver o caso e as provas"><span aria-hidden="true">🗂️</span><kbd>TAB</kbd></button>
+  <div id="espera" hidden></div>
+  <div id="emotes" role="group" aria-label="Gestos"></div>
+  <div id="destaque" role="status" hidden></div>
+  <div id="carimbo" role="alert" hidden></div>
+  <div id="baixo">
+    <div id="convite">
+      <p>Sala <strong id="sala"></strong></p>
+      <button id="copiar">Copiar convite (C)</button>
+      <button id="whats">Mandar no WhatsApp</button>
+    </div>
+    <p id="dica"></p>
+    <ul id="pessoas"></ul>
+    <div id="ferramentas"></div>
+    <p id="uso"></p>
+    <div id="botoes">
+      <button class="principal" id="comecar"></button>
+      <button id="visual">Seu visual</button>
+      <button id="cartas">Suas cartas</button>
+      <button id="cancelar" hidden>Encerrar sessão</button>
+      <button id="ajudar">Como joga (H)</button>
+      <button id="notas">Notas (N)</button>
+      <button id="mudo" aria-pressed="false"></button>
+      <button id="som">Volume (V)</button>
+      <button id="sair">Sair</button>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+import { PAPEIS, podeEscolher, liberaCom, FASES, LADOS, REUS, CRIMES, MINIMO, MAX_PROVAS, VAZIO, agir, saiu, umDe, arteOk, partes, usadas } from './regras.js?v=8'
+const $ = id => document.getElementById(id)
+
+// O código fica depois do #: não é enviado para quem hospeda a página.
+// Código curto, sem 0/O e 1/I/L para não confundir. Convite antigo (longo) vira sempre o mesmo curto.
+const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+function lerCodigo(texto) {
+  const c = texto.split('#').pop().trim()
+  if (/^[0-9a-f]{16}$/.test(c)) return c.match(/../g).slice(0, 6).map(h => LETRAS[parseInt(h, 16) % LETRAS.length]).join('')
+  const curto = c.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  return curto.length === 6 ? curto : null
+}
+const novoCodigo = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => LETRAS[b % LETRAS.length]).join('')
+
+let codigo = lerCodigo(location.hash), viaCodigo = false
+const convidado = !!codigo
+const textoEntrar = convidado ? 'Entrar na sala' : 'Criar sala'
+addEventListener('hashchange', () => location.reload())
+
+$('chamada').textContent = convidado
+  ? 'Te chamaram pra um julgamento. Põe seu nome e entra.'
+  : 'Cria a sala, manda o convite e julga seus amigos.'
+$('outra').hidden = convidado
+$('nova').hidden = !convidado
+$('nova').onclick = () => { location.href = location.pathname }
+$('nome').value = localStorage.getItem('nome') ?? ''
+
+const toque = matchMedia('(pointer: coarse)').matches
+for (const id of ['copiar', 'notas', 'ajudar', 'som']) if (toque) $(id).textContent = $(id).textContent.replace(/ \(.\)/, '')
+const TONTO = 4000, ESPERA_GOLPE = 1200, ESPERA_PAPEL = 3000, TEMPO_EMOTE = 1800
+const pessoas = new Map() // peerId -> { li, nome, desde, audio, analisador }
+const posicoes = new Map() // separado de pessoas: a posição pode chegar antes da voz
+let cena, cores, audioCtx, sala, microfone, meuNome, euId, canais
+let temMicrofone = false, mudo = false, tontoAte = 0, ultimoGolpe = 0, ultimoPapel = -Infinity
+const desde = Date.now()
+let jogo = { ...VAZIO, rev: 0, fase: 'lobby', cartas: {} }
+
+const meuPapel = () => jogo.papeis[euId]
+const presentes = () => [...pessoas.keys()]
+// Quem está há mais tempo na sala conduz a partida; se sair, o próximo assume com o mesmo estado.
+const conduzo = () => presentes().every(id => id === euId || desde < pessoas.get(id).desde || (desde === pessoas.get(id).desde && euId < id))
+
+// Problemas ficam na tela até serem resolvidos, cada um com o botão que resolve.
+const problemas = { som: null, mic: null, conexao: null }
+const RESOLVER = {
+  som: ['Ativar som', () => reviverSom()],
+  mic: ['Tentar de novo', () => ligarMicrofone()],
+  mudoFisico: ['Escolher microfone', () => abrirConfig()],
+  conexao: ['Entendi', () => problema('conexao', null)]
+}
+function problema(tipo, texto, acao = tipo) {
+  problemas[tipo] = texto && { texto, acao }
+  const atual = problemas.som ?? problemas.mic ?? problemas.conexao
+  $('problema').hidden = !atual
+  if (!atual) return
+  const [rotulo, resolver] = RESOLVER[atual.acao]
+  $('problema').querySelector('p').textContent = atual.texto
+  $('problema').querySelector('button').textContent = rotulo
+  $('problema').querySelector('button').onclick = resolver
+}
+
+// ---------- Pessoas e voz ----------
+const faixaViva = t => t?.kind === 'audio' && t.readyState === 'live' && !t.muted
+const comSom = stream => !!stream?.getAudioTracks().some(faixaViva)
+
+function ouvir(id, p, stream) {
+  if (p.stream === stream) return
+  p.stream = stream
+  p.fonte?.disconnect()
+  p.fonte = null
+  p.analisador = audioCtx.createAnalyser()
+  if (stream.getAudioTracks().length) { // stream vazio daria erro aqui; vigiarVozes acha a voz depois
+    p.fonte = audioCtx.createMediaStreamSource(stream)
+    p.fonte.connect(p.analisador)
+    if (p.ganho) p.fonte.connect(p.ganho)
+  }
+  if (id === euId) return
+  if (!p.audio) {
+    p.audio = new Audio()
+    // Celular pausa o som ao tirar o fone ou atender ligação.
+    p.audio.onpause = () => { if (pessoas.has(id)) tocar(p.audio) }
+  }
+  p.audio.srcObject = stream
+  tocar(p.audio)
+}
+
+// O volume fica guardado pelo nome, porque a identificação de cada um muda a cada entrada.
+let volumes = {}
+try { volumes = JSON.parse(localStorage.getItem('volumes')) ?? {} } catch {}
+const TODOS = '*'
+const volumeDe = nome => Number.isFinite(volumes[nome]) ? Math.min(3, Math.max(0, volumes[nome])) : 1
+let limite
+function aplicarVolume(p) {
+  if (!p.audio) return
+  const v = silenciados.has(TODOS) || silenciados.has(p.nome) ? 0 : volumeDe(TODOS) * volumeDe(p.nome)
+  // <audio> não passa de 100% e o iPhone ignora o volume dele: fora do 100%, quem toca é o ganho.
+  if (v !== 1 && !p.ganho) {
+    if (!limite) { // segura o estouro de quem já fala alto
+      limite = new DynamicsCompressorNode(audioCtx, { threshold: -6, knee: 6, ratio: 20, attack: 0.003, release: 0.2 })
+      limite.connect(audioCtx.destination)
+    }
+    p.ganho = audioCtx.createGain()
+    p.ganho.connect(limite)
+    p.fonte?.connect(p.ganho)
+  }
+  if (p.ganho) p.ganho.gain.value = v === 1 ? 0 : v
+  p.audio.muted = v !== 1
+}
+// Painel com um cartão por jogador. Silenciar vale só até sair da sala, para ninguém ficar mudo sem querer amanhã.
+const silenciados = new Set()
+let jogadores = [], jogadoresNaTela = ''
+function cartaoVolume(id, nome) {
+  const c = document.createElement('div'), rosto = document.createElement('i'), titulo = document.createElement('b'), estado = document.createElement('small')
+  const botao = document.createElement('button'), barra = document.createElement('input'), numero = document.createElement('output')
+  c.className = id ? 'jogador' : 'jogador todos'
+  titulo.textContent = id ? nome : 'Todo mundo'
+  botao.type = 'button'
+  Object.assign(barra, { type: 'range', min: 0, max: 300, step: 10 })
+  barra.setAttribute('aria-label', 'Volume: ' + titulo.textContent)
+  const mudou = () => {
+    for (const p of pessoas.values()) aplicarVolume(p)
+    for (const x of jogadores) x.atualizar()
+  }
+  barra.oninput = () => {
+    volumes[nome] = barra.value / 100
+    silenciados.delete(nome)
+    localStorage.setItem('volumes', JSON.stringify(volumes))
+    mudou()
+  }
+  botao.onclick = () => { silenciados.delete(nome) || silenciados.add(nome); mudou() }
+  c.atualizar = () => {
+    const quieto = silenciados.has(nome), [terno, cabelo] = (id && cena.tintas(id)) || []
+    if (terno) { rosto.style.setProperty('--terno', terno); rosto.style.setProperty('--cabelo', cabelo) }
+    estado.textContent = quieto ? 'silenciado por você' : pessoas.get(id)?.estado ?? ''
+    barra.value = volumeDe(nome) * 100
+    numero.textContent = quieto ? '0%' : barra.value + '%'
+    botao.textContent = quieto ? '🔇' : '🔊'
+    botao.setAttribute('aria-pressed', quieto)
+    botao.setAttribute('aria-label', 'Silenciar ' + titulo.textContent)
+    c.classList.toggle('quieto', quieto)
+  }
+  c.pessoa = id
+  c.append(rosto, titulo, estado, botao, barra, numero)
+  c.atualizar()
+  return c
+}
+function desenharVolumes() {
+  if (!$('config').open) return
+  const outros = [...pessoas].filter(([id]) => id !== euId), chave = JSON.stringify(outros.map(([id, p]) => [id, p.nome]))
+  if (chave === jogadoresNaTela) return jogadores.forEach(c => c.atualizar()) // refazer no meio do arrasto soltaria a barra
+  jogadoresNaTela = chave
+  jogadores = [cartaoVolume('', TODOS), ...outros.map(([id, p]) => cartaoVolume(id, p.nome))]
+  $('volumes').replaceChildren(...jogadores)
+  $('sozinho').hidden = outros.length > 0
+}
+
+function mostrar(id, stream, dados) {
+  let p = pessoas.get(id)
+  if (!p) {
+    const li = document.createElement('li')
+    li.innerHTML = '<span></span> <small></small>'
+    $('pessoas').append(li)
+    p = { li, desde: id === euId ? desde : Number(dados?.desde) || Infinity }
+    pessoas.set(id, p)
+  }
+  // Atualização de nome/mudo repete o stream antigo: não trocar uma voz que está chegando por ele.
+  if (id === euId || !comSom(p.stream) || comSom(stream)) ouvir(id, p, stream)
+  p.nome = String(dados?.nome ?? '').trim().slice(0, 24) || 'Sem nome'
+  aplicarVolume(p)
+  p.estado = { sem: 'só ouvindo', mudo: 'mudo' }[dados?.estado] ?? ''
+  if (id !== euId) {
+    cena.avatar(id, p.nome)
+    if (posicoes.has(id)) cena.mover(id, posicoes.get(id))
+  }
+  if (visualOk(dados?.visual)) cena.visual(id, dados.visual)
+  desenhar()
+}
+
+function remover(id) {
+  posicoes.delete(id)
+  const p = pessoas.get(id)
+  if (!p) return
+  p.audio?.pause()
+  p.fonte?.disconnect()
+  p.ganho?.disconnect()
+  p.li.remove()
+  pessoas.delete(id)
+  cena.remover(id)
+  const mudanca = conduzo() && saiu(jogo, id, p.nome, presentes())
+  if (mudanca) mudar(mudanca)
+  desenhar()
+}
+
+const meusDados = () => ({ nome: meuNome, desde, visual: meuVisual, estado: !temMicrofone ? 'sem' : mudo ? 'mudo' : 'ligado' })
+
+// Nome e mudo viajam junto com o áudio; reenviar só atualiza os dados.
+function enviarVoz(target, tentativa = 1) {
+  const enviado = microfone
+  sala.addStream(enviado, { ...(target && { target }), metadata: meusDados() }).catch(e => {
+    console.error(e)
+    if (tentativa < 3) setTimeout(() => { if (microfone === enviado) enviarVoz(target, tentativa + 1) }, 1500)
+    else problema('conexao', 'Seu som não chegou em alguém. Saia e entre de novo na sala.')
+  })
+}
+
+function tocar(audio) {
+  return audio.play().catch(e => {
+    if (e.name === 'NotAllowedError') problema('som', 'O navegador bloqueou o som das outras pessoas.')
+  })
+}
+
+function reviverSom() {
+  audioCtx?.resume().catch(() => {})
+  problema('som', null)
+  for (const { audio } of pessoas.values()) if (audio?.paused) tocar(audio)
+}
+
+// Se a voz de alguém não chegou ou parou de chegar, pede para a pessoa mandar de novo.
+const falhas = new Map()
+function vigiarVozes() {
+  setInterval(() => {
+    for (const [id, { connection }] of Object.entries(sala.getPeers())) {
+      const p = pessoas.get(id)
+      // Quando os dois ligam o som juntos, a biblioteca pode entregar um stream já descartado;
+      // a voz de verdade chega por outra faixa da mesma ligação.
+      if (p && !comSom(p.stream)) {
+        const faixa = connection?.getReceivers().map(r => r.track).find(faixaViva)
+        if (faixa) ouvir(id, p, new MediaStream([faixa]))
+      }
+      const ruim = !p || (p.estado !== 'só ouvindo' && !comSom(p.stream))
+      const vezes = ruim ? (falhas.get(id) ?? 0) + 1 : 0
+      falhas.set(id, vezes)
+      if (vezes >= 8 && vezes <= 28 && vezes % 4 === 0) canais.voz.send(1, { target: id }).catch(console.error)
+      if (vezes === 28) problema('conexao', `O som de ${p?.nome ?? 'alguém'} não está chegando. Peça para sair e entrar de novo.`)
+    }
+  }, 1000)
+}
+
+// ---------- Microfone ----------
+const MOTIVOS = {
+  NotAllowedError: 'O microfone está bloqueado. Clique no ícone ao lado do endereço do site e permita o microfone.',
+  NotFoundError: 'Não achei nenhum microfone. Conecte um fone com microfone.',
+  NotReadableError: 'Outro programa está segurando o microfone. Feche o programa (Discord, Zoom) e tente de novo.',
+  SemSuporte: 'Este navegador não libera o microfone. Abra o link no Chrome ou no Safari.'
+}
+
+async function pedirMicrofone(dispositivo) {
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'SemSuporte' })
+  const filtros = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+  const opcoes = [filtros, true]
+  if (dispositivo) opcoes.unshift({ ...filtros, deviceId: { exact: dispositivo } })
+  let erro
+  for (const audio of opcoes) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio })
+    } catch (e) {
+      erro = e
+      if (e.name === 'NotAllowedError') break // insistir só abriria o pedido de novo
+    }
+  }
+  throw erro
+}
+
+let pedidoMic = 0
+async function ligarMicrofone(dispositivo = localStorage.getItem('microfone')) {
+  const pedido = ++pedidoMic
+  let novo
+  try {
+    novo = await pedirMicrofone(dispositivo)
+  } catch (e) {
+    console.warn('microfone:', e.name)
+    if (pedido === pedidoMic && !temMicrofone) problema('mic', MOTIVOS[e.name] ?? 'O microfone não ligou.')
+    return
+  }
+  if (pedido !== pedidoMic) return novo.getTracks().forEach(t => t.stop())
+  const antigo = microfone
+  microfone = novo
+  temMicrofone = true
+  ouviMeuSom = false
+  semSomDesde = Date.now()
+  problema('mic', null)
+  novo.getAudioTracks()[0].onended = () => { // fone desconectado
+    if (microfone !== novo) return
+    temMicrofone = false
+    atualizarVoz()
+    ligarMicrofone()
+  }
+  aplicarMicrofone()
+  if (canais) {
+    sala.removeStream(antigo)
+    atualizarVoz()
+  }
+  antigo.getTracks().forEach(t => t.stop())
+  listarMicrofones()
+}
+
+function atualizarVoz() {
+  if (!canais) return
+  mostrar(euId, microfone, meusDados())
+  enviarVoz()
+}
+
+function aplicarMicrofone() {
+  const ligado = !mudo && !calado()
+  microfone.getAudioTracks().forEach(t => { t.enabled = ligado })
+}
+
+async function listarMicrofones() {
+  const lista = (await navigator.mediaDevices?.enumerateDevices?.() ?? []).filter(d => d.kind === 'audioinput' && d.deviceId)
+  $('dispositivo').replaceChildren(...lista.map((d, i) => new Option(d.label || `Microfone ${i + 1}`, d.deviceId)))
+  if (!lista.length) $('dispositivo').append(new Option('Nenhum microfone liberado', ''))
+  $('dispositivo').disabled = !lista.length
+  const atual = temMicrofone && microfone.getAudioTracks()[0]?.getSettings().deviceId
+  if (atual) $('dispositivo').value = atual
+}
+
+function abrirConfig() {
+  listarMicrofones()
+  abrir($('config'))
+  desenharVolumes()
+}
+
+function vigiarMicrofone() {
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+    if (!temMicrofone && problemas.mic) ligarMicrofone()
+    listarMicrofones()
+  })
+  // Liberou nas configurações do navegador: liga sozinho, sem recarregar.
+  navigator.permissions?.query({ name: 'microphone' })
+    .then(p => { p.onchange = () => { if (p.state === 'granted' && !temMicrofone) ligarMicrofone() } })
+    .catch(() => {})
+}
+
+let ouviMeuSom = false, semSomDesde = 0
+function conferirMeuSom(volume) {
+  $('nivel').value = Math.min(1, volume * 8)
+  if (!temMicrofone || mudo || calado()) return void (semSomDesde = Date.now())
+  if (volume > 0.00001) {
+    if (!ouviMeuSom && problemas.mic) problema('mic', null)
+    ouviMeuSom = true
+  } else if (!ouviMeuSom && !problemas.mic && Date.now() - semSomDesde > 8000) {
+    problema('mic', 'Seu microfone ligou, mas não sai som dele. Veja se está mudo no fone ou escolha outro.', 'mudoFisico')
+  }
+}
+
+function medirVozes() {
+  const amostras = new Float32Array(2048)
+  setInterval(() => {
+    for (const [id, { li, analisador }] of pessoas) {
+      analisador.getFloatTimeDomainData(amostras)
+      const volume = Math.sqrt(amostras.reduce((s, x) => s + x * x, 0) / amostras.length)
+      li.classList.toggle('falando', volume > 0.015)
+      if ($('config').open) jogadores.find(c => c.pessoa === id)?.classList.toggle('falando', volume > 0.015)
+      cena.volume(id, volume)
+      if (id === euId) conferirMeuSom(volume)
+    }
+  }, 80)
+}
+
+// ---------- Partida ----------
+// shortcut: confia nos jogadores (dá para trapacear pelo console); usar servidor se o jogo abrir para estranhos.
+// shortcut: o estado vai inteiro a cada mudança, com os desenhos (até uns 60 KB); mandar só a diferença se pesar.
+function transmitir(target) {
+  canais.estado.send(jogo, target ? { target } : undefined).catch(console.error)
+}
+
+function mudar(novo) {
+  aplicar({ ...jogo, ...novo, rev: jogo.rev + 1 })
+  transmitir()
+}
+
+const tonto = () => Date.now() < tontoAte
+const impedido = () => tonto() || jogo.presos[euId] || jogo.passaros[euId]
+// O promotor escreve calado; tonto ou passarinho também não fala.
+const calado = () => tonto() || jogo.passaros[euId] || (jogo.fase === 'denuncia' && meuPapel() === 'promotor')
+const nomeDe = id => pessoas.get(id)?.nome ?? (id === BONECO ? jogo.acusado?.nome : null) ?? 'alguém'
+const BONECO = '#reu' // sem jogador no papel, o réu é um boneco ao lado da defesa
+
+let assento = '', carimboAte = 0
+function aplicar(novo) {
+  const antes = jogo
+  jogo = novo
+  const p = meuPapel(), mudouFase = antes.fase !== jogo.fase
+  // A ajuda sobrevive à virada para o julgamento: a pessoa pode estar lendo.
+  if (mudouFase) for (const d of document.querySelectorAll('dialog[open]')) if (d.id !== 'ajuda' || jogo.fase !== 'julgamento') d.close()
+  if (jogo.fase === 'lobby' || !p) {
+    assento = ''
+    cena.levantar()
+  } else {
+    const lugar = p === 'testemunha' && jogo.testemunha ? 'tribuna' : p
+    const indice = Object.keys(jogo.papeis).filter(id => jogo.papeis[id] === p).indexOf(euId)
+    if (assento !== lugar + indice) {
+      assento = lugar + indice
+      cena.sentar(p, indice, lugar)
+    }
+  }
+  if (mudouFase) {
+    naMao = 0
+    if (jogo.fase === 'escolha') abrirEscolha()
+    // O promotor lê a ajuda depois de escrever; os outros, enquanto esperam.
+    if (p && !jaLi.has(p) && jogo.fase === (p === 'promotor' ? 'julgamento' : 'denuncia')) abrirAjuda()
+    if (jogo.fase === 'denuncia') {
+      mostrarFerramentas(9000)
+      if (p === 'promotor') abrirDenuncia()
+      if (p === 'testemunha') for (const lado in LADOS) recado('Testemunha da ' + LADOS[lado], partes(jogo.personagens[lado]).slice(0, 2).join(': '))
+    }
+    if (jogo.fase === 'veredito') {
+      carimboAte = Date.now() + 7000
+      const rodada = carimboAte
+      setTimeout(desenhar, 7050)
+      setTimeout(() => { if (carimboAte === rodada && jogo.fase === 'veredito' && conduzo()) pedir('comecar') }, 9000) // o menu de papéis abre sozinho
+    }
+    if (jogo.fase !== 'lobby') bater()
+  } else if (jogo.fase === 'julgamento') {
+    if (jogo.evidencias.length > antes.evidencias.length) {
+      const e = jogo.evidencias.at(-1)
+      destacar(e)
+      nota(520, 780, 0.18)
+    } else if (jogo.evidencias.some((e, i) => e.fora !== antes.evidencias[i]?.fora)) bater()
+    if (jogo.noticias.length > antes.noticias.length) {
+      const n = jogo.noticias.at(-1)
+      recado('Plantão urgente!', n.titulo, n.arte, 'jornal')
+      for (const i of [0, 1, 2]) nota(620, 640, 0.1, i * 0.14)
+    }
+    if (jogo.vez !== antes.vez) jogo.vez ? bater() : sino()
+    if (jogo.testemunha !== antes.testemunha) bater()
+    if (jogo.pedido && jogo.pedido !== antes.pedido && p === 'juiz') recado('Pedido ao juiz', `A ${LADOS[jogo.pedido]} quer chamar a testemunha.`)
+  }
+  aplicarMicrofone()
+  desenhar()
+}
+
+function receberEstado(d) {
+  if (!(d?.rev > jogo.rev) || (d.fase !== 'lobby' && !Object.hasOwn(FASES, d.fase))) return
+  aplicar({ ...VAZIO, cartas: {}, ...d })
+}
+
+function pedir(tipo, valor) {
+  if (conduzo()) atender({ tipo, valor }, euId)
+  else canais.pedido.send({ tipo, valor }).catch(console.error)
+}
+
+function atender(pedido, de) {
+  if (!conduzo()) return
+  const mudanca = agir(jogo, pedido, de, presentes())
+  if (mudanca) mudar(mudanca)
+}
+
+// ---------- Sons ----------
+function nota(de, ate, duracao, atraso = 0, tipo = 'triangle', forca = 0.35) {
+  const t = audioCtx.currentTime + atraso
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain()
+  o.type = tipo
+  o.frequency.setValueAtTime(de, t)
+  o.frequency.exponentialRampToValueAtTime(ate, t + duracao * 0.6)
+  g.gain.setValueAtTime(forca, t)
+  g.gain.exponentialRampToValueAtTime(0.001, t + duracao)
+  o.connect(g).connect(audioCtx.destination)
+  o.start(t)
+  o.stop(t + duracao + 0.01)
+}
+function bater() {
+  cena.martelar()
+  for (const atraso of [0, 0.22]) nota(320, 70, 0.16, atraso, 'triangle', 0.7)
+}
+const sino = () => nota(1900, 1880, 0.9, 0, 'sine')
+const latir = () => { for (const a of [0, 0.2]) nota(520, 210, 0.13, a, 'sawtooth', 0.2) }
+
+// ---------- Avisos ----------
+function recado(titulo, texto, arte, classe = '') {
+  const d = document.createElement('div'), s = document.createElement('strong')
+  s.textContent = titulo
+  d.className = classe
+  d.append(s, texto)
+  if (arteOk(arte)) {
+    const i = new Image()
+    i.src = arte
+    i.alt = ''
+    d.append(i)
+  }
+  $('recados').append(d)
+  if ($('recados').children.length > 3) $('recados').firstChild.remove()
+  setTimeout(() => d.remove(), 9000)
+}
+
+// ---------- Ferramentas (rodinha do mouse) ----------
+const FERRAMENTAS = {
+  mao: 'Mão', palavra: 'Martelo: dar a palavra', chamar: 'Martelo: testemunha', sentenca: 'Martelo: sentença',
+  algemas: 'Algemas', bastao: 'Bastão', varinha: 'Varinha', recado: 'Recado', bolinha: 'Bolinha de papel', aviao: 'Aviãozinho'
+}
+const USO = {
+  mao: 'Clique nas coisas com plaquinha para usar.', palavra: 'Clique no botão vermelho ou azul para deixar aquele lado falar.',
+  chamar: 'Clique no botão vermelho ou azul para chamar a testemunha daquele lado.', sentenca: 'Clique na gaiola (culpado) ou na algema quebrada (inocente) para terminar.',
+  algemas: 'Clique em alguém: ele fala, mas não mexe em nada.', bastao: 'Clique em alguém para calar por 4 segundos.', varinha: 'Clique em alguém para virar um passarinho mudo.',
+  recado: 'Clique em alguém para mandar um recado secreto.', bolinha: 'Clique para jogar onde está mirando. Um a cada 3 segundos.', aviao: 'Clique para jogar onde está mirando. Um a cada 3 segundos.'
+}
+const DO_PAPEL = { juiz: ['palavra', 'chamar', 'sentenca'], oficial: ['algemas', 'bastao', 'varinha'], reu: ['recado'], autor: ['recado'] }
+const MODELO = { palavra: 'martelo-palavra', chamar: 'martelo-chamar', sentenca: 'martelo-sentenca', mao: '', recado: '' }
+let naMao = 0, mirando = null, ferramentaMostrada = ''
+const ferramentas = () => [...(DO_PAPEL[meuPapel()] ?? ['mao']), 'bolinha', 'aviao']
+const ferramenta = () => ferramentas()[naMao] ?? ferramentas()[0]
+
+function trocarFerramenta(i) {
+  const n = ferramentas().length
+  naMao = (i + n) % n
+  mostrarFerramentas(2500)
+  desenhar()
+}
+let some
+function mostrarFerramentas(ms) {
+  $('ferramentas').classList.add('mostra')
+  clearTimeout(some)
+  some = setTimeout(() => $('ferramentas').classList.remove('mostra'), ms)
+}
+
+function acao(d, target) {
+  canais.acao.send(d, target && { target }).catch(console.error)
+}
+
+function jogarPapel(aviao) {
+  if (impedido() || Date.now() - ultimoPapel < ESPERA_PAPEL) return
+  ultimoPapel = Date.now()
+  $('espera').hidden = false
+  setTimeout(() => { $('espera').hidden = true; desenharMira() }, ESPERA_PAPEL)
+  desenharMira()
+  const [o, d] = cena.arremesso(aviao)
+  cena.balancar()
+  cena.atirar(null, o, d, aviao)
+  acao({ t: 'atirar', o, d, aviao })
+}
+
+function usar(alvo) {
+  if (impedido() || document.querySelector('dialog[open]')) return
+  const f = ferramenta(), p = meuPapel()
+  if (alvo?.tipo === 'objeto') {
+    cena.apertar(alvo)
+    cena.balancar()
+    return usarObjeto(alvo)
+  }
+  if (f === 'bolinha' || f === 'aviao') return jogarPapel(f === 'aviao')
+  cena.balancar()
+  if (alvo?.tipo !== 'pessoa') return
+  if (p === 'juiz' || f === 'bastao') {
+    if (Date.now() - ultimoGolpe < ESPERA_GOLPE) return
+    ultimoGolpe = Date.now()
+    acao({ t: 'tontear', alvo: alvo.id })
+    return golpear(alvo.id, euId)
+  }
+  if (f === 'algemas') pedir('algemar', alvo.id)
+  if (f === 'varinha') { pedir('passaro', alvo.id); nota(700, 1800, 0.35, 0, 'sine') }
+  if (f === 'recado') abrirRecado(alvo.id)
+}
+
+function usarObjeto({ acao: qual, valor }) {
+  const f = ferramenta()
+  if (qual === 'botao') {
+    if (f === 'chamar') return pedir('testemunha', valor)
+    if (f === 'palavra') return pedir('vez', valor)
+    return recado('Martelo', 'Escolha "dar a palavra" ou "testemunha" ' + (toque ? 'na barra de baixo.' : 'na rodinha do mouse.'))
+  }
+  if (qual === 'sentenca') return f === 'sentenca' ? pedir('sentenca', valor) : recado('Martelo', 'Para condenar ou absolver, escolha "sentença" ' + (toque ? 'na barra de baixo.' : 'na rodinha do mouse.'))
+  if (qual === 'documento') return abrirDocumento()
+  if (qual === 'sino') return jogo.vez === meuPapel() ? pedir('sino') : sino()
+  if (qual === 'voto') { nota(300, 420, 0.15); return pedir('voto', valor) }
+  if (qual === 'quadro') return abrirArte('quadro')
+  if (qual === 'maquina') return abrirArte('noticia')
+  if (qual === 'cao') { cena.carinho(); latir(); acao({ t: 'cao' }) }
+}
+
+function golpear(alvo, de) {
+  if (!jogo.papeis[alvo] || !['juiz', 'oficial'].includes(jogo.papeis[de])) return
+  if (jogo.papeis[de] === 'juiz') bater()
+  else nota(190, 60, 0.2, 0, 'square', 0.3)
+  if (alvo !== euId) return cena.tontear(alvo, TONTO / 1000)
+  tontoAte = Date.now() + TONTO
+  cena.tontear(euId)
+  for (const d of document.querySelectorAll('dialog[open]')) if (d.id !== 'denuncia') d.close()
+  aplicarMicrofone()
+  desenhar()
+  setTimeout(() => { aplicarMicrofone(); desenhar() }, TONTO + 20)
+}
+
+const trio = v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) < 50)
+function receberAcao(d, de) {
+  const p = pessoas.get(de)
+  // Quem recebe também confere, com folga para atraso da internet.
+  if (d?.t === 'atirar' && trio(d.o) && trio(d.d) && p && !(Date.now() - p.papelEm < ESPERA_PAPEL * 0.7)) {
+    p.papelEm = Date.now()
+    cena.atirar(de, d.o, d.d, !!d.aviao)
+  }
+  if (d?.t === 'tontear') golpear(d.alvo, de)
+  if (d?.t === 'emote' && [1, 2, 3, 4].includes(d.n)) { cena.emote(de, d.n); if (d.n === 3) nota(120, 60, 0.12, 0, 'triangle', 0.4) }
+  if (d?.t === 'mao' && typeof d.f === 'string') cena.ferramenta(de, d.f)
+  if (d?.t === 'erguer') cena.erguer(de, d.sim && arteOk(jogo.quadros[de]) ? jogo.quadros[de] : null)
+  if (d?.t === 'cao') { cena.carinho(); latir() }
+  if (d?.t === 'recado' && ['reu', 'autor'].includes(jogo.papeis[de])) {
+    const texto = String(d.texto ?? '').slice(0, 140)
+    recado('Recado de ' + nomeDe(de), texto)
+    $('anotacoes').value += `${nomeDe(de)}: ${texto}\n`
+  }
+}
+
+const EMOTES = [['👋', 'Acenar'], ['👉', 'Apontar'], ['✊', 'Bater na mesa'], ['🎉', 'Comemorar']]
+$('emotes').append(...EMOTES.map(([emoji, nome], i) => {
+  const b = document.createElement('button'), k = document.createElement('kbd'), e = document.createElement('span'), t = document.createElement('b')
+  k.textContent = i + 1
+  k.hidden = toque
+  e.textContent = emoji
+  t.textContent = nome
+  b.title = nome
+  b.setAttribute('aria-label', nome)
+  b.append(k, e, t)
+  b.onclick = () => gesticular(i + 1)
+  return b
+}))
+let emoteSome
+function acenderEmote(n) {
+  for (const [i, b] of [...$('emotes').children].entries()) b.classList.toggle('usando', i === n - 1)
+  clearTimeout(emoteSome)
+  if (n) emoteSome = setTimeout(acenderEmote, TEMPO_EMOTE, 0)
+}
+function gesticular(n) {
+  if (impedido()) return
+  acenderEmote(n)
+  acao({ t: 'emote', n })
+  cena.balancar()
+  if (n === 3) nota(120, 60, 0.12, 0, 'triangle', 0.4)
+}
+
+let erguido = false
+function erguer(sim) {
+  if (erguido === sim || (sim && (!jogo.quadros[euId] || impedido()))) return
+  erguido = sim
+  acao({ t: 'erguer', sim })
+  desenhar()
+}
+
+// ---------- Janelas ----------
+function abrir(d) {
+  document.exitPointerLock?.()
+  if (!d.open) d.showModal()
+}
+for (const d of document.querySelectorAll('dialog')) {
+  d.addEventListener('close', () => { if (canais && !document.querySelector('dialog[open]')) cena.prender() }) // outra janela pode ter aberto no lugar
+  d.querySelector('.fechar')?.addEventListener('click', () => d.close())
+}
+
+let foto = ''
+const SEM_FOTO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 90"><path fill="#7fd6b4" d="M0 0h90v90H0z"/><g fill="none" stroke="#2b1a2e" stroke-width="5" stroke-linecap="round"><path d="m19 30 17-5M71 30l-17-5M33 67q12-13 24 0"/></g><circle cx="28" cy="41" r="5"/><circle cx="62" cy="41" r="5"/></svg>')
+function abrirDenuncia() {
+  foto = ''
+  $('foto').value = ''
+  $('fotoVer').src = SEM_FOTO
+  $('reuNome').value = $('reuCrime').value = ''
+  abrir($('denuncia'))
+}
+$('denuncia').addEventListener('cancel', e => e.preventDefault())
+$('ideia').onclick = () => { $('reuNome').value = umDe(REUS); $('reuCrime').value = umDe(CRIMES) }
+$('foto').onchange = async e => {
+  const i = await createImageBitmap(e.target.files[0]).catch(() => null)
+  if (!i) return
+  const c = document.createElement('canvas'), lado = Math.min(i.width, i.height)
+  c.width = c.height = 180
+  c.getContext('2d').drawImage(i, (i.width - lado) / 2, (i.height - lado) / 2, lado, lado, 0, 0, 180, 180)
+  $('fotoVer').src = foto = c.toDataURL('image/jpeg', 0.75)
+}
+$('denuncia').querySelector('form').onsubmit = e => {
+  if (!$('reuNome').value.trim() || !$('reuCrime').value.trim()) return e.preventDefault()
+  pedir('denunciar', { nome: $('reuNome').value, crime: $('reuCrime').value, foto })
+}
+
+function carta(texto, { lado = '', fora, arte, aoClicar, tag = 'div' } = {}) {
+  const [titulo, piada = '', tipo] = partes(texto), c = document.createElement(tag), jornal = titulo === 'Saiu no jornal'
+  c.className = `carta ${lado} ${jornal ? 'n' : tipo === 's' ? 's' : ''} ${fora ? 'fora' : ''}`
+  const fundo = document.createElement('span'), papel = document.createElement('span'), rotulo = document.createElement('small'), b = document.createElement('b'), i = document.createElement('i')
+  rotulo.textContent = jornal ? 'NOTÍCIA' : tipo === 's' ? 'SITUAÇÃO' : 'OBJETO'
+  b.textContent = jornal ? piada : titulo
+  i.textContent = jornal ? '' : piada
+  papel.append(rotulo, b, i)
+  if (arteOk(arte)) { const im = new Image(); im.src = arte; im.alt = ''; papel.append(im) }
+  fundo.append(papel)
+  c.append(fundo)
+  if (aoClicar) { c.type = 'button'; c.onclick = aoClicar }
+  return c
+}
+const arteDa = e => jogo.noticias[e.noticia]?.arte
+
+let destaqueSome
+function destacar(e) {
+  $('destaque').replaceChildren(carta(e.texto, { lado: e.lado, arte: arteDa(e) }))
+  $('destaque').hidden = false
+  clearTimeout(destaqueSome)
+  destaqueSome = setTimeout(() => { $('destaque').hidden = true }, 6000)
+  if (!$('quadroCaso').open) $('fita').classList.add('novo')
+}
+
+function abrirDocumento() {
+  desenharMao()
+  abrir($('documento'))
+}
+function desenharMao() {
+  const p = meuPapel(), vez = jogo.vez === p, n = usadas(jogo, p), acabou = n >= MAX_PROVAS
+  $('documentoAviso').textContent = !vez ? 'Espere o juiz te dar a palavra (luz verde na sua mesa).' : acabou ? 'Você já usou suas 5 provas.' : 'Clique em uma carta para apresentar.'
+  $('conta').innerHTML = `${n}<small>/${MAX_PROVAS}</small>`
+  $('conta').setAttribute('aria-label', `${n} de ${MAX_PROVAS} provas usadas`)
+  const daMao = (texto, tipo, i, arte) => {
+    const c = carta(texto, { arte, tag: 'button', aoClicar: () => { pedir(tipo, i); $('documento').close() } })
+    c.disabled = !vez || acabou
+    return c
+  }
+  const usada = i => jogo.evidencias.some(e => e.lado === p && e.noticia === i)
+  const cartas = [...(jogo.maos[p] ?? []).map((c, i) => daMao(c, 'prova', i)),
+    ...jogo.noticias.map((x, i) => usada(i) ? null : daMao('Saiu no jornal | ' + x.titulo, 'usarNoticia', i, x.arte)).filter(Boolean)]
+  cartas.forEach((c, i) => {
+    const d = i - (cartas.length - 1) / 2
+    c.style.setProperty('--g', d * 1.6 + 'deg')
+    c.style.setProperty('--y', d * d * 1.3 + 'px')
+  })
+  $('mao').replaceChildren(...cartas)
+  const [nome, detalhe, cara] = partes(jogo.personagens[p] ?? '')
+  document.querySelector('.foto3').textContent = cara ?? ''
+  $('pedirTestemunha').textContent = nome
+  $('pedirTestemunha').title = $('pedirTestemunha').ariaLabel = `Chamar sua testemunha: ${nome}. ${detalhe ?? ''}`
+  $('pedirTestemunha').disabled = !vez || !Object.values(jogo.papeis).includes('testemunha')
+}
+$('pedirTestemunha').onclick = () => { pedir('pedirTestemunha'); $('documento').close() }
+
+// ---------- Quadro do caso (TAB) ----------
+function desenharQuadro() {
+  const juiz = meuPapel() === 'juiz' && jogo.fase === 'julgamento'
+  $('titulo').textContent = jogo.acusado?.nome ?? 'Ninguém ainda'
+  $('acusacao').textContent = jogo.acusado?.crime ?? 'O promotor está escrevendo a acusação.'
+  $('reuFoto').src = arteOk(jogo.acusado?.foto) ? jogo.acusado.foto : SEM_FOTO
+  const grupo = (classe, titulo, cartas, vazio) => {
+    const s = document.createElement('section'), h = document.createElement('h3'), f = document.createElement('div')
+    s.className = classe
+    h.textContent = titulo
+    f.className = 'fileira'
+    if (cartas.length) f.append(...cartas)
+    else { const p = document.createElement('p'); p.textContent = vazio; f.append(p) }
+    s.append(h, f)
+    return s
+  }
+  $('lados').replaceChildren(...Object.keys(LADOS).map(lado => grupo(lado, `${LADOS[lado]} ${usadas(jogo, lado)}/${MAX_PROVAS}`,
+    jogo.evidencias.map((e, i) => {
+      if (e.lado !== lado) return null
+      const c = carta(e.texto, { lado, fora: e.fora, arte: arteDa(e), ...(juiz && { tag: 'button', aoClicar: () => pedir('descartar', i) }) })
+      if (juiz) c.title = e.fora ? 'Aceitar de volta' : 'Descartar esta prova'
+      return c
+    }).filter(Boolean), 'Nenhuma prova ainda.')),
+  ...(jogo.noticias.length ? [grupo('imprensa', 'Jornal', jogo.noticias.map(n => carta('Saiu no jornal | ' + n.titulo, { arte: n.arte })), '')] : []))
+  document.querySelector('#quadroTitulo span').textContent = juiz ? 'O caso: clique em uma prova para descartar' : 'O caso'
+}
+function abrirQuadro() {
+  if (['lobby', 'escolha'].includes(jogo.fase)) return
+  $('fita').classList.remove('novo')
+  desenharQuadro()
+  abrir($('quadroCaso'))
+}
+$('fita').onclick = abrirQuadro
+
+// ---------- Papéis e ajuda ----------
+const PASTA = ['Pasta amarela', 'abre suas 9 cartas. Clique em uma para mostrar a prova a todos. São no máximo 5.']
+const SINO = ['Sino', 'encerra a sua vez quando você terminar de falar.']
+const PEDIR = ['Foto da testemunha, dentro da pasta', 'pede ao juiz para chamar a sua testemunha.']
+const RECADO = ['Clicar em uma pessoa', 'manda um recado que só ela lê.']
+const GUIA = {
+  juiz: ['Manda no tribunal e decide quem ganha.', [
+    ['Martelo "dar a palavra" + botão vermelho ou azul', 'deixa a promotoria (vermelho) ou a defesa (azul) falar e mostrar provas.'],
+    ['Martelo "testemunha" + botão vermelho ou azul', 'chama a testemunha daquele lado.'],
+    ['Martelo "sentença" + gaiola ou algema quebrada', 'termina o julgamento: gaiola é culpado, algema quebrada é inocente.'],
+    ['Martelada em uma pessoa', 'cala ela por 4 segundos.'],
+    ['Quadro do caso', 'clique em uma prova para descartar.']]],
+  promotor: ['Inventa o crime e prova que o réu é culpado.', [['Folha da acusação', 'no começo, você escreve quem é o réu e o que ele fez.'], PASTA, PEDIR, SINO]],
+  advogado: ['Defende o réu, por mais absurdo que seja o crime.', [PASTA, PEDIR, SINO, ['Quadro do caso', 'mostra a acusação e as provas do outro lado.']]],
+  testemunha: ['Vira um personagem e conta o que "viu".', [['Seu personagem', 'cada lado tem um. Quando o juiz chamar, você vai para o centro e interpreta.'], ['Falar', 'invente a história pelo microfone. Os dois lados podem perguntar.']]],
+  jurado: ['Assiste e vota em culpado ou inocente.', [['Botão vermelho', 'vota culpado.'], ['Botão verde', 'vota inocente. Dá para mudar o voto até a sentença.'], ['Lousa', 'clique para desenhar. Depois ' + (toque ? 'toque em Erguer lousa' : 'segure Shift') + ' para todos verem.']]],
+  jornalista: ['Publica notícias que viram prova.', [['Máquina de escrever', 'escreve uma manchete com desenho. São 3 por julgamento.'], ['Notícia publicada', 'todos veem, e os dois lados podem usar como prova.']]],
+  oficial: ['Mantém a ordem na sala.', [['Algemas', 'a pessoa ainda fala, mas não mexe em nada. Clique de novo para soltar.'], ['Bastão', 'cala a pessoa por 4 segundos.'], ['Varinha', 'transforma em passarinho mudo. Clique de novo para desfazer.'], ['Cachorro', 'clique para fazer carinho.']]],
+  reu: ['É o acusado. Reclame, chore e se defenda.', [['Falar', 'conte o seu lado pelo microfone.'], RECADO]],
+  autor: ['É quem deu queixa contra o réu.', [['Falar', 'conte como você sofreu com o crime.'], RECADO]]
+}
+const jaLi = new Set()
+function abrirAjuda() {
+  const p = meuPapel(), item = ([o, faz]) => {
+    const li = document.createElement('li'), b = document.createElement('b')
+    b.textContent = o + ': '
+    li.append(b, faz)
+    return li
+  }
+  if (p) jaLi.add(p)
+  const [meta, como] = GUIA[p] ?? ['Um julgamento inventado na hora. Ganha quem convencer o juiz.', [
+    ['1. Papéis', 'cada um escolhe o seu: juiz, promotor, advogado e outros.'],
+    ['2. Acusação', 'o promotor inventa o réu e o crime.'],
+    ['3. Provas', 'o juiz dá a palavra, e cada lado mostra cartas e explica falando.'],
+    ['4. Sentença', 'o juiz bate o martelo: culpado ou inocente.']]]
+  $('ajudaTitulo').textContent = p ? `Você é: ${PAPEIS[p]}` : 'Como joga'
+  $('ajudaMeta').textContent = meta
+  $('ajudaComo').textContent = p ? 'O que cada coisa faz' : 'A partida'
+  $('ajudaLista').replaceChildren(...como.map(item))
+  $('ajudaControles').replaceChildren(...(toque
+    ? [['Dedo na direita', 'olha em volta.'], ['Dedo na esquerda', 'anda, na sala de espera.'], ['Toque curto', 'usa o que está embaixo do dedo.'], ['Barra de baixo', 'troca o que está na sua mão.'], ['Fita roxa', 'mostra o caso e as provas.']]
+    : [['Mouse', 'olha em volta.'], ['Clique', 'usa o que está na mira.'], ['Rodinha', 'troca o que está na sua mão.'], ['Botão direito', 'joga papel.'], ['WASD', 'anda, na sala de espera.'], ['TAB', 'mostra o caso e as provas.'], ['1 a 4', 'acena, aponta, bate na mesa, comemora.'], ['M', 'liga e desliga o microfone.'], ['V', 'aumenta ou abaixa a voz de cada um.'], ['N', 'abre suas anotações.'], ['Esc', 'solta o mouse.']]
+  ).map(item))
+  abrir($('ajuda'))
+}
+$('ajudar').onclick = abrirAjuda
+
+let cartoes
+function abrirEscolha() {
+  if (!cartoes) {
+    cartoes = Object.keys(PAPEIS).map((p, n, todos) => {
+      const b = document.createElement('button'), i = document.createElement('i'), nome = document.createElement('b'), faz = document.createElement('span'), dono = document.createElement('em')
+      b.type = 'button'
+      i.style.backgroundPositionX = n / (todos.length - 1) * 100 + '%' // papeis.jpg: os papéis lado a lado, na ordem de PAPEIS
+      nome.textContent = PAPEIS[p]
+      faz.textContent = GUIA[p][0]
+      b.append(i, nome, faz, dono)
+      b.onclick = () => pedir('escolher', p)
+      return [p, b, dono]
+    })
+    $('papeis').append(...cartoes.map(([, b]) => b))
+  }
+  desenharEscolha()
+  abrir($('escolha'))
+}
+function desenharEscolha() {
+  if (!cartoes) return
+  const donos = Object.fromEntries(Object.entries(jogo.escolhas).map(([id, p]) => [p, id]))
+  for (const [p, b, dono] of cartoes) {
+    const de = donos[p], meu = de === euId, livre = podeEscolher(jogo.escolhas, p, euId, presentes())
+    b.disabled = !livre
+    b.className = `papel ${meu ? 'meu' : ''} ${!de && !livre ? 'trava' : ''}`
+    b.setAttribute('aria-pressed', meu)
+    dono.textContent = meu ? 'VOCÊ' : de ? nomeDe(de) : livre ? '' : `Libera com ${liberaCom(p)} pessoas`
+  }
+  const faltam = presentes().filter(id => !jogo.escolhas[id])
+  $('faltam').textContent = faltam.length ? `Falta escolher: ${faltam.map(id => id === euId ? 'você' : nomeDe(id)).join(', ')}` : 'Todo mundo escolheu!'
+  $('iniciar').textContent = faltam.length ? 'Sortear o resto e começar' : 'Começar!'
+  $('iniciar').disabled = pessoas.size < MINIMO
+  $('mudoEscolha').textContent = !temMicrofone ? 'Ativar microfone' : mudo ? 'Ligar microfone' : 'Desligar microfone'
+}
+$('iniciar').onclick = () => pedir('iniciar')
+$('voltar').onclick = () => pedir('voltar')
+$('mudoEscolha').onclick = () => $('mudo').click()
+$('escolha').addEventListener('cancel', e => e.preventDefault())
+// O Chrome deixa o segundo Esc fechar mesmo assim
+$('escolha').addEventListener('close', () => { if (jogo.fase === 'escolha') abrirEscolha() })
+
+// ---------- Vestiário ----------
+const PECAS = [
+  ['Chapéu', ['🚫 Nenhum', '🎩 Cartola', '🧢 Boné', '👑 Coroa', '🥳 Festa', '🤠 Vaqueiro', '🎅 Gorro']],
+  ['Rosto', ['🚫 Nada', '🕶️ Óculos escuros', '🥸 Bigode', '👓 Óculos', '🔴 Nariz de palhaço']],
+  ['Terno', ['⚖️ O do papel']], ['Cor do cabelo', []], ['Corte', ['1 Corte 1', '2 Corte 2', '3 Corte 3']]
+]
+const tamanhos = () => [7, 5, cores.TERNOS.length + 1, cores.CABELOS.length, 3]
+const visualOk = v => Array.isArray(v) && v.length === 5 && v.every((n, i) => Number.isInteger(n) && n >= 0 && n < tamanhos()[i])
+let meuVisual
+function carregarVisual() {
+  try { meuVisual = JSON.parse(localStorage.getItem('visual')) } catch {}
+  if (!visualOk(meuVisual)) meuVisual = tamanhos().map((n, i) => i < 3 ? 0 : Math.floor(Math.random() * Math.min(n, 5)))
+}
+function desenharVestiario() {
+  $('pecas').replaceChildren(...PECAS.flatMap(([titulo, itens], q) => {
+    const h = document.createElement('h3'), d = document.createElement('div')
+    h.textContent = titulo
+    d.className = 'opcoes'
+    d.append(...Array.from({ length: tamanhos()[q] }, (_, i) => {
+      const b = document.createElement('button'), [icone, ...nome] = (itens[i] ?? '').split(' ')
+      const tom = q === 2 ? cores.TERNOS[i - 1] : q === 3 ? cores.CABELOS[i] : null
+      b.type = 'button'
+      b.textContent = icone
+      b.ariaLabel = b.title = nome.join(' ') || `${titulo} ${i + 1}`
+      b.setAttribute('aria-pressed', meuVisual[q] === i)
+      if (tom) b.style.setProperty('--cor', `rgb(${tom.map(c => Math.round(c * 255))})`)
+      b.onclick = () => {
+        meuVisual = meuVisual.map((v, k) => k === q ? i : v)
+        localStorage.setItem('visual', JSON.stringify(meuVisual))
+        for (const x of d.children) x.setAttribute('aria-pressed', x === b)
+        cena.visual(ESPELHO, meuVisual)
+      }
+      return b
+    }))
+    return [h, d]
+  }))
+}
+const ESPELHO = '#eu'
+$('visual').onclick = () => {
+  desenharVestiario()
+  cena.avatar(ESPELHO, meuNome)
+  cena.visual(ESPELHO, meuVisual)
+  cena.vitrine(ESPELHO)
+  abrir($('vestiario'))
+}
+$('vestiario').addEventListener('close', () => {
+  cena.remover(ESPELHO)
+  if (canais) atualizarVoz() // o visual viaja com o nome
+})
+
+// Desenho da lousa do júri e do jornal
+const pincel = $('desenho').getContext('2d')
+let arteDe = 'quadro', tinta = '#542b1a'
+function limparDesenho() {
+  pincel.fillStyle = '#fff'
+  pincel.fillRect(0, 0, 320, 200)
+}
+for (const c of ['#542b1a', '#d94033', '#3f73c9', '#4db366', '#ffb52e', '#ffffff']) {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.style.setProperty('--cor', c)
+  b.setAttribute('aria-label', 'Cor ' + c)
+  b.setAttribute('aria-pressed', c === tinta)
+  b.onclick = () => { tinta = c; for (const x of $('tintas').children) x.setAttribute('aria-pressed', x === b) }
+  $('tintas').append(b)
+}
+{
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.textContent = 'Limpar'
+  b.style.cssText = 'width:auto; padding:0 16px; border-radius:14px'
+  b.onclick = limparDesenho
+  $('tintas').append(b)
+}
+$('desenho').onpointerdown = $('desenho').onpointermove = e => {
+  if (!(e.buttons & 1)) return
+  if (e.type === 'pointerdown') $('desenho').setPointerCapture(e.pointerId)
+  const r = $('desenho').getBoundingClientRect()
+  const x = (e.clientX - r.left) / r.width * 320, y = (e.clientY - r.top) / r.height * 200
+  pincel.strokeStyle = tinta
+  pincel.lineWidth = tinta === '#ffffff' ? 18 : 6
+  pincel.lineCap = 'round'
+  pincel.beginPath()
+  pincel.moveTo(...(e.type === 'pointerdown' ? [x, y] : ultimoPonto))
+  pincel.lineTo(x, y)
+  pincel.stroke()
+  ultimoPonto = [x, y]
+}
+let ultimoPonto = [0, 0]
+function abrirArte(qual) {
+  if (qual === 'noticia' && jogo.noticias.length >= 3) return recado('Jornal', 'Você já publicou as 3 notícias deste julgamento.')
+  arteDe = qual
+  $('arteTitulo').textContent = qual === 'noticia' ? `Notícia ${jogo.noticias.length + 1} de 3` : 'Sua lousa'
+  $('publicar').textContent = qual === 'noticia' ? 'Publicar' : 'Salvar (Enter)'
+  $('manchete').hidden = qual !== 'noticia'
+  $('manchete').value = ''
+  limparDesenho()
+  abrir($('arte'))
+}
+$('arte').querySelector('form').onsubmit = e => {
+  const arte = $('desenho').toDataURL('image/jpeg', 0.7)
+  if (arteDe === 'quadro') { pedir('quadro', arte); return recado('Lousa', toque ? 'Salva. Toque em Erguer lousa para mostrar.' : 'Salva. Segure Shift para erguer.') }
+  if (!$('manchete').value.trim()) { e.preventDefault(); return $('manchete').focus() }
+  pedir('noticia', { titulo: $('manchete').value, arte })
+}
+
+let recadoPara
+function abrirRecado(id) {
+  recadoPara = id
+  $('recadoTitulo').textContent = 'Recado para ' + nomeDe(id)
+  $('recadoTexto').value = ''
+  abrir($('recado'))
+}
+$('recado').querySelector('form').onsubmit = () => {
+  const texto = $('recadoTexto').value.trim()
+  if (texto && pessoas.has(recadoPara)) acao({ t: 'recado', texto }, recadoPara)
+}
+
+const minhasCartas = () => (localStorage.getItem('cartas') ?? '').split('\n').map(c => c.trim()).filter(Boolean).slice(0, 20)
+$('cartas').onclick = () => { $('minhasCartas').value = minhasCartas().join('\n'); abrir($('baralho')) }
+$('baralho').querySelector('form').onsubmit = () => {
+  localStorage.setItem('cartas', $('minhasCartas').value)
+  pedir('cartas', minhasCartas())
+}
+
+// ---------- Textos da tela ----------
+function instrucao() {
+  const p = meuPapel(), eu = jogo.presos[euId] ? 'algema' : jogo.passaros[euId] ? 'passaro' : ''
+  if (jogo.fase === 'lobby') {
+    if (jogo.nota) return jogo.nota
+    if (pessoas.size < 2) return convidado || viaCodigo ? 'Procurando a galera… Se demorar, confira o código.' : 'Só você por enquanto. Manda o convite!'
+    return pessoas.size < MINIMO ? 'Falta mais uma pessoa: o julgamento precisa de 3.' : 'Quando a galera chegar, vá para a escolha dos papéis.'
+  }
+  if (jogo.fase === 'escolha') return 'Cada um escolhe o seu papel.'
+  if (tonto()) return 'Você levou uma pancada! Calma que já passa…'
+  if (eu === 'passaro') return 'Você virou um passarinho. Só o oficial te traz de volta.'
+  if (eu === 'algema') return 'Você está algemado: pode falar, mas não mexe em nada.'
+  if (!p) return 'Você entrou no meio: assiste este e joga o próximo.'
+  if (jogo.fase === 'denuncia') return p === 'promotor' ? 'Escreva a acusação.' : 'O promotor está inventando o réu e o crime…'
+  if (jogo.fase === 'veredito') return 'Acabou! O menu de papéis já vai abrir.'
+  const vez = jogo.vez ? `A ${LADOS[jogo.vez]} está com a palavra.` : 'O juiz ainda não deu a palavra.'
+  if (p === 'juiz') return jogo.pedido ? `A ${LADOS[jogo.pedido]} quer a testemunha: use o martelo de testemunha.` : jogo.vez ? vez : 'Dê a palavra: botão vermelho é a promotoria, azul é a defesa.'
+  if (LADOS[p]) return jogo.vez === p ? 'Sua vez! Abra a pasta amarela para apresentar provas. O sino encerra.' : vez
+  if (p === 'testemunha') return jogo.testemunha ? `Você está depondo para a ${LADOS[jogo.testemunha]}. Personagem: ${partes(jogo.personagens[jogo.testemunha]).slice(0, 2).join(', ').toLowerCase()}.` : 'Espere te chamarem. Cada lado tem um personagem para você.'
+  return {
+    jurado: 'Aperte culpado ou inocente. Dá para mudar, e o juiz vê. Clique na lousa para desenhar.',
+    jornalista: `Clique na máquina de escrever: ${3 - jogo.noticias.length} de 3 notícias sobrando.`,
+    oficial: 'Mantenha a ordem: algemas, bastão e varinha na rodinha.',
+    reu: 'Mire em alguém e clique para mandar um recado secreto.', autor: 'Mire em alguém e clique para mandar um recado secreto.'
+  }[p]
+}
+
+function textoAlvo() {
+  if (!mirando || impedido()) return ''
+  const f = ferramenta(), p = meuPapel(), { tipo, acao, valor, id } = mirando
+  if (tipo === 'objeto') {
+    if (acao === 'botao') return f === 'chamar' ? (jogo.testemunha === valor ? 'Dispensar a testemunha' : `Testemunha para a ${LADOS[valor]}`) : jogo.vez === valor ? `Tirar a palavra da ${LADOS[valor]}` : `Dar a palavra à ${LADOS[valor]}`
+    return { sentenca: valor === 'culpado' ? 'Gaiola: CULPADO' : 'Algema quebrada: INOCENTE', documento: 'Suas provas', sino: 'Sino: encerrar sua vez', voto: valor === 'culpado' ? 'Votar culpado' : 'Votar inocente', quadro: 'Desenhar na lousa', maquina: 'Escrever notícia', cao: 'Fazer carinho' }[acao]
+  }
+  if (f === 'bolinha' || f === 'aviao') return Date.now() - ultimoPapel < ESPERA_PAPEL ? 'Pegando outro papel…' : 'Jogar em ' + nomeDe(id)
+  if (jogo.fase === 'lobby' || !p) return ''
+  if (p === 'juiz' || f === 'bastao') return `Calar ${nomeDe(id)}`
+  return { algemas: jogo.presos[id] ? 'Soltar ' : 'Algemar ', varinha: jogo.passaros[id] ? 'Desfazer feitiço de ' : 'Virar passarinho: ', recado: 'Mandar recado para ' }[f]?.concat(nomeDe(id)) ?? ''
+}
+function desenharMira() {
+  const texto = textoAlvo()
+  $('alvo').textContent = texto
+  $('mira').classList.toggle('ativa', !!texto)
+}
+
+let preso = false
+function desenhar() {
+  const p = meuPapel(), lobby = jogo.fase === 'lobby', fim = jogo.fase === 'veredito'
+  $('fase').textContent = lobby ? 'Sala de espera' : FASES[jogo.fase]
+  $('papel').textContent = p ? `Você é: ${PAPEIS[p]}` : ''
+  $('aviso').textContent = instrucao()
+
+  if ($('escolha').open) desenharEscolha()
+  $('lembrete').hidden = !p || toque
+  $('fita').hidden = !jogo.acusado && jogo.fase !== 'denuncia'
+  if ($('fita').hidden) $('destaque').hidden = true
+  if ($('quadroCaso').open) desenharQuadro()
+  if (jogo.acusado && !Object.values(jogo.papeis).includes('reu')) {
+    const [x, z, giro] = cena.lugar('reu')
+    cena.avatar(BONECO, jogo.acusado.nome)
+    cena.papel(BONECO, 'reu')
+    cena.mover(BONECO, [x, z, giro, 0])
+  } else cena.remover(BONECO)
+  cena.rosto(arteOk(jogo.acusado?.foto) ? jogo.acusado.foto : '')
+  cena.sirenes(jogo.vez)
+
+  $('jogo').classList.toggle('sessao', !lobby)
+  $('convite').hidden = $('cartas').hidden = $('visual').hidden = !lobby
+  $('dica').hidden = !lobby && (toque || preso)
+  $('dica').textContent = toque
+    ? 'Dedo na esquerda anda, dedo na direita olha. Toque nas coisas para usar.'
+    : !preso ? 'Clique na tela para olhar com o mouse.' : 'WASD anda, mouse olha, clique usa. H mostra como joga. Esc solta o mouse.'
+  $('comecar').hidden = !lobby && !fim
+  $('comecar').disabled = pessoas.size < MINIMO
+  $('comecar').textContent = 'Escolher papéis' + (toque ? '' : ' (Enter)')
+  $('cancelar').hidden = p !== 'juiz' || lobby || fim
+
+  const lista = ferramentas(), modelo = MODELO[ferramenta()] ?? ferramenta()
+  $('ferramentas').replaceChildren(...lista.map((f, i) => {
+    const b = document.createElement('button')
+    b.textContent = FERRAMENTAS[f]
+    b.setAttribute('aria-pressed', f === ferramenta())
+    b.onclick = () => trocarFerramenta(i)
+    return b
+  }))
+  if (p === 'jurado' && jogo.quadros[euId] && toque) {
+    const b = document.createElement('button')
+    b.textContent = erguido ? 'Baixar lousa' : 'Erguer lousa'
+    b.onclick = () => erguer(!erguido)
+    $('ferramentas').append(b)
+  }
+  $('uso').hidden = !p || fim
+  $('uso').textContent = USO[ferramenta()]
+  cena.ferramenta(null, modelo)
+  if (modelo !== ferramentaMostrada) {
+    ferramentaMostrada = modelo
+    acao({ t: 'mao', f: modelo })
+  }
+  if ($('documento').open) desenharMao()
+  desenharVolumes()
+
+  const carimbo = $('carimbo')
+  carimbo.hidden = true
+  carimbo.className = ''
+  if (fim && Date.now() < carimboAte) {
+    const votos = Object.values(jogo.votos), culpado = votos.filter(v => v === 'culpado').length
+    const detalhe = document.createElement('small')
+    detalhe.textContent = `${jogo.acusado.nome}: ${jogo.sentenca === 'culpado' ? 'já para a gaiola!' : 'livre, leve e solto!'}${votos.length ? ` O júri votou ${culpado} culpado x ${votos.length - culpado} inocente.` : ''}`
+    carimbo.replaceChildren(jogo.sentenca === 'culpado' ? 'CULPADO' : 'INOCENTE', detalhe)
+    carimbo.className = jogo.sentenca
+    carimbo.hidden = false
+  } else if (tonto()) {
+    carimbo.textContent = 'Ordem no tribunal!'
+    carimbo.hidden = false
+  }
+
+  const jurados = Object.keys(jogo.papeis).filter(id => jogo.papeis[id] === 'jurado')
+  for (let i = 0; i < 4; i++) cena.bandeira(i, jogo.votos[jurados[i]])
+  for (const [id, x] of pessoas) {
+    x.li.querySelector('span').textContent = id === euId ? `${x.nome} (você)` : x.nome
+    x.li.querySelector('small').textContent = [PAPEIS[jogo.papeis[id]], x.estado].filter(Boolean).join(', ')
+    cena.papel(id, jogo.papeis[id])
+    cena.situacao(id, { preso: jogo.presos[id], passaro: jogo.passaros[id], depondo: jogo.papeis[id] === 'testemunha' && jogo.testemunha })
+  }
+  $('mudo').textContent = (!temMicrofone ? 'Ativar microfone' : mudo ? 'Ligar microfone' : 'Desligar microfone') + (toque ? '' : ' (M)')
+  $('mudo').setAttribute('aria-pressed', mudo || !temMicrofone)
+  desenharMira()
+}
+
+let ultimaPosicao = ''
+const minhaPosicao = () => [cena.eu.x, cena.eu.z, cena.eu.yaw, cena.eu.pitch].map(n => Math.round(n * 100) / 100)
+
+function ciclo() {
+  setInterval(() => {
+    const posicao = minhaPosicao()
+    if (pessoas.size > 1 && String(posicao) !== ultimaPosicao) {
+      ultimaPosicao = String(posicao)
+      canais.posicao.send(posicao).catch(console.error)
+    }
+  }, 100)
+  // Minhas cartas chegam a quem conduz, mesmo se ele trocar.
+  setInterval(() => {
+    if (jogo.fase === 'lobby' && !jogo.cartas[euId] && minhasCartas().length) pedir('cartas', minhasCartas())
+  }, 2000)
+}
+
+// ---------- Entrar ----------
+function erroEntrada(texto) {
+  $('erro').textContent = texto
+  $('erro').hidden = !texto
+}
+
+function ocupar(texto) {
+  $('entrar').disabled = $('usar').disabled = !!texto
+  $('entrar').textContent = texto || textoEntrar
+}
+
+$('entrada').onsubmit = e => {
+  e.preventDefault()
+  entrar(codigo ?? novoCodigo())
+}
+$('usar').onclick = () => {
+  const c = lerCodigo($('codigo').value)
+  if (!c) {
+    erroEntrada('O código da sala tem 6 letras e números.')
+    return $('codigo').focus()
+  }
+  if (!$('nome').value.trim()) { erroEntrada('Falta o seu nome.'); return $('nome').focus() }
+  viaCodigo = true
+  entrar(c)
+}
+$('codigo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('usar').click() } }
+
+async function entrar(escolhido) {
+  meuNome = $('nome').value.trim()
+  if (!meuNome) return $('nome').focus()
+  localStorage.setItem('nome', meuNome)
+  erroEntrada('')
+  ocupar('Clique em Permitir o microfone…')
+  audioCtx ??= new AudioContext()
+  audioCtx.resume().catch(() => {})
+  microfone ??= audioCtx.createMediaStreamDestination().stream
+  // Quem demora para permitir entra ouvindo, e a voz liga assim que permitir.
+  if (!temMicrofone) await Promise.race([ligarMicrofone(), new Promise(ok => setTimeout(ok, 10000))])
+  ocupar('Entrando…')
+  try {
+    const { joinRoom } = await import('https://esm.run/trystero@0.27.0').catch(() => import('https://esm.sh/trystero@0.27.0'))
+    // shortcut: sem servidor TURN, redes muito fechadas não conectam; pôr turnConfig se isso acontecer.
+    // shortcut: todos ligam com todos, bom até umas 8 pessoas; acima disso, usar servidor de voz.
+    sala ??= joinRoom({ appId: 'tribunal-3d-call', password: escolhido, identity: 'none' }, escolhido)
+    euId = (await sala.getSelf()).peerId
+  } catch (erro) {
+    console.error(erro)
+    await sala?.leave().catch(() => {})
+    sala = null
+    erroEntrada('Não deu para entrar. Confira sua internet e tente de novo.')
+    return ocupar('')
+  }
+  codigo = escolhido
+  history.replaceState(null, '', '#' + codigo)
+  $('sala').textContent = codigo
+
+  canais = Object.fromEntries(['estado', 'pedido', 'posicao', 'acao', 'voz'].map(n => [n, sala.makeAction(n)]))
+  $('entrada').hidden = true
+  $('jogo').hidden = false
+  Object.assign(cena.fora, {
+    mirar: alvo => { mirando = alvo; desenharMira() },
+    usar,
+    jogar: () => jogarPapel(ferramenta() === 'aviao'),
+    trava: (sim, solto) => { preso = sim; $('jogo').classList.toggle('preso', sim && !solto); desenhar() }
+  })
+  cena.entrar()
+  cena.prender()
+  mostrar(euId, microfone, meusDados())
+
+  canais.estado.onMessage(receberEstado)
+  canais.voz.onMessage((_, { peerId }) => {
+    sala.removeStream(microfone, { target: peerId })
+    enviarVoz(peerId)
+  })
+  canais.pedido.onMessage((d, { peerId }) => atender(d ?? {}, peerId))
+  canais.acao.onMessage((d, { peerId }) => receberAcao(d, peerId))
+  canais.posicao.onMessage((d, { peerId }) => {
+    if (!Array.isArray(d) || d.length !== 4 || !d.every(Number.isFinite)) return
+    posicoes.set(peerId, d)
+    cena.mover(peerId, d)
+  })
+  sala.onPeerStream((stream, { peerId, metadata }) => {
+    const novo = !pessoas.has(peerId)
+    mostrar(peerId, stream, metadata)
+    if (novo) { // reenvia para quem chegou
+      ultimaPosicao = ''
+      acao({ t: 'mao', f: ferramentaMostrada }, peerId)
+    }
+  }, { replay: true })
+  sala.onPeerJoin(({ peerId }) => {
+    enviarVoz(peerId)
+    if (jogo.rev) transmitir(peerId)
+    acao({ t: 'mao', f: ferramentaMostrada }, peerId)
+  }, { replay: true })
+  sala.onPeerLeave(({ peerId }) => remover(peerId))
+  sala.onError(erro => {
+    console.error(erro)
+    if (erro.code === 'peer-connect-failed') problema('conexao', 'A rede de alguém bloqueou a ligação. Essa pessoa deve trocar de rede: do Wi-Fi para o 4G, ou o contrário.')
+  })
+  medirVozes()
+  vigiarVozes()
+  vigiarMicrofone()
+  ciclo()
+  // Celular com a tela apagada corta a voz.
+  const manterTela = () => navigator.wakeLock?.request('screen').catch(() => {})
+  manterTela()
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { manterTela(); reviverSom() }
+  })
+}
+
+$('comecar').onclick = () => pedir('comecar')
+$('cancelar').onclick = () => pedir('cancelar')
+$('notas').onclick = () => abrir($('bloco'))
+
+function trocarMudo() {
+  if (!temMicrofone) return ligarMicrofone()
+  mudo = !mudo
+  aplicarMicrofone()
+  atualizarVoz()
+}
+$('mudo').onclick = trocarMudo
+$('som').onclick = abrirConfig
+$('testar').onclick = bater
+$('dispositivo').onchange = e => {
+  localStorage.setItem('microfone', e.target.value)
+  ligarMicrofone(e.target.value)
+}
+
+addEventListener('keydown', e => {
+  if (e.key === 'Shift') return canais && !document.querySelector('dialog[open]') && erguer(true)
+  if (e.code === 'KeyV' && !e.repeat && $('config').open) return $('config').close()
+  if (e.code === 'Tab' && !e.shiftKey && $('quadroCaso').open) { e.preventDefault(); return $('quadroCaso').close() }
+  if (!canais || document.querySelector('dialog[open]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.code === 'Tab' && jogo.fase !== 'lobby' && e.target === document.body) { e.preventDefault(); return abrirQuadro() }
+  if (e.code === 'KeyM') trocarMudo()
+  if (e.code === 'KeyH') abrirAjuda()
+  if (e.code === 'KeyV') abrirConfig()
+  if (e.code === 'KeyN') { e.preventDefault(); abrir($('bloco')) }
+  if (e.code === 'KeyE') usar(mirando)
+  if (e.code === 'KeyC' && jogo.fase === 'lobby') $('copiar').click()
+  if (/^Digit[1-4]$/.test(e.code)) gesticular(+e.code.at(-1))
+  if (e.code === 'Enter' && e.target.tagName !== 'BUTTON' && !$('comecar').hidden && !$('comecar').disabled) pedir('comecar')
+})
+addEventListener('keyup', e => { if (e.key === 'Shift') erguer(false) })
+let ultimaRoda = 0
+$('tela').addEventListener('wheel', e => {
+  e.preventDefault()
+  if (!canais || !e.deltaY || e.timeStamp - ultimaRoda < 90) return // touchpad manda dezenas de eventos por gesto
+  ultimaRoda = e.timeStamp
+  trocarFerramenta(naMao + Math.sign(e.deltaY))
+}, { passive: false })
+
+$('sair').onclick = async () => {
+  await sala.leave()
+  location.reload()
+}
+addEventListener('pagehide', () => sala?.leave())
+
+$('copiar').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(location.href)
+    $('copiar').textContent = 'Copiado!'
+    setTimeout(() => { $('copiar').textContent = 'Copiar convite' + (toque ? '' : ' (C)') }, 2500)
+  } catch {
+    prompt('Copie o convite:', location.href)
+  }
+}
+$('whats').onclick = () =>
+  open('https://wa.me/?text=' + encodeURIComponent(`Você foi intimado! Entra no Tribunal: ${location.href}`), '_blank', 'noopener')
+
+document.addEventListener('click', reviverSom)
+
+try {
+  // A letra precisa chegar antes: ela é desenhada nas texturas. Sem ela, segue com a do aparelho.
+  await Promise.race([document.fonts.load('900 20px "Grandstander Variable"').catch(() => {}), new Promise(ok => setTimeout(ok, 3000))])
+  cores = await import('./cena.js?v=8')
+  cena = cores.criarCena($('tela'))
+  carregarVisual()
+  ocupar('')
+} catch (erro) {
+  console.error(erro)
+  $('entrar').textContent = 'Não carregou'
+  erroEntrada('O 3D não abriu. Confira a internet e recarregue, ou tente no Chrome.')
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cozinha Caótica</title>
+<meta property="og:title" content="Cozinha Caótica: te chamaram pra cozinhar">
+<meta property="og:description" content="Põe seu nome e entra. Não precisa instalar nada.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/grandstander@5/index.css">
+<style>
+  :root { --tinta:#542b1a; --creme:#fff7e0; --laranja:#f58040; --verde:#3f9a55; --vermelho:#d9402f; --roxo:#6d68ea; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; height:100dvh; overflow:hidden; background:#3a2013; color:var(--tinta); font:700 17px/1.35 "Grandstander Variable","Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif; }
+  #tela { position:fixed; inset:0; display:block; width:100%; height:100%; outline:0; }
+  h1, h2, p { margin:0; }
+  input, select { width:100%; min-height:48px; padding:8px 12px; font:inherit; color:var(--tinta); background:#fff; border:3px solid var(--tinta); border-radius:12px; }
+  button { --cor:var(--tinta); font:inherit; font-weight:800; min-height:46px; padding:9px 20px; border:3px solid var(--tinta); border-radius:14px; background:var(--cor); color:#fff; box-shadow:3px 4px 0 var(--tinta); cursor:pointer; }
+  button:hover { background:color-mix(in srgb,var(--cor),#fff 16%); }
+  button:active { translate:2px 3px; box-shadow:1px 1px 0 var(--tinta); }
+  button:disabled { background:#a08d86; border-color:#7c6761; box-shadow:none; cursor:default; translate:none; }
+  :focus-visible { outline:3px solid #fff; outline-offset:2px; box-shadow:0 0 0 7px var(--roxo); }
+  #tela:focus-visible { box-shadow:none; }
+  .principal { --cor:var(--vermelho); }
+  #entrada, dialog { width:min(500px,calc(100vw - 24px)); max-height:calc(100dvh - 16px); overflow:auto; padding:0 26px 26px; color:var(--tinta); background:var(--creme); border:4px solid var(--tinta); border-radius:22px; box-shadow:6px 8px 0 rgba(58,23,18,.55); }
+  #entrada { position:fixed; left:50%; top:50%; translate:-50% -50%; display:grid; gap:12px; }
+  #entrada h1, dialog h2 { margin:0 -26px 6px; padding:14px 26px 10px; color:#fff; background:var(--laranja); border-bottom:4px solid var(--tinta); font-size:28px; font-weight:900; line-height:1.1; text-transform:uppercase; }
+  #entrada h1 { font-size:clamp(34px,9vw,46px); text-align:center; text-shadow:3px 3px 0 var(--tinta); }
+  #chamada, #erro { text-align:center; }
+  #erro { color:#c51f36; }
+  #entrar { min-height:54px; font-size:21px; }
+  #outra { display:grid; gap:8px; padding-top:14px; margin-top:4px; border-top:3px dashed #dcc7a8; }
+  #outra div { display:flex; gap:10px; }
+  #codigo { text-transform:uppercase; letter-spacing:.12em; }
+  #codigo::placeholder { letter-spacing:0; text-transform:none; color:#7c6761; }
+  #usar { --cor:var(--roxo); }
+  #treino { --cor:var(--verde); }
+  #menu { justify-self:center; color:var(--tinta); }
+  dialog::backdrop { background:rgba(48,14,8,.45); }
+  dialog form { display:grid; gap:12px; }
+  meter { width:100%; height:22px; }
+  /* Embaixo, na direita: por cima do jogo, sem cobrir pedidos nem relógio */
+  #barra { position:fixed; right:14px; bottom:44px; display:grid; justify-items:end; gap:8px; pointer-events:none; }
+  #barra button { pointer-events:auto; min-height:40px; padding:6px 14px 4px; font-size:15px; box-shadow:none; }
+  #mudo { --cor:var(--verde); }
+  #mudo[aria-pressed=true] { --cor:var(--vermelho); }
+  #falando { display:grid; justify-items:end; gap:5px; margin:0; padding:0; list-style:none; }
+  #falando li { padding:4px 12px 2px; color:#fff; background:rgba(48,24,12,.85); border-radius:12px; font-size:15px; }
+  #aviso { position:fixed; left:50%; top:14px; translate:-50% 0; width:max-content; max-width:min(560px,94vw); display:grid; justify-items:center; gap:8px; padding:10px 20px 8px; color:#fff; background:var(--tinta); border-radius:14px; text-align:center; }
+  #aviso button { --cor:var(--vermelho); border-color:#fff; box-shadow:none; }
+  .jogador { display:grid; grid-template-columns:1fr auto 58px; gap:2px 12px; align-items:center; padding:8px 12px; background:#fff; border:3px solid var(--tinta); border-radius:14px; }
+  .jogador b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .jogador input { grid-column:1/3; min-height:30px; padding:0; border:0; accent-color:var(--verde); }
+  .jogador button { grid-column:3; grid-row:1/3; padding:0; font-size:21px; --cor:var(--verde); }
+  .jogador button[aria-pressed=true] { --cor:var(--vermelho); }
+  #volumes { display:grid; gap:9px; }
+</style>
+</head>
+<body>
+<canvas id="tela" tabindex="0" aria-label="Cozinha em 3D"></canvas>
+
+<form id="entrada">
+  <h1>Cozinha Caótica</h1>
+  <p id="chamada" role="status"></p>
+  <label for="nome">Seu nome</label>
+  <input id="nome" maxlength="16" required autocomplete="nickname">
+  <button class="principal" id="entrar" disabled>Acendendo o fogão…</button>
+  <p id="erro" role="alert" hidden></p>
+  <div id="outra">
+    <label for="codigo">Já tem uma sala? Digite o código</label>
+    <div>
+      <input id="codigo" placeholder="Código ou link" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button type="button" id="usar" disabled>Entrar</button>
+    </div>
+    <button type="button" id="treino" disabled>Treinar sozinho com bots</button>
+  </div>
+  <a id="menu" href="./">← Escolher outro jogo</a>
+</form>
+
+<div id="aviso" role="status" hidden><p></p><button type="button" hidden></button></div>
+
+<div id="barra" hidden>
+  <ul id="falando"></ul>
+  <button type="button" id="mudo" aria-pressed="false">🎙️ Microfone (N)</button>
+  <button type="button" id="som">🔊 Volumes (L)</button>
+</div>
+
+<dialog id="config" aria-labelledby="configTitulo">
+  <form method="dialog">
+    <h2 id="configTitulo">Volume dos chefs</h2>
+    <p>Na partida, quanto mais longe a pessoa está, mais baixo você ouve.</p>
+    <div id="volumes"></div>
+    <label for="dispositivo">Seu microfone</label>
+    <select id="dispositivo"></select>
+    <label for="nivel">Fale algo: a barra tem que mexer</label>
+    <meter id="nivel" min="0" max="1" value="0"></meter>
+    <button class="principal">Pronto</button>
+  </form>
+</dialog>
+
+<script>
+// O jogo não usa luz de área, spot nem mapa de luz. Sem isto, no Windows cada material levava 10 s para ser preparado (com isto, 0,6 s).
+{
+  const original = WebGL2RenderingContext.prototype.shaderSource
+  WebGL2RenderingContext.prototype.shaderSource = function (s, texto) {
+    original.call(this, s, texto.replace('#version 300 es\n', '#version 300 es\n#define DISABLE_LIGHT_AREA\n#define DISABLE_LIGHT_SPOT\n#define DISABLE_LIGHTMAP\n'))
+  }
+}
+</script>
+<script src="cozinha.js?v=1"></script>
+<script type="module">
+import { volumePorDistancia, escolherAnfitriao, numeroDe } from './sala.js?v=1'
+const VERSAO = 1 // trocar junto com o ?v= do cozinha.js a cada atualização
+const $ = id => document.getElementById(id)
+const tela = $('tela')
+
+// O código fica depois do #: não é enviado para quem hospeda a página.
+const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+function lerCodigo(texto) {
+  const c = texto.split('#').pop().toUpperCase().replace(/[^A-Z0-9]/g, '')
+  return c.length === 6 ? c : null
+}
+const novoCodigo = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => LETRAS[b % LETRAS.length]).join('')
+let codigo = lerCodigo(location.hash)
+const convidado = !!codigo
+const textoEntrar = convidado ? 'Entrar na sala' : 'Criar sala'
+addEventListener('hashchange', () => location.reload())
+$('chamada').textContent = convidado ? 'Te chamaram pra cozinha. Põe seu nome e entra.' : 'Cozinhe com até 7 amigos... e jogue comida neles!'
+$('outra').hidden = convidado
+$('nome').value = localStorage.getItem('nome') ?? ''
+
+// ---------- Avisos ----------
+function aviso(texto, botao, aoClicar) {
+  $('aviso').hidden = !texto
+  $('aviso').firstElementChild.textContent = texto ?? ''
+  const b = $('aviso').lastElementChild
+  b.hidden = !botao
+  b.textContent = botao ?? ''
+  b.onclick = () => { aviso(); aoClicar?.(); tela.focus() }
+}
+function erroEntrada(texto) {
+  $('erro').textContent = texto
+  $('erro').hidden = !texto
+}
+function ocupar(texto) {
+  $('entrar').disabled = $('usar').disabled = $('treino').disabled = !!texto
+  $('entrar').textContent = texto || textoEntrar
+}
+
+// ---------- Sala: quem é o anfitrião ----------
+// O jogo roda no anfitrião. Se ele sai, quem está há mais tempo na sala assume.
+const pessoas = new Map() // peerId -> { nome, desde, anf, estado, numero, stream, audio, ... }
+const desde = Date.now()
+let sala, canais, euId, meuNumero, meuNome, souAnf = false, anfitriao = null, ligado = false, tiveAnf = false, entrei = 0, proximaTentativa = 0
+const conectados = new Map() // só no anfitrião: número -> peerId
+const oi = () => ({ nome: meuNome, desde, anf: souAnf, estado: !temMicrofone ? 'sem' : mudo ? 'mudo' : 'ligado' })
+const contar = target => canais.oi.send(oi(), target ? { target } : undefined).catch(console.error)
+const controle = (t, target) => canais.controle.send({ t }, { target }).catch(console.error)
+
+function eleger() {
+  const gente = [{ id: euId, desde, anf: souAnf }, ...[...pessoas].filter(([, p]) => p.nome).map(([id, p]) => ({ id, desde: p.desde, anf: p.anf }))]
+  // Quem entra por convite espera um pouco antes de abrir a cozinha: a ligação com os outros demora.
+  const dono = escolherAnfitriao(gente, tiveAnf || Date.now() - entrei > 12000)
+  if (!dono) return aviso('Procurando a sala…')
+  tiveAnf = true
+  if (souAnf !== (dono === euId)) { souAnf = dono === euId; contar() }
+  if (dono !== anfitriao) {
+    anfitriao = dono
+    conectados.clear()
+    ligado = false
+    proximaTentativa = 0
+    if (souAnf) { aviso(); ponte.papel(true); ligado = true }
+  }
+  if (!ligado && Date.now() > proximaTentativa) {
+    proximaTentativa = Date.now() + 5000
+    controle('conectar', anfitriao)
+  }
+}
+
+function receberControle({ t } = {}, de) {
+  const numero = numeroDe(de)
+  if (t === 'conectar' && souAnf) {
+    if (conectados.has(numero)) ponte.saiu(numero)
+    conectados.set(numero, de)
+    ponte.chegou(numero)
+    controle('aceito', de)
+  }
+  if (t === 'aceito' && de === anfitriao && !ligado) {
+    ponte.papel(false)
+    ligado = true
+    setTimeout(() => { if (ligado) aviso() }, 1500) // se a partida já começou, o jogo recusa logo em seguida
+  }
+}
+
+// ---------- Ponte com o jogo (Godot) ----------
+// O jogo chama estas funções e pendura as dele aqui: entrar, papel, chegou, saiu, pacote, treinar, falando.
+const paraBytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0))
+function paraTexto(bytes) {
+  let s = ''
+  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192))
+  return btoa(s)
+}
+let distancias = {}
+const ponte = window.ponte = {
+  letra: '', emoji: '', simbolos: '', setas: '',
+  pronto: () => ocupar(''),
+  escondida: () => performance.now() - ultimoDesenho > 300,
+  enviar(alvo, b64) { // 0 = todos, negativo = todos menos esse
+    const target = souAnf ? [...conectados].filter(([n]) => alvo === 0 || n === alvo || (alvo < 0 && n !== -alvo)).map(([, id]) => id) : [anfitriao]
+    if (target.length && target[0]) canais.rede.send(paraBytes(b64), { target }).catch(console.error)
+  },
+  tirar: n => conectados.delete(n),
+  caiu(motivo) {
+    if (!motivo) return
+    ligado = false
+    proximaTentativa = Date.now() + 5000
+    aviso(motivo)
+  },
+  vozes(txt) {
+    distancias = JSON.parse(txt)
+    for (const [id, p] of pessoas) aplicarVolume(p, id)
+  },
+  async sair() {
+    await sala?.leave().catch(() => {})
+    location.reload()
+  },
+  convite() { navigator.clipboard.writeText(location.href).catch(() => prompt('Copie o convite:', location.href)) },
+  whats() { open('https://wa.me/?text=' + encodeURIComponent(`Bora cozinhar? Entra na Cozinha Caótica: ${location.href}`), '_blank', 'noopener') },
+  telaCheia(sim) {
+    if (sim) document.documentElement.requestFullscreen().catch(() => {})
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  }
+}
+
+// Aba escondida para de desenhar, e o anfitrião escondido pararia o jogo de todo mundo: um relógio à parte segue tocando.
+let ultimoDesenho = 0
+{
+  const fila = new Map(), nativo = requestAnimationFrame.bind(window)
+  let n = 0, marcado = false
+  const rodar = t => { const agora = [...fila.values()]; fila.clear(); for (const f of agora) f(t) }
+  window.requestAnimationFrame = f => {
+    fila.set(++n, f)
+    if (!marcado) { marcado = true; nativo(t => { marcado = false; ultimoDesenho = performance.now(); rodar(t) }) }
+    return n
+  }
+  window.cancelAnimationFrame = id => fila.delete(id)
+  const relogio = new Worker(URL.createObjectURL(new Blob(['onmessage = () => setTimeout(() => postMessage(0), 33)'])))
+  relogio.onmessage = () => {
+    try { if (ponte.escondida() && fila.size) rodar(performance.now()) } finally { relogio.postMessage(0) } // só marca o próximo depois de terminar este
+  }
+  relogio.postMessage(0)
+}
+
+// ---------- Voz ----------
+let audioCtx, limite, microfone, temMicrofone = false, mudo = false
+let volumes = {}
+try { volumes = JSON.parse(localStorage.getItem('volumes')) ?? {} } catch {}
+const silenciados = new Set()
+const volumeDe = nome => Number.isFinite(volumes[nome]) ? Math.min(3, Math.max(0, volumes[nome])) : 1
+const faixaViva = t => t?.kind === 'audio' && t.readyState === 'live' && !t.muted
+const comSom = s => !!s?.getAudioTracks().some(faixaViva)
+
+function aplicarVolume(p, id) {
+  if (!p.ganho) return
+  // No jogo, o anfitrião é sempre o número 1.
+  const onde = distancias[id === anfitriao ? 1 : p.numero]
+  const v = silenciados.has(p.nome) ? 0 : volumeDe('*') * volumeDe(p.nome) * (onde ? volumePorDistancia(onde[0]) : 1)
+  p.ganho.gain.setTargetAtTime(v, audioCtx.currentTime, 0.08)
+  p.lado?.pan.setTargetAtTime(onde ? onde[1] * 0.7 : 0, audioCtx.currentTime, 0.08)
+}
+
+function ouvir(id, p, stream) {
+  if (p.stream === stream) return
+  p.stream = stream
+  p.fonte?.disconnect()
+  if (!p.ganho) {
+    p.ganho = audioCtx.createGain()
+    p.lado = audioCtx.createStereoPanner()
+    p.analisador = audioCtx.createAnalyser()
+    p.ganho.connect(p.lado).connect(limite)
+    p.audio = new Audio() // mudo: só mantém a voz chegando (o Chrome exige)
+    p.audio.muted = true
+  }
+  if (stream.getAudioTracks().length) {
+    p.fonte = audioCtx.createMediaStreamSource(stream)
+    p.fonte.connect(p.analisador)
+    p.fonte.connect(p.ganho)
+  }
+  p.audio.srcObject = stream
+  p.audio.play().catch(() => {})
+  aplicarVolume(p, id)
+}
+
+function enviarVoz(target, tentativa = 1) {
+  const enviado = microfone
+  sala.addStream(enviado, target && { target }).catch(e => {
+    console.error(e)
+    if (tentativa < 3) setTimeout(() => { if (microfone === enviado) enviarVoz(target, tentativa + 1) }, 1500)
+  })
+}
+
+const falhas = new Map()
+function vigiarVozes() { // voz que não chegou: pede para mandar de novo
+  for (const [id, { connection }] of Object.entries(sala.getPeers())) {
+    const p = pessoas.get(id)
+    if (!p?.nome) continue
+    if (!comSom(p.stream)) {
+      const faixa = connection?.getReceivers().map(r => r.track).find(faixaViva)
+      if (faixa) ouvir(id, p, new MediaStream([faixa]))
+    }
+    const vezes = p.estado !== 'sem' && !comSom(p.stream) ? (falhas.get(id) ?? 0) + 1 : 0
+    falhas.set(id, vezes)
+    if (vezes >= 8 && vezes <= 28 && vezes % 4 === 0) controle('voz', id)
+    if (vezes === 28) aviso(`O som de ${p.nome} não está chegando. Peça para sair e entrar de novo.`, 'Entendi')
+  }
+}
+
+const MOTIVOS = {
+  NotAllowedError: 'O microfone está bloqueado. Clique no ícone ao lado do endereço do site e permita o microfone.',
+  NotFoundError: 'Não achei nenhum microfone. Conecte um fone com microfone.',
+  NotReadableError: 'Outro programa está segurando o microfone. Feche o programa e tente de novo.'
+}
+let pedidoMic = 0
+async function ligarMicrofone(dispositivo = localStorage.getItem('microfone')) {
+  const pedido = ++pedidoMic, filtros = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+  let novo, erro
+  for (const audio of [...(dispositivo ? [{ ...filtros, deviceId: { exact: dispositivo } }] : []), filtros, true]) {
+    try { novo = await navigator.mediaDevices.getUserMedia({ audio }); break } catch (e) { erro = e; if (e.name === 'NotAllowedError') break }
+  }
+  if (pedido !== pedidoMic) return novo?.getTracks().forEach(t => t.stop())
+  if (!novo) return temMicrofone || aviso(MOTIVOS[erro?.name] ?? 'O microfone não ligou. Tente no Chrome.', 'Tentar de novo', () => ligarMicrofone())
+  const antigo = microfone
+  microfone = novo
+  temMicrofone = true
+  meuSom.fonte?.disconnect()
+  meuSom.fonte = audioCtx.createMediaStreamSource(novo)
+  meuSom.fonte.connect(meuSom.analisador)
+  novo.getAudioTracks()[0].onended = () => { if (microfone === novo) { temMicrofone = false; mostrarMudo(); ligarMicrofone() } }
+  mostrarMudo()
+  if (canais) { sala.removeStream(antigo); enviarVoz(); contar() }
+  antigo.getTracks().forEach(t => t.stop())
+  listarMicrofones()
+}
+async function listarMicrofones() {
+  const lista = (await navigator.mediaDevices?.enumerateDevices?.() ?? []).filter(d => d.kind === 'audioinput' && d.deviceId)
+  $('dispositivo').replaceChildren(...lista.map((d, i) => new Option(d.label || `Microfone ${i + 1}`, d.deviceId)))
+  const atual = temMicrofone && microfone.getAudioTracks()[0]?.getSettings().deviceId
+  if (atual) $('dispositivo').value = atual
+}
+$('dispositivo').onchange = e => { localStorage.setItem('microfone', e.target.value); ligarMicrofone(e.target.value) }
+
+function mostrarMudo() {
+  microfone.getAudioTracks().forEach(t => { t.enabled = !mudo })
+  const fora = mudo || !temMicrofone
+  $('mudo').setAttribute('aria-pressed', fora)
+  $('mudo').textContent = !temMicrofone ? '🎙️ Ligar microfone (N)' : mudo ? '🔇 Você está mudo (N)' : '🎙️ Microfone (N)'
+}
+function trocarMudo() {
+  if (!temMicrofone) return ligarMicrofone()
+  mudo = !mudo
+  mostrarMudo()
+  contar()
+}
+
+const meuSom = {}
+let falandoAntes = ''
+function medirVozes() {
+  const amostras = new Float32Array(1024)
+  const nivel = a => { a.getFloatTimeDomainData(amostras); return Math.sqrt(amostras.reduce((s, x) => s + x * x, 0) / amostras.length) }
+  if ($('config').open) $('nivel').value = Math.min(1, nivel(meuSom.analisador) * 8)
+  // Só aparece quem você consegue ouvir: o nome não entrega quem fala do outro lado da cozinha.
+  const quem = [...pessoas].filter(([, p]) => p.nome && p.analisador && p.ganho.gain.value > 0.03 && nivel(p.analisador) > 0.015)
+  const chave = quem.map(([id, p]) => id === anfitriao ? 1 : p.numero).join()
+  if (chave === falandoAntes) return
+  falandoAntes = chave
+  $('falando').replaceChildren(...quem.map(([, p]) => Object.assign(document.createElement('li'), { textContent: '🔊 ' + p.nome })))
+  ponte.falando(chave)
+}
+
+// ---------- Painel de volume ----------
+function cartao(chave, titulo) {
+  const c = document.createElement('div'), nome = document.createElement('b'), numero = document.createElement('output')
+  const barra = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 300, step: 10 })
+  const botao = Object.assign(document.createElement('button'), { type: 'button', hidden: chave === '*' })
+  c.className = 'jogador'
+  nome.textContent = titulo
+  barra.setAttribute('aria-label', 'Volume: ' + titulo)
+  botao.setAttribute('aria-label', 'Silenciar ' + titulo)
+  const pintar = () => {
+    const quieto = silenciados.has(chave)
+    barra.value = volumeDe(chave) * 100
+    numero.textContent = quieto ? 'mudo' : barra.value + '%'
+    botao.textContent = quieto ? '🔇' : '🔊'
+    botao.setAttribute('aria-pressed', quieto)
+    for (const [id, p] of pessoas) aplicarVolume(p, id)
+  }
+  barra.oninput = () => { volumes[chave] = barra.value / 100; silenciados.delete(chave); localStorage.setItem('volumes', JSON.stringify(volumes)); pintar() }
+  botao.onclick = () => { silenciados.delete(chave) || silenciados.add(chave); pintar() }
+  c.append(nome, numero, botao, barra)
+  pintar()
+  return c
+}
+function desenharVolumes() {
+  if ($('config').open) $('volumes').replaceChildren(cartao('*', 'Todo mundo'), ...[...pessoas.values()].filter(p => p.nome).map(p => cartao(p.nome, p.nome)))
+}
+function abrirConfig() {
+  document.exitPointerLock()
+  listarMicrofones()
+  $('config').showModal()
+  desenharVolumes()
+}
+$('config').onclose = () => tela.focus()
+$('som').onclick = abrirConfig
+$('mudo').onclick = () => { trocarMudo(); tela.focus() }
+addEventListener('keydown', e => {
+  if (!canais || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return
+  if (e.code === 'KeyL') $('config').open ? $('config').close() : abrirConfig()
+  if (e.code === 'KeyN' && !$('config').open) trocarMudo()
+}, true)
+
+// ---------- Entrar ----------
+$('entrada').onsubmit = e => { e.preventDefault(); entrar(codigo ?? novoCodigo(), !codigo) }
+$('usar').onclick = () => {
+  const c = lerCodigo($('codigo').value)
+  if (!c) { erroEntrada('O código da sala tem 6 letras e números.'); return $('codigo').focus() }
+  entrar(c, false)
+}
+$('codigo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('usar').click() } }
+function lerNome() {
+  meuNome = $('nome').value.trim()
+  if (!meuNome) { erroEntrada('Falta o seu nome.'); return $('nome').focus() }
+  localStorage.setItem('nome', meuNome)
+  erroEntrada('')
+  return true
+}
+$('treino').onclick = () => {
+  if (!lerNome()) return
+  $('entrada').hidden = true
+  tela.focus()
+  ponte.treinar(meuNome)
+}
+
+async function entrar(escolhido, criando) {
+  if (!lerNome()) return
+  ocupar('Clique em Permitir o microfone…')
+  if (!audioCtx) {
+    audioCtx = new AudioContext()
+    limite = new DynamicsCompressorNode(audioCtx, { threshold: -6, knee: 6, ratio: 20, attack: 0.003, release: 0.2 })
+    limite.connect(audioCtx.destination)
+    meuSom.analisador = audioCtx.createAnalyser()
+    microfone = audioCtx.createMediaStreamDestination().stream
+  }
+  audioCtx.resume().catch(() => {})
+  if (!temMicrofone) await Promise.race([ligarMicrofone(), new Promise(ok => setTimeout(ok, 10000))])
+  ocupar('Entrando…')
+  try {
+    const { joinRoom } = await import('https://esm.run/trystero@0.27.0').catch(() => import('https://esm.sh/trystero@0.27.0'))
+    // shortcut: sem servidor TURN, redes muito fechadas não conectam; pôr turnConfig se isso acontecer.
+    sala ??= joinRoom({ appId: 'cozinha-caotica-party', password: escolhido, identity: 'none' }, escolhido)
+    euId = (await sala.getSelf()).peerId
+  } catch (erro) {
+    console.error(erro)
+    await sala?.leave().catch(() => {})
+    sala = null
+    erroEntrada('Não deu para entrar. Confira sua internet e tente de novo.')
+    return ocupar('')
+  }
+  codigo = escolhido
+  history.replaceState(null, '', '#' + codigo)
+  $('entrada').hidden = true
+  $('barra').hidden = false
+  tela.focus()
+  mostrarMudo()
+  souAnf = tiveAnf = criando
+  entrei = Date.now()
+  ponte.entrar(meuNome, codigo, numeroDe(euId))
+  const canal = Object.fromEntries(['oi', 'controle', 'rede'].map(n => [n, sala.makeAction(n)]))
+
+  const pessoa = id => pessoas.get(id) ?? pessoas.set(id, { numero: numeroDe(id) }).get(id)
+  canal.oi.onMessage((d, { peerId }) => {
+    const p = pessoa(peerId)
+    p.nome = String(d?.nome ?? '').trim().slice(0, 16) || 'Chef'
+    p.desde = Number(d?.desde) || Infinity
+    p.anf = d?.anf === true
+    p.estado = d?.estado
+    aplicarVolume(p, peerId)
+    desenharVolumes()
+    eleger()
+  })
+  canal.controle.onMessage((d, { peerId }) => {
+    if (d?.t !== 'voz') return receberControle(d ?? {}, peerId)
+    sala.removeStream(microfone, { target: peerId })
+    enviarVoz(peerId)
+  })
+  canal.rede.onMessage((d, { peerId }) => {
+    if (!ligado || (souAnf ? !conectados.has(numeroDe(peerId)) : peerId !== anfitriao)) return
+    ponte.pacote(souAnf ? numeroDe(peerId) : 1, paraTexto(new Uint8Array(d.buffer ?? d, d.byteOffset ?? 0, d.byteLength)))
+  })
+  canais = canal
+  sala.onPeerStream((stream, { peerId }) => {
+    const p = pessoa(peerId)
+    if (!comSom(p.stream) || comSom(stream)) ouvir(peerId, p, stream)
+  }, { replay: true })
+  sala.onPeerJoin(({ peerId }) => { contar(peerId); enviarVoz(peerId) }, { replay: true })
+  sala.onPeerLeave(({ peerId }) => {
+    const p = pessoas.get(peerId)
+    if (!p) return
+    p.audio?.pause()
+    p.fonte?.disconnect()
+    p.lado?.disconnect()
+    pessoas.delete(peerId)
+    if (conectados.delete(p.numero)) ponte.saiu(p.numero)
+    if (peerId === anfitriao) { ponte.saiu(1); anfitriao = null }
+    desenharVolumes()
+    eleger()
+  })
+  sala.onError(erro => {
+    console.error(erro)
+    if (erro.code === 'peer-connect-failed') aviso('A rede de alguém bloqueou a ligação. Essa pessoa deve trocar de rede: do Wi-Fi para o 4G, ou o contrário.', 'Entendi')
+  })
+  eleger()
+  setInterval(eleger, 1000)
+  setInterval(vigiarVozes, 1000)
+  setInterval(medirVozes, 100)
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => { listarMicrofones(); if (!temMicrofone) ligarMicrofone() })
+}
+addEventListener('pagehide', () => sala?.leave())
+document.addEventListener('click', () => audioCtx?.resume())
+
+// ---------- Carregar o jogo ----------
+const baixar = url => fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => paraTexto(new Uint8Array(b)))
+// Navegador não tem as letras do Windows: a página entrega a letra e só os desenhos que o jogo usa.
+async function letraGoogle(familia, texto) {
+  const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${familia}&text=${encodeURIComponent(texto)}`)).text()
+  return baixar(css.match(/url\(([^)]+)\)/)[1])
+}
+const semTravar = (promessa, nome) => Promise.race([promessa, new Promise(ok => setTimeout(ok, 6000))])
+  .then(b => { ponte[nome] = b ?? '' }).catch(e => console.warn('letra', nome, e))
+
+if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) {
+  $('entrar').textContent = 'Precisa de teclado e mouse'
+  erroEntrada('A Cozinha Caótica é só pra computador. No celular dá pra jogar o Tribunal.')
+} else try {
+  const buscar = window.fetch
+  window.fetch = async (url, opcoes) => { // o motor vem compactado: 10 MB em vez de 39
+    if (!String(url?.url ?? url).includes('cozinha.wasm')) return buscar(url, opcoes)
+    const r = await buscar('cozinha.wasm.gz?v=' + VERSAO, opcoes)
+    if (!r.ok) return r
+    return new Response(r.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } })
+  }
+  await Promise.all([
+    semTravar(baixar('https://cdn.jsdelivr.net/npm/@fontsource-variable/grandstander@5/files/grandstander-latin-wght-normal.woff2'), 'letra'),
+    semTravar(letraGoogle('Noto+Emoji:wght@700', '🍳🎩👕👨💥🔒🔪😈😉😊😠😢😮😴😵🛡🤨🥴🧯🔊'), 'emoji'),
+    semTravar(letraGoogle('Noto+Sans+Symbols+2', '★☆✔'), 'simbolos'),
+    semTravar(letraGoogle('Noto+Sans:wght@800', '←→•—'), 'setas')
+  ])
+  await new Engine({
+    canvas: tela, executable: 'cozinha', mainPack: 'cozinha.pck?v=' + VERSAO, args: ['--main-pack', 'cozinha.pck?v=' + VERSAO],
+    canvasResizePolicy: 2, focusCanvas: false, gdextensionLibs: [], serviceWorker: '', ensureCrossOriginIsolationHeaders: false
+  }).startGame()
+} catch (erro) {
+  console.error(erro)
+  $('entrar').textContent = 'Não carregou'
+  erroEntrada('A cozinha não abriu. Confira a internet e recarregue, ou tente no Chrome.')
+}
+</script>
+</body>
+</html>
