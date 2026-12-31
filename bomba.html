@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banana Bomba</title>
+<meta property="og:title" content="Banana Bomba: te chamaram pra desarmar">
+<meta property="og:description" content="Um não vê, um não ouve, um não fala. Põe seu nome e entra.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/grandstander@5/index.css">
+<style>
+  :root { --tinta:#542b1a; --creme:#fff7e0; --laranja:#f58040; --verde:#3f9a55; --vermelho:#d9402f; --roxo:#6d68ea; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; height:100dvh; overflow:hidden; background:#7a4b2c; color:var(--tinta); font:700 17px/1.35 "Grandstander Variable","Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif; }
+  #tela { position:fixed; inset:0; display:block; width:100%; height:100%; outline:0; }
+  h1, h2, p { margin:0; }
+  input, select { width:100%; min-height:48px; padding:8px 12px; font:inherit; color:var(--tinta); background:#fff; border:3px solid var(--tinta); border-radius:12px; }
+  button { --cor:var(--tinta); font:inherit; font-weight:800; min-height:46px; padding:9px 20px; border:3px solid var(--tinta); border-radius:14px; background:var(--cor); color:#fff; box-shadow:3px 4px 0 var(--tinta); cursor:pointer; }
+  button:hover { background:color-mix(in srgb,var(--cor),#fff 16%); }
+  button:active { translate:2px 3px; box-shadow:1px 1px 0 var(--tinta); }
+  button:disabled { background:#a08d86; border-color:#7c6761; box-shadow:none; cursor:default; translate:none; }
+  :focus-visible { outline:3px solid #fff; outline-offset:2px; box-shadow:0 0 0 7px var(--roxo); }
+  #tela:focus-visible { box-shadow:none; }
+  .principal { --cor:var(--vermelho); }
+  #entrada, dialog { width:min(500px,calc(100vw - 24px)); max-height:calc(100dvh - 16px); overflow:auto; padding:0 26px 26px; color:var(--tinta); background:var(--creme); border:4px solid var(--tinta); border-radius:22px; box-shadow:6px 8px 0 rgba(58,23,18,.55); }
+  #entrada { position:fixed; left:50%; top:50%; translate:-50% -50%; display:grid; gap:12px; }
+  #entrada h1, dialog h2 { margin:0 -26px 6px; padding:14px 26px 10px; color:#fff; background:var(--laranja); border-bottom:4px solid var(--tinta); font-size:28px; font-weight:900; line-height:1.1; text-transform:uppercase; }
+  #entrada h1 { font-size:clamp(34px,9vw,46px); text-align:center; text-shadow:3px 3px 0 var(--tinta); }
+  #chamada, #erro { text-align:center; }
+  #erro { color:#c51f36; }
+  #entrar { min-height:54px; font-size:21px; }
+  #outra { display:grid; gap:8px; padding-top:14px; margin-top:4px; border-top:3px dashed #dcc7a8; }
+  #outra div { display:flex; gap:10px; }
+  #codigo { text-transform:uppercase; letter-spacing:.12em; }
+  #codigo::placeholder { letter-spacing:0; text-transform:none; color:#7c6761; }
+  #usar { --cor:var(--roxo); }
+  #treino { --cor:var(--verde); }
+  #menu { justify-self:center; color:var(--tinta); }
+  dialog::backdrop { background:rgba(48,14,8,.45); }
+  dialog form { display:grid; gap:12px; }
+  meter { width:100%; height:22px; }
+  .jogador { display:grid; grid-template-columns:1fr auto 58px; gap:2px 12px; align-items:center; padding:8px 12px; background:#fff; border:3px solid var(--tinta); border-radius:14px; }
+  .jogador b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .jogador input { grid-column:1/3; min-height:30px; padding:0; border:0; accent-color:var(--verde); }
+  .jogador button { grid-column:3; grid-row:1/3; padding:0; font-size:21px; --cor:var(--verde); }
+  .jogador button[aria-pressed=true] { --cor:var(--vermelho); }
+  #volumes { display:grid; gap:9px; }
+  #tela { touch-action:none; }
+  #volumes { max-height:40vh; overflow:auto; }
+  /* Sala */
+  #lobby ~ #barra { grid-auto-flow:column; align-items:end; } #lobby[hidden] ~ #barra { grid-auto-flow:row; }
+  #lobby { position:fixed; inset:0 0 62px; margin:auto; width:min(760px,calc(100vw - 16px)); height:max-content; max-height:calc(100dvh - 78px); overflow:auto; padding:0 24px 20px; background:var(--creme); border:4px solid var(--tinta); border-radius:22px; box-shadow:6px 8px 0 rgba(58,23,18,.55); display:grid; gap:12px; }
+  #lobby h2 { margin:0 -24px; padding:12px 24px 8px; color:#fff; background:var(--laranja); border-bottom:4px solid var(--tinta); font-size:25px; font-weight:900; line-height:1.1; text-transform:uppercase; }
+  #resultado { padding:9px 16px 7px; color:#fff; background:var(--vermelho); border:3px solid var(--tinta); border-radius:14px; text-align:center; font-size:20px; }
+  #resultado.ganhou { background:var(--verde); }
+  .linha { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  #codigoSala { font-size:30px; font-weight:900; letter-spacing:.08em; color:var(--vermelho); margin-right:auto; }
+  #copiar { --cor:var(--laranja); } #whats { --cor:var(--verde); }
+  #papeis { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .papel { display:grid; align-content:start; gap:3px; padding:9px; color:var(--tinta); background:#fff; text-align:center; font-weight:700; font-size:15px; line-height:1.25; }
+  .papel:hover { background:#fffdf4; }
+  .papel img { width:100%; max-width:min(170px,24vh); aspect-ratio:1; justify-self:center; border-radius:10px; }
+  .papel b { font-size:21px; font-weight:900; text-transform:uppercase; }
+  .papel em { font-style:normal; min-height:26px; padding:3px 8px 1px; border-radius:9px; background:#efe3c8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .papel.meu { outline:5px solid var(--verde); outline-offset:1px; } .papel.meu em { background:var(--verde); color:#fff; }
+  .papel:disabled { background:#e9dfcb; border-color:var(--tinta); color:var(--tinta); } .papel:disabled em { background:var(--tinta); color:#fff; }
+  #fase { display:flex; align-items:center; gap:8px; margin-right:auto; font-size:20px; } #fase button { padding:4px 13px; --cor:var(--roxo); }
+  #comecar { --cor:var(--vermelho); font-size:20px; min-height:52px; }
+  #falta { flex-basis:100%; }
+  /* Durante a partida */
+  #topo { position:fixed; left:50%; top:10px; translate:-50% 0; display:grid; justify-items:center; gap:5px; pointer-events:none; width:max-content; max-width:96vw; text-align:center; }
+  #relogio { padding:3px 18px 0; color:#16251a; background:#5fe37a; border:4px solid #3a352c; border-radius:12px; font-size:26px; font-weight:900; font-variant-numeric:tabular-nums; }
+  #relogio i { font-style:normal; color:#e3261c; margin-left:8px; }
+  #quem { max-width:min(620px,92vw); padding:8px 16px 5px; color:#fff; background:rgba(48,24,12,.88); border-radius:12px; animation:some .5s 12s forwards; } @keyframes some { to { opacity:0; } }
+  #dica { position:fixed; translate:-50% -52px; padding:5px 13px 3px; color:var(--tinta); background:#fff; border:3px solid var(--tinta); border-radius:12px; pointer-events:none; white-space:nowrap; }
+  /* Gestos: a roda de papel, como a do jogo, e bem grande o que você está fazendo agora */
+  #atalhos { position:fixed; left:12px; bottom:12px; display:flex; gap:8px; } #atalhos button { min-height:52px; padding:6px 18px 4px; font-size:18px; } #abrirRoda { --cor:var(--laranja); } #abrirManual { --cor:#3f9fc0; }
+  #roda { position:fixed; inset:0; z-index:2; background:rgba(15,10,20,.55); touch-action:none; }
+  #roda > div { position:absolute; left:50%; top:50%; width:min(76vmin,540px); aspect-ratio:1; translate:-50% -50%; animation:abre .16s ease-out; } @keyframes abre { from { scale:.4; opacity:0; } }
+  #roda button { position:absolute; translate:-50% -50%; width:20%; aspect-ratio:1; min-height:0; padding:4px 0 0; display:grid; place-content:center; justify-items:center; border:0; border-radius:50%; color:#2a1547; background:#fbfaf5; box-shadow:0 4px 14px rgba(20,10,60,.5); font-size:min(7.6vmin,54px); font-weight:900; line-height:1; }
+  #roda button small { font-size:min(2.3vmin,14px); font-weight:800; }
+  #roda button:hover, #roda button:focus-visible { background:#ffcb2e; scale:1.14; outline:0; }
+  #roda .metade { left:50%; top:50%; width:88%; font-size:min(15vmin,104px); } #roda .metade small { font-size:min(4vmin,26px); }
+  #roda .numeros { clip-path:polygon(0 0,18% 8%,34% 34%,44% 38%,58% 62%,68% 66%,86% 100%,0 100%); padding:30% 42% 0 0; }
+  #roda .maos { clip-path:polygon(22% 0,100% 0,100% 100%,90% 100%,72% 63%,62% 59%,48% 35%,38% 31%); padding:0 0 26% 34%; }
+  #roda .metade:hover, #roda .metade:focus-visible { scale:1.03; }
+  #fazendo { position:fixed; left:12px; bottom:80px; display:flex; align-items:center; gap:12px; padding:8px 20px 6px 14px; background:#fff; border:5px solid var(--tinta); border-radius:20px; box-shadow:4px 5px 0 rgba(58,23,18,.5); font-size:23px; font-weight:900; line-height:1.1; pointer-events:none; }
+  #fazendo span { font-size:62px; line-height:1; color:var(--vermelho); } #fazendo small { display:block; font-size:14px; font-weight:700; }
+  /* Manual: fichário de argolas que abre em cima da mesa e vira folha */
+  #manual { position:fixed; left:50%; bottom:74px; translate:-50% 0; width:min(900px,96vw,132vh); display:grid; gap:6px; perspective:1800px; animation:sobe .22s ease-out; } @keyframes sobe { from { transform:translateY(60%); opacity:0; } }
+  #abas { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; }
+  #abas button { min-height:36px; padding:4px 12px 2px; font-size:15px; box-shadow:none; color:var(--tinta); background:#fff; } #abas button[aria-pressed=true] { background:#f0912f; color:#fff; }
+  #livro { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:22px; height:min(440px,60vh); transform-style:preserve-3d; color:#1d1a22; }
+  .folha { overflow:auto; padding:14px 18px; background:#fbfbf8; border:11px solid #93cfd8; border-radius:22px; box-shadow:0 8px 18px rgba(20,10,10,.45); font-size:16px; line-height:1.3; }
+  #esq { text-align:center; transform-origin:calc(100% + 11px) 50%; } #dir { display:grid; align-content:safe center; transform-origin:-11px 50%; }
+  #esq h2 { font-size:25px; font-weight:900; text-transform:uppercase; } #esq svg { width:min(100%,250px); margin:8px auto; display:block; fill:none; stroke:#1d1a22; stroke-width:3; stroke-linejoin:round; stroke-linecap:round; } #esq p { margin:0; font-weight:700; }
+  #argolas { position:absolute; left:50%; top:0; bottom:0; width:74px; translate:-50% 0; display:grid; align-content:space-evenly; pointer-events:none; } #argolas i { height:13px; border-radius:9px; background:var(--a); box-shadow:inset 0 -4px 0 rgba(0,0,0,.22); }
+  #livro.vira #esq { animation:vira .28s ease-out; } @keyframes vira { from { transform:rotateY(110deg); } }
+  #livro.volta #dir { animation:volta .28s ease-out; } @keyframes volta { from { transform:rotateY(-110deg); } }
+  #dir table { width:100%; border-collapse:collapse; background:#fff; } #dir td, #dir th { padding:6px 3px 4px; border:3px solid #1d1a22; text-align:center; font-weight:800; }
+  #dir p { margin:8px 0 0; } #dir .grande { font-size:23px; line-height:1.1; }
+  .cor { display:inline-block; padding:2px 8px 0; border:2px solid var(--tinta); border-radius:8px; font-size:14px; }
+  .braile { display:inline-grid; grid-template-columns:repeat(2,9px); gap:4px; padding:4px; background:#efe3c8; border-radius:6px; vertical-align:middle; } .braile i { width:9px; height:9px; border-radius:50%; border:1px solid #c9b182; } .braile i.sim { background:var(--tinta); border-color:var(--tinta); }
+  #topo, #dica, #atalhos, #fazendo { z-index:1; } @media (prefers-reduced-motion:reduce) { #livro > *, #manual, #roda > div { animation:none !important; } }
+  #barra { position:fixed; right:12px; bottom:12px; display:grid; justify-items:end; gap:8px; pointer-events:none; z-index:1; }
+  #barra button { pointer-events:auto; min-height:40px; padding:6px 14px 4px; font-size:15px; box-shadow:none; }
+  #mudo { --cor:var(--verde); } #mudo[aria-pressed=true] { --cor:var(--vermelho); }
+  #falando { display:grid; justify-items:end; gap:5px; margin:0; padding:0; list-style:none; }
+  #falando li { padding:4px 12px 2px; color:#fff; background:rgba(48,24,12,.85); border-radius:12px; font-size:15px; }
+  #aviso { position:fixed; z-index:3; left:50%; top:14px; translate:-50% 0; width:max-content; max-width:min(560px,94vw); display:grid; justify-items:center; gap:8px; padding:10px 20px 8px; color:#fff; background:var(--tinta); border:2px solid #fff; border-radius:14px; text-align:center; }
+  #aviso button { --cor:var(--vermelho); border-color:#fff; box-shadow:none; }
+  @media (max-width:760px) {
+    #manual { bottom:118px; } #livro { gap:10px; height:46dvh; } .folha { padding:8px 7px; border-width:6px; border-radius:14px; font-size:12px; } #esq h2 { font-size:17px; } #argolas { width:36px; } #argolas i { height:8px; } #dir .grande { font-size:17px; } .cor { font-size:11px; padding:1px 4px 0; } #abas button { padding:2px 8px 0; font-size:13px; }
+    #atalhos { bottom:60px; } #atalhos button { min-height:46px; font-size:16px; padding:5px 13px 3px; } #roda > div { width:92vmin; }
+    #fazendo { bottom:116px; font-size:18px; } #fazendo span { font-size:44px; }
+    #lobby[hidden] ~ #barra, #barra { grid-auto-flow:column; bottom:8px; } #falando { position:fixed; right:8px; bottom:170px; }
+    .papel { font-size:13px; padding:6px; } .papel b { font-size:16px; } #relogio { font-size:22px; }
+    #lobby { padding:0 12px 14px; } #lobby h2 { margin:0 -12px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="tela" tabindex="0" aria-label="Van com a bomba em 3D"></canvas>
+
+<form id="entrada">
+  <h1>Banana Bomba</h1>
+  <p id="chamada" role="status"></p>
+  <label for="nome">Seu nome</label>
+  <input id="nome" maxlength="16" required autocomplete="nickname">
+  <button class="principal" id="entrar" disabled>Carregando…</button>
+  <p id="erro" role="alert" hidden></p>
+  <div id="outra">
+    <label for="codigo">Já tem uma sala? Digite o código</label>
+    <div>
+      <input id="codigo" placeholder="Código ou link" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button type="button" id="usar" disabled>Entrar</button>
+    </div>
+  </div>
+  <a id="menu" href="./">← Escolher outro jogo</a>
+</form>
+
+<section id="lobby" hidden>
+  <h2>Quem vai ser quem?</h2>
+  <p id="resultado" role="status" hidden></p>
+  <div class="linha"><span id="codigoSala"></span><button type="button" id="copiar">Copiar convite</button><button type="button" id="whats">Mandar no WhatsApp</button></div>
+  <div id="papeis"></div>
+  <p id="lista"></p>
+  <div class="linha">
+    <span id="fase"><button type="button" id="menos" aria-label="Fase anterior">◀</button><span id="faseTexto"></span><button type="button" id="mais" aria-label="Próxima fase">▶</button></span>
+    <button type="button" id="comecar">Começar!</button>
+    <p id="falta" role="status"></p>
+  </div>
+</section>
+
+<div id="topo" hidden><div id="relogio"></div><div id="quem"></div></div>
+<div id="dica" hidden></div>
+<aside id="manual" aria-label="Manual da bomba, só você vê" hidden><div id="abas"></div><div id="livro"><div class="folha" id="esq"></div><div class="folha" id="dir"></div><div id="argolas" aria-hidden="true"><i style="--a:#4fdc8a"></i><i style="--a:#f0b45a"></i><i style="--a:#2f49b8"></i><i style="--a:#e3261c"></i></div></div></aside>
+<div id="fazendo" role="status" hidden><span></span><div><b></b><small></small></div></div>
+<div id="atalhos" hidden><button type="button" id="abrirRoda">✋ Gestos (Espaço)</button><button type="button" id="abrirManual" aria-pressed="false">📖 Manual (M)</button></div>
+<div id="roda" role="dialog" aria-label="Escolha o gesto" hidden></div>
+
+<div id="aviso" role="status" hidden><p></p><button type="button" hidden></button></div>
+<div id="barra" hidden>
+  <ul id="falando"></ul>
+  <button type="button" id="mudo" aria-pressed="false">🎙️ Microfone (N)</button>
+  <button type="button" id="som">🔊 Volumes (L)</button>
+</div>
+
+<dialog id="config" aria-labelledby="configTitulo">
+  <form method="dialog">
+    <h2 id="configTitulo">Volume da galera</h2>
+    <div id="volumes"></div>
+    <label for="dispositivo">Seu microfone</label>
+    <select id="dispositivo"></select>
+    <label for="nivel">Fale algo: a barra tem que mexer</label>
+    <meter id="nivel" min="0" max="1" value="0"></meter>
+    <button class="principal">Pronto</button>
+  </form>
+</dialog>
+
+<script type="module">
+import { escolherAnfitriao } from './sala.js?v=1'
+import { criarBomba, estadoInicial, agir, CORES, FRUTAS, MODULOS, BRAILE, FASES, MAX_ERROS } from './bomba-regras.js?v=1'
+import { criarOficina, GESTOS, TEMPO_GESTO } from './bomba-cena.js?v=1'
+const $ = id => document.getElementById(id)
+const tela = $('tela')
+
+// O código fica depois do #: não é enviado para quem hospeda a página.
+const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+function lerCodigo(texto) {
+  const c = texto.split('#').pop().toUpperCase().replace(/[^A-Z0-9]/g, '')
+  return c.length === 6 ? c : null
+}
+const novoCodigo = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => LETRAS[b % LETRAS.length]).join('')
+let codigo = lerCodigo(location.hash)
+const convidado = !!codigo
+const textoEntrar = convidado ? 'Entrar na sala' : 'Criar sala'
+addEventListener('hashchange', () => location.reload())
+$('chamada').textContent = convidado ? 'Te chamaram pra desarmar a bomba. Põe seu nome e entra.' : 'Um não vê, um não ouve, um não fala. E tem uma bomba.'
+$('outra').hidden = convidado
+$('nome').value = localStorage.getItem('nome') ?? ''
+
+// ---------- Avisos ----------
+function aviso(texto, botao, aoClicar) {
+  $('aviso').hidden = !texto
+  $('aviso').firstElementChild.textContent = texto ?? ''
+  const b = $('aviso').lastElementChild
+  b.hidden = !botao
+  b.textContent = botao ?? ''
+  b.onclick = () => { aviso(); aoClicar?.(); tela.focus() }
+}
+function erroEntrada(texto) {
+  $('erro').textContent = texto
+  $('erro').hidden = !texto
+}
+function ocupar(texto) {
+  $('entrar').disabled = $('usar').disabled = !!texto
+  $('entrar').textContent = texto || textoEntrar
+}
+
+// ---------- Sala: quem é o anfitrião ----------
+// O anfitrião guarda a partida. Se ele sai, quem está há mais tempo assume com a cópia que tem.
+const pessoas = new Map() // peerId -> { nome, desde, anf, estado, stream, audio, ... }
+const desde = Date.now()
+let sala, canais, euId, meuNome, souAnf = false, anfitriao = null, tiveAnf = false, entrei = 0
+const oi = () => ({ nome: meuNome, desde, anf: souAnf, estado: !temMicrofone ? 'sem' : mudo ? 'mudo' : 'ligado' })
+const contar = target => canais.oi.send(oi(), target ? { target } : undefined).catch(console.error)
+
+function eleger() {
+  const gente = [{ id: euId, desde, anf: souAnf }, ...[...pessoas].filter(([, p]) => p.nome).map(([id, p]) => ({ id, desde: p.desde, anf: p.anf }))]
+  // Quem entra por convite espera um pouco antes de abrir a sala: a ligação com os outros demora.
+  const dono = escolherAnfitriao(gente, tiveAnf || Date.now() - entrei > 12000)
+  if (!dono) return aviso('Procurando a sala…')
+  tiveAnf = true
+  if (souAnf !== (dono === euId)) { souAnf = dono === euId; contar() }
+  if (dono === anfitriao) return
+  if (anfitriao === null && $('aviso').firstElementChild.textContent === 'Procurando a sala…') aviso()
+  anfitriao = dono
+  if (souAnf) { if (jogo.fase === 'espera') jogo.fase = 'sala'; conferirPapeis(); mandar() }
+}
+
+// ---------- Partida ----------
+const PAPEIS = {
+  cego: ['Cego', 'Só você mexe na bomba. Não enxerga cor nem tela.', 'Você é o CEGO: passe a mão na maleta pra sentir as peças e clique pra mexer. Fale o que sente!'],
+  surdo: ['Surdo', 'Vê a bomba e os gestos. Não ouve ninguém.', 'Você é o SURDO: conte em voz alta o que vê na bomba e o que o mudo mostra com a mão! A rodinha do mouse, ou um toque na tela, aproxima.'],
+  mudo: ['Mudo', 'Só você lê o manual. Ninguém te ouve: use os dedos.', 'Você é o MUDO: ache a resposta no manual (M abre e fecha) e mostre com a mão (Espaço) pro surdo!']
+}
+// fase: 'espera' (ainda sem notícia da sala) | 'sala' | 'jogo'. Só o anfitrião muda; os outros recebem pronto.
+let jogo = { fase: 'espera', nivel: 1, papeis: {}, semente: 0, est: null, erros: 0, resta: 0, resultado: null }
+let bomba = null, fimEm = 0, pintado = ''
+const meuPapel = () => jogo.papeis[euId]
+const nomeDe = id => id === euId ? meuNome : pessoas.get(id)?.nome
+const donoDe = papel => Object.keys(jogo.papeis).find(id => jogo.papeis[id] === papel)
+
+function mandar(target) {
+  jogo.resta = Math.max(0, fimEm - Date.now())
+  canais.estado.send(jogo, target ? { target } : undefined).catch(console.error)
+  if (!target) aplicar()
+}
+function receberEstado(d) {
+  if (!d || !['sala', 'jogo'].includes(d.fase) || !FASES[d.nivel - 1] || typeof d.papeis !== 'object') return
+  jogo = d
+  fimEm = Date.now() + d.resta
+  aplicar()
+}
+const pedir = d => souAnf ? receberPedido(euId, d) : anfitriao && canais.pedido.send(d, { target: anfitriao }).catch(console.error)
+
+function receberPedido(de, d) {
+  if (!souAnf || !nomeDe(de)) return
+  if (d?.t === 'papel' && jogo.fase === 'sala' && PAPEIS[d.p]) {
+    if (jogo.papeis[de] === d.p) delete jogo.papeis[de]
+    else if (!donoDe(d.p)) jogo.papeis[de] = d.p
+    mandar()
+  }
+  if (d?.t === 'mexer' && jogo.fase === 'jogo' && jogo.papeis[de] === 'cego') {
+    const r = agir(bomba, jogo.est, d.i, d.v)
+    if (!r) return
+    if (r === 'erro') jogo.erros++
+    jogo.som = { r, i: d.i, n: (jogo.som?.n ?? 0) + 1 }
+    if (jogo.erros >= MAX_ERROS) return acabar(false)
+    if (jogo.est.every(e => e.feito)) return acabar(true)
+    mandar()
+  }
+}
+function comecar() {
+  if (!souAnf || jogo.fase !== 'sala' || !Object.keys(PAPEIS).every(donoDe)) return
+  const semente = crypto.getRandomValues(new Uint32Array(1))[0] | 0
+  Object.assign(jogo, { fase: 'jogo', semente, est: estadoInicial(criarBomba(semente, jogo.nivel)), erros: 0, resultado: null, som: null })
+  fimEm = Date.now() + FASES[jogo.nivel - 1][1] * 1000
+  mandar()
+}
+function acabar(ganhou, motivo) {
+  const segundos = Math.max(0, Math.ceil((fimEm - Date.now()) / 1000))
+  jogo.resultado = { ganhou, motivo, nivel: jogo.nivel, segundos }
+  jogo.fase = 'sala'
+  jogo.papeis = {} // depois de cada bomba todo mundo escolhe de novo
+  if (ganhou) jogo.nivel = Math.min(FASES.length, jogo.nivel + 1)
+  localStorage.setItem('faseBomba', Math.max(Number(localStorage.getItem('faseBomba')) || 1, jogo.nivel))
+  mandar()
+}
+function conferirPapeis() { // alguém saiu: solta o papel e, no meio da bomba, para a partida
+  const foram = Object.keys(jogo.papeis).filter(id => !nomeDe(id))
+  if (!foram.length) return
+  for (const id of foram) delete jogo.papeis[id]
+  if (jogo.fase === 'jogo') acabar(false, 'Alguém saiu da sala. Bora de novo?')
+  else mandar()
+}
+
+let ultimoBip = 0, ultimoEnvio = 0
+function baterRelogio() {
+  if (souAnf && Date.now() - ultimoEnvio > 2000) { ultimoEnvio = Date.now(); mandar() } // de tempos em tempos manda tudo de novo: conserta quem perdeu algo
+  if (jogo.fase !== 'jogo') return
+  const resta = Math.max(0, fimEm - Date.now()), s = Math.ceil(resta / 1000), texto = [s / 60, s % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':')
+  cena.relogio(texto, jogo.erros)
+  if ($('relogio').dataset.t !== texto + jogo.erros) {
+    $('relogio').dataset.t = texto + jogo.erros
+    $('relogio').textContent = texto
+    $('relogio').append(Object.assign(document.createElement('i'), { textContent: '✖'.repeat(jogo.erros) }))
+  }
+  if (Date.now() - ultimoBip > (s <= 10 ? 390 : s <= 30 ? 590 : 990)) { ultimoBip = Date.now(); nota(s <= 30 ? 1200 : 880, 0.05, 'square', 0.03) }
+  if (souAnf && resta <= 0) acabar(false)
+}
+
+// Sons feitos na hora. O surdo não ouve nada, nem a bomba.
+function nota(f, dura, tipo = 'triangle', forca = 0.2, atraso = 0, ate = f) {
+  if (!audioCtx || (jogo.fase === 'jogo' && meuPapel() === 'surdo')) return
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + atraso
+  o.type = tipo
+  o.frequency.setValueAtTime(f, t)
+  o.frequency.exponentialRampToValueAtTime(ate, t + dura)
+  g.gain.setValueAtTime(forca, t)
+  g.gain.exponentialRampToValueAtTime(0.001, t + dura)
+  o.connect(g).connect(limite)
+  o.start(t)
+  o.stop(t + dura)
+}
+const SONS = {
+  ok: () => nota(520, 0.07, 'triangle', 0.2),
+  feito: () => [660, 880, 1175].forEach((f, i) => nota(f, 0.16, 'triangle', 0.25, i * 0.09)),
+  erro: () => nota(170, 0.4, 'sawtooth', 0.2, 0, 90),
+  ganhou: () => [523, 659, 784, 1047, 1319].forEach((f, i) => nota(f, 0.3, 'triangle', 0.25, i * 0.13)),
+  perdeu: () => { nota(160, 1.3, 'sawtooth', 0.35, 0, 28); nota(90, 1.6, 'square', 0.25, 0.05, 22) }
+}
+
+// Leva o estado para a tela. Só refaz o que mudou.
+let faseAntes = 'espera', somAntes = 0, papelAntes, bombaAntes = ''
+function aplicar() {
+  const eu = meuPapel(), jogando = jogo.fase === 'jogo'
+  if (jogando) {
+    if (faseAntes !== 'jogo' || bomba?.semente !== jogo.semente) {
+      bomba = Object.assign(criarBomba(jogo.semente, jogo.nivel), { semente: jogo.semente })
+      somAntes = jogo.som?.n ?? 0
+      bombaAntes = ''
+      papelAntes = 'novo'
+      $('config').close()
+      cena.comecar()
+    }
+    if (papelAntes !== eu) { cena.entrar(eu ?? null); bombaAntes = ''; papelAntes = eu; montarManual() }
+    if (bombaAntes !== JSON.stringify(jogo.est)) { bombaAntes = JSON.stringify(jogo.est); cena.bomba(bomba, jogo.est) }
+    if (jogo.som && jogo.som.n !== somAntes) { somAntes = jogo.som.n; SONS[jogo.som.r]?.(); if (jogo.som.r === 'erro') cena.errar(jogo.som.i) }
+  } else if (faseAntes === 'jogo') {
+    cena.entrar()
+    cena.fechar()
+    cena.bomba(null)
+    abrirRoda(false)
+    bomba = null
+    const r = jogo.resultado
+    if (r && !r.motivo) { SONS[r.ganhou ? 'ganhou' : 'perdeu'](); r.ganhou ? cena.festejar() : cena.explodir() }
+  }
+  faseAntes = jogo.fase
+  for (const [id, p] of pessoas) aplicarVolume(p, id)
+  pintarSala()
+}
+
+function pintarSala() {
+  if (!canais) return
+  const jogando = jogo.fase === 'jogo', eu = meuPapel(), todos = [euId, ...[...pessoas].filter(([, p]) => p.nome).map(([id]) => id)].sort()
+  const chave = JSON.stringify([jogo.fase, jogo.nivel, jogo.papeis, jogo.resultado, souAnf, todos.map(nomeDe)])
+  if (chave === pintado) return
+  pintado = chave
+  cena.gente(todos.filter(id => !jogando || id !== euId).map(id => ({ id, nome: nomeDe(id), papel: jogando ? jogo.papeis[id] : undefined })).filter(p => !jogando || p.papel))
+  for (const p in PAPEIS) document.body.classList.toggle(p, jogando && eu === p)
+  $('lobby').hidden = jogo.fase !== 'sala'
+  $('topo').hidden = !jogando
+  $('atalhos').hidden = !jogando || !eu
+  $('relogio').hidden = !!eu // quem joga só tem o relógio da maleta
+  $('abrirManual').hidden = eu !== 'mudo'
+  abrirManual(jogando && eu === 'mudo')
+  $('fazendo').hidden = true
+  if (!jogando || eu !== 'cego') $('dica').hidden = true
+  $('quem').textContent = eu ? PAPEIS[eu][2] : 'Você está assistindo. Quem joga não te ouve.'
+  if (jogando) return
+  const r = jogo.resultado
+  $('resultado').hidden = !r
+  $('resultado').className = r?.ganhou ? 'ganhou' : ''
+  if (r) $('resultado').textContent = r.motivo ?? (r.ganhou ? `Desarmaram a fase ${r.nivel} com ${r.segundos}s sobrando!${r.nivel === FASES.length ? ' Zeraram o jogo!' : ''}` : 'BUM! A bomba explodiu. Troquem os papéis e tentem de novo!')
+  $('codigoSala').textContent = codigo
+  for (const [p, b] of cartoes) {
+    const dono = donoDe(p)
+    b.classList.toggle('meu', dono === euId)
+    b.disabled = !!dono && dono !== euId
+    b.setAttribute('aria-pressed', dono === euId)
+    b.querySelector('em').textContent = dono ? (dono === euId ? 'Você' : nomeDe(dono) ?? '…') : 'Livre'
+  }
+  $('lista').textContent = `Na sala (${todos.length}): ${todos.map(nomeDe).join(', ')}`
+  const livres = Object.keys(PAPEIS).filter(p => !donoDe(p)).map(p => PAPEIS[p][0].toLowerCase())
+  $('faseTexto').textContent = `Fase ${jogo.nivel} de ${FASES.length}`
+  $('menos').hidden = $('mais').hidden = $('comecar').hidden = !souAnf
+  $('menos').disabled = jogo.nivel <= 1
+  $('mais').disabled = jogo.nivel >= Math.max(jogo.nivel, Number(localStorage.getItem('faseBomba')) || 1)
+  $('comecar').disabled = livres.length > 0
+  $('falta').textContent = todos.length < 3 ? `Precisa de 3 pessoas: falta${todos.length === 1 ? 'm 2' : ' 1'}.` : livres.length ? `Falta alguém ser: ${livres.join(', ')}.` : souAnf ? 'Tudo pronto!' : `Esperando ${nomeDe(anfitriao) ?? 'o dono da sala'} começar…`
+}
+const cartoes = Object.entries(PAPEIS).map(([p, [nome, texto]]) => {
+  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'papel' })
+  b.append(Object.assign(new Image(), { alt: '' }), Object.assign(document.createElement('b'), { textContent: nome }), Object.assign(document.createElement('span'), { textContent: texto }), document.createElement('em'))
+  b.onclick = () => pedir({ t: 'papel', p })
+  return [p, b]
+})
+$('papeis').append(...cartoes.map(([, b]) => b))
+$('comecar').onclick = comecar
+const mudarFase = n => { if (souAnf && jogo.fase === 'sala' && FASES[jogo.nivel - 1 + n]) { jogo.nivel += n; mandar() } }
+$('menos').onclick = () => mudarFase(-1)
+$('mais').onclick = () => mudarFase(1)
+$('copiar').onclick = async () => {
+  try { await navigator.clipboard.writeText(location.href) } catch { return prompt('Copie o convite:', location.href) }
+  $('copiar').textContent = 'Copiado!'
+  setTimeout(() => { $('copiar').textContent = 'Copiar convite' }, 1500)
+}
+$('whats').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(`Bora desarmar uma bomba? Entra na Banana Bomba: ${location.href}`), '_blank', 'noopener')
+
+// ---------- Manual do mudo ----------
+const NOME_COR = { vermelho: 'Vermelho', azul: 'Azul', amarelo: 'Amarelo', verde: 'Verde', branco: 'Branco', apagada: 'Apagada' }
+const SETA = { cima: '⬆', baixo: '⬇', esquerda: '⬅', direita: '➡' }
+const etiqueta = c => `<span class="cor" style="background:${CORES[c]};color:${['amarelo', 'branco'].includes(c) ? '#542b1a' : '#fff'}">${NOME_COR[c]}</span>`
+const pontos = n => `<span class="braile">${[0, 1, 2].flatMap(l => [0, 1].map(c => `<i class="${BRAILE[n].some(([x, y]) => x === c && y === l) ? 'sim' : ''}"></i>`)).join('')}</span>`
+const linhas = (cabeca, corpo) => `<table><tr>${cabeca.map(c => `<th>${c}</th>`).join('')}</tr>${corpo.map(l => `<tr>${l.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`
+// Desenho de cada peça na folha da esquerda, no traço de caneta
+const CAIXA = '<rect x="4" y="4" width="192" height="112" rx="14"/>', LAMPADA = (x, y) => `<circle cx="${x}" cy="${y}" r="9"/><path d="M${x - 4} ${y + 9}v6h8v-6M${x} ${y - 14}v-5M${x - 13} ${y - 8}l-4-3M${x + 13} ${y - 8}l4-3"/>`
+const DESENHOS = {
+  fios: [30, 58, 86, 114].map(x => `<circle cx="${x}" cy="24" r="7"/><circle cx="${x}" cy="96" r="7"/><path d="M${x - 4} 30q-7 30 0 60M${x + 4} 30q-7 30 0 60"/>`).join('') + LAMPADA(162, 62),
+  botao: '<circle cx="76" cy="60" r="38"/><circle cx="76" cy="55" r="28"/><rect x="134" y="80" width="44" height="22" rx="6"/>' + LAMPADA(156, 44),
+  setas: '<path d="M70 14l17 21H53zM70 106l17-21H53zM20 60l21-17v34zM120 60l-21-17v34z"/><circle cx="70" cy="60" r="11"/><circle cx="152" cy="82" r="4"/><circle cx="168" cy="82" r="4"/><circle cx="152" cy="98" r="4"/>' + LAMPADA(160, 42),
+  chaves: [28, 66, 104, 142].map((x, i) => `<rect x="${x}" y="46" width="22" height="56" rx="8"/><rect x="${x + 3}" y="${i % 2 ? 74 : 50}" width="16" height="24" rx="5"/><circle cx="${x + 11}" cy="28" r="7"/>`).join('') + '<rect x="172" y="82" width="16" height="20" rx="4"/>',
+  senha: '<rect x="18" y="26" width="72" height="66" rx="8"/><circle cx="42" cy="58" r="11"/><circle cx="68" cy="58" r="11"/>' + [0, 1, 2].flatMap(l => [0, 1, 2].map(c => `<rect x="${106 + c * 27}" y="${20 + l * 28}" width="21" height="22" rx="4"/>`)).join(''),
+  luzes: [0, 1, 2, 3].map(i => `<rect x="${20 + i * 34}" y="66" width="26" height="32" rx="6"/>`).join('') + '<circle cx="166" cy="74" r="4"/><circle cx="180" cy="74" r="4"/><circle cx="166" cy="90" r="4"/>' + LAMPADA(86, 38)
+}
+const PAGINAS = {
+  fios: m => [`Olhe a linha da cor da <b>lâmpada</b>. Vá da esquerda pra direita: a <b>primeira cor que existir</b> na bomba é o fio pra cortar. Se tiver dois dessa cor, corta o da esquerda.`, `${linhas(['Lâmpada', 'Cortar'], Object.entries(m).map(([l, f]) => [etiqueta(l), f.map(etiqueta).join(' ')]))}<p>Mostre com os dedos qual fio é, contando da esquerda.</p>`],
+  botao: m => [`A cor da <b>lâmpada</b> diz quantas vezes apertar o botão grande. Depois, OK. A cor muda: são 3 vezes.`, `${linhas(['Lâmpada', 'Apertar'], Object.entries(m).map(([l, n]) => [etiqueta(l), `<b class="grande">${n}</b>`]))}`],
+  setas: m => [`O cego sente o <b>número em braile</b>, o surdo vê a <b>lâmpada</b>. Aponte a seta certa. São 3 vezes.`, `${linhas(['', ...[1, 2, 3, 4, 5, 6].map(n => `${n}<br>${pontos(n)}`)], Object.entries(m).map(([l, d]) => [etiqueta(l), ...d.map(x => `<span class="grande">${SETA[x]}</span>`)]))}`],
+  chaves: m => [`Para cada chave, veja a <b>lâmpada em cima dela</b>. Deixe todas certas e só depois aperte OK.`, `${linhas(['Lâmpada', 'Chave 1', 'Chave 2', 'Chave 3', 'Chave 4'], Object.entries(m).map(([l, c]) => [etiqueta(l), ...c.map(x => `<span class="grande">${x ? '⬆' : '⬇'}</span>`)]))}`],
+  senha: m => [`Na telinha aparecem <b>duas frutas</b>. Digite os 2 números da primeira e depois os 2 da segunda. Errou, começa de novo.`, `${linhas(['Fruta', 'Números', 'Fruta', 'Números'], [0, 1, 2, 3].map(i => [i, i + 4].flatMap(n => [`<span class="grande">${FRUTAS[n]}</span>`, `<b class="grande">${m[FRUTAS[n]].join(' ')}</b>`])))}`],
+  luzes: m => [`A lâmpada <b>pisca 4 cores</b>. O cego sente o <b>número em braile</b>: veja se é par ou ímpar. Troque cada cor pelo botão (1 a 4), na ordem. Errou, começa de novo.`, `${linhas(['Cor', 'Número par', 'Número ímpar'], Object.keys(m.par).map(c => [etiqueta(c), `<b class="grande">${m.par[c]}</b>`, `<b class="grande">${m.impar[c]}</b>`]))}<p>Braile: ${[1, 2, 3, 4, 5, 6].map(n => `${n} ${pontos(n)}`).join(' &nbsp; ')}</p>`]
+}
+const ORDEM = Object.keys(MODULOS)
+let pagina = 0
+function virarPara(n) {
+  n = (n + ORDEM.length) % ORDEM.length
+  const tipo = ORDEM[n], [texto, tabela] = PAGINAS[tipo](bomba.manual[tipo]), livro = $('livro')
+  livro.className = ''
+  livro.offsetWidth // recomeça a animação de virar a folha
+  livro.className = n === pagina ? '' : n > pagina ? 'vira' : 'volta'
+  if (n !== pagina) nota(300, 0.07, 'sawtooth', 0.03, 0, 900)
+  pagina = n
+  // Só texto nosso: nada aqui vem de outra pessoa
+  $('esq').innerHTML = `<h2>${MODULOS[tipo]}</h2><svg viewBox="0 0 200 120" aria-hidden="true">${CAIXA}${DESENHOS[tipo]}</svg><p>${texto}</p>`
+  $('dir').innerHTML = tabela
+  $('esq').scrollTop = $('dir').scrollTop = 0
+  ;[...$('abas').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n))
+}
+$('abas').append(...ORDEM.map((tipo, i) => Object.assign(document.createElement('button'), { type: 'button', textContent: MODULOS[tipo], onclick: () => virarPara(i) })))
+function montarManual() { if (meuPapel() === 'mudo') virarPara(0) }
+function abrirManual(abre) { $('manual').hidden = !abre; $('abrirManual').setAttribute('aria-pressed', abre) }
+$('abrirManual').onclick = () => { abrirManual($('manual').hidden); tela.focus() }
+
+// ---------- Gestos ----------
+let fazendoAte
+function gesticular(nome) {
+  abrirRoda(false)
+  if (jogo.fase !== 'jogo' || !meuPapel()) return
+  cena.gesto(null, nome)
+  canais.gesto.send(nome).catch(console.error)
+  const g = GESTOS[nome]
+  $('fazendo').hidden = false
+  $('fazendo').firstElementChild.textContent = g.icone
+  $('fazendo').querySelector('b').textContent = `Você está mostrando: ${g.nome}`
+  $('fazendo').querySelector('small').textContent = ['esquerda', 'direita'].includes(nome) ? 'O lado é o do cego, de frente pra bomba' : ''
+  clearTimeout(fazendoAte)
+  fazendoAte = setTimeout(() => { $('fazendo').hidden = true }, TEMPO_GESTO * 1000)
+}
+// Primeiro a folha rasgada (números ou mãos), depois a roda com as opções
+function abrirRoda(qual) {
+  $('roda').hidden = !qual
+  if (!qual) return
+  const d = document.createElement('div')
+  if (qual === true) for (const [classe, icone, texto] of [['numeros', '🔢', 'Número'], ['maos', '👋', 'Gesto']]) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'metade ' + classe, textContent: icone, onclick: () => abrirRoda(classe) })
+    b.append(Object.assign(document.createElement('small'), { textContent: texto }))
+    d.append(b)
+  } else {
+    const nomes = qual === 'numeros' ? Object.keys(GESTOS).filter(n => n > 0) : ['cima', 'sim', 'direita', 'nao', 'baixo', 'repete', 'esquerda', 'espera'] // cada seta fica do lado para onde aponta
+    nomes.forEach((n, i) => {
+      const g = GESTOS[n], a = (i + (qual === 'numeros' ? 0.5 : 0)) / nomes.length * Math.PI * 2, b = Object.assign(document.createElement('button'), { type: 'button', textContent: g.icone, onclick: () => { gesticular(n); tela.focus() } })
+      if (qual !== 'numeros') b.append(Object.assign(document.createElement('small'), { textContent: g.nome }))
+      b.setAttribute('aria-label', g.nome)
+      b.style.left = 50 + Math.sin(a) * 40 + '%'
+      b.style.top = 50 - Math.cos(a) * 40 + '%'
+      d.append(b)
+    })
+  }
+  $('roda').replaceChildren(d)
+}
+$('abrirRoda').onclick = () => { abrirRoda(true); $('abrirRoda').blur() }
+$('roda').onclick = e => { if (e.target.tagName !== 'BUTTON' && !e.target.closest('button')) abrirRoda(false) }
+tela.addEventListener('contextmenu', e => { e.preventDefault(); if (jogo.fase === 'jogo' && meuPapel()) abrirRoda(true) })
+addEventListener('keydown', e => {
+  if (jogo.fase !== 'jogo' || !meuPapel() || e.repeat || e.ctrlKey || e.altKey || e.metaKey || $('config').open) return
+  const mudoLendo = meuPapel() === 'mudo'
+  const faz = {
+    Space: () => abrirRoda($('roda').hidden), Escape: () => abrirRoda(false),
+    ...mudoLendo && { KeyM: () => abrirManual($('manual').hidden), KeyA: () => virarPara(pagina - 1), KeyD: () => virarPara(pagina + 1) }
+  }[e.code]
+  const nome = Object.keys(GESTOS).find(n => GESTOS[n].tecla === e.code || GESTOS[n].tecla === e.code.replace('Numpad', 'Digit'))
+  if (faz || nome) { e.preventDefault(); faz ? faz() : gesticular(nome) }
+})
+
+// ---------- O cego mexendo na bomba ----------
+let sentindo = ''
+const noDedo = matchMedia('(pointer: coarse)').matches
+const cena = criarOficina(tela)
+cena.fora.mirar = (a, x, y) => {
+  $('dica').hidden = !a
+  if (a) {
+    $('dica').textContent = a.nome + (noDedo ? ' (toque de novo pra apertar)' : '')
+    $('dica').style.left = Math.min(innerWidth - $('dica').offsetWidth / 2 - 6, Math.max($('dica').offsetWidth / 2 + 6, x)) + 'px'
+    $('dica').style.top = y + 'px'
+  }
+  const chave = a ? `${a.i} ${a.valor}` : ''
+  if (chave === sentindo) return
+  sentindo = chave
+  const onde = a && [a.i, a.valor]
+  cena.dedo(onde)
+  canais?.dedo.send(onde ?? 0).catch(console.error)
+}
+cena.fora.tocar = a => {
+  if (jogo.fase !== 'jogo') return
+  cena.dedo([a.i, a.valor], true)
+  canais.dedo.send([a.i, a.valor, 1]).catch(console.error)
+  pedir({ t: 'mexer', i: a.i, v: a.valor })
+}
+document.fonts.load('900 40px "Grandstander Variable"').catch(() => {}).then(() => {
+  for (const [p, b] of cartoes) b.querySelector('img').src = cena.retrato(p)
+  ocupar('')
+})
+
+// ---------- Voz ----------
+let audioCtx, limite, microfone, temMicrofone = false, mudo = false
+let volumes = {}
+try { volumes = JSON.parse(localStorage.getItem('volumes')) ?? {} } catch {}
+const silenciados = new Set()
+const volumeDe = nome => Number.isFinite(volumes[nome]) ? Math.min(3, Math.max(0, volumes[nome])) : 1
+const faixaViva = t => t?.kind === 'audio' && t.readyState === 'live' && !t.muted
+const comSom = s => !!s?.getAudioTracks().some(faixaViva)
+
+// Na partida: o surdo não ouve ninguém, o mudo não é ouvido, e quem só assiste não atrapalha quem joga.
+function ouco(id) {
+  if (jogo.fase !== 'jogo') return true
+  const eu = jogo.papeis[euId], ele = jogo.papeis[id]
+  return eu !== 'surdo' && ele !== 'mudo' && (!eu || !!ele)
+}
+function aplicarVolume(p, id) {
+  if (!p.ganho) return
+  const v = silenciados.has(p.nome) || !ouco(id) ? 0 : volumeDe('*') * volumeDe(p.nome)
+  p.ganho.gain.setTargetAtTime(v, audioCtx.currentTime, 0.05)
+}
+
+function ouvir(id, p, stream) {
+  if (p.stream === stream) return
+  p.stream = stream
+  p.fonte?.disconnect()
+  if (!p.ganho) {
+    p.ganho = audioCtx.createGain()
+    p.analisador = audioCtx.createAnalyser()
+    p.ganho.connect(limite)
+    p.audio = new Audio() // mudo: só mantém a voz chegando (o Chrome exige)
+    p.audio.muted = true
+  }
+  if (stream.getAudioTracks().length) {
+    p.fonte = audioCtx.createMediaStreamSource(stream)
+    p.fonte.connect(p.analisador)
+    p.fonte.connect(p.ganho)
+  }
+  p.audio.srcObject = stream
+  p.audio.play().catch(() => {})
+  aplicarVolume(p, id)
+}
+
+function enviarVoz(target, tentativa = 1) {
+  const enviado = microfone
+  sala.addStream(enviado, target && { target }).catch(e => {
+    console.error(e)
+    if (tentativa < 3) setTimeout(() => { if (microfone === enviado) enviarVoz(target, tentativa + 1) }, 1500)
+  })
+}
+
+const falhas = new Map()
+function vigiarVozes() { // voz que não chegou: pede para mandar de novo
+  for (const [id, { connection }] of Object.entries(sala.getPeers())) {
+    const p = pessoas.get(id)
+    if (!p?.nome) continue
+    if (!comSom(p.stream)) {
+      const faixa = connection?.getReceivers().map(r => r.track).find(faixaViva)
+      if (faixa) ouvir(id, p, new MediaStream([faixa]))
+    }
+    const vezes = p.estado !== 'sem' && !comSom(p.stream) ? (falhas.get(id) ?? 0) + 1 : 0
+    falhas.set(id, vezes)
+    if (vezes >= 8 && vezes <= 28 && vezes % 4 === 0) canais.pedido.send({ t: 'voz' }, { target: id }).catch(console.error)
+    if (vezes === 28) aviso(`O som de ${p.nome} não está chegando. Peça para sair e entrar de novo.`, 'Entendi')
+  }
+}
+
+const MOTIVOS = {
+  NotAllowedError: 'O microfone está bloqueado. Clique no ícone ao lado do endereço do site e permita o microfone.',
+  NotFoundError: 'Não achei nenhum microfone. Conecte um fone com microfone.',
+  NotReadableError: 'Outro programa está segurando o microfone. Feche o programa e tente de novo.'
+}
+let pedidoMic = 0
+async function ligarMicrofone(dispositivo = localStorage.getItem('microfone')) {
+  const pedido = ++pedidoMic, filtros = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+  let novo, erro
+  for (const audio of [...(dispositivo ? [{ ...filtros, deviceId: { exact: dispositivo } }] : []), filtros, true]) {
+    try { novo = await navigator.mediaDevices.getUserMedia({ audio }); break } catch (e) { erro = e; if (e.name === 'NotAllowedError') break }
+  }
+  if (pedido !== pedidoMic) return novo?.getTracks().forEach(t => t.stop())
+  if (!novo) return temMicrofone || aviso(MOTIVOS[erro?.name] ?? 'O microfone não ligou. Tente no Chrome.', 'Tentar de novo', () => ligarMicrofone())
+  const antigo = microfone
+  microfone = novo
+  temMicrofone = true
+  meuSom.fonte?.disconnect()
+  meuSom.fonte = audioCtx.createMediaStreamSource(novo)
+  meuSom.fonte.connect(meuSom.analisador)
+  novo.getAudioTracks()[0].onended = () => { if (microfone === novo) { temMicrofone = false; mostrarMudo(); ligarMicrofone() } }
+  mostrarMudo()
+  if (canais) { sala.removeStream(antigo); enviarVoz(); contar() }
+  antigo.getTracks().forEach(t => t.stop())
+  listarMicrofones()
+}
+async function listarMicrofones() {
+  const lista = (await navigator.mediaDevices?.enumerateDevices?.() ?? []).filter(d => d.kind === 'audioinput' && d.deviceId)
+  $('dispositivo').replaceChildren(...lista.map((d, i) => new Option(d.label || `Microfone ${i + 1}`, d.deviceId)))
+  const atual = temMicrofone && microfone.getAudioTracks()[0]?.getSettings().deviceId
+  if (atual) $('dispositivo').value = atual
+}
+$('dispositivo').onchange = e => { localStorage.setItem('microfone', e.target.value); ligarMicrofone(e.target.value) }
+
+function mostrarMudo() {
+  microfone.getAudioTracks().forEach(t => { t.enabled = !mudo })
+  const fora = mudo || !temMicrofone
+  $('mudo').setAttribute('aria-pressed', fora)
+  $('mudo').textContent = !temMicrofone ? '🎙️ Ligar microfone (N)' : mudo ? '🔇 Você está mudo (N)' : '🎙️ Microfone (N)'
+}
+function trocarMudo() {
+  if (!temMicrofone) return ligarMicrofone()
+  mudo = !mudo
+  mostrarMudo()
+  contar()
+}
+
+const meuSom = {}
+let falandoAntes = ''
+function medirVozes() {
+  const amostras = new Float32Array(1024)
+  const nivel = a => { a.getFloatTimeDomainData(amostras); return Math.sqrt(amostras.reduce((s, x) => s + x * x, 0) / amostras.length) }
+  if ($('config').open) $('nivel').value = Math.min(1, nivel(meuSom.analisador) * 8)
+  for (const [id, p] of pessoas) if (p.analisador) cena.volume(id, p.estado === 'ligado' ? nivel(p.analisador) : 0)
+  const quem = [...pessoas.values()].filter(p => p.nome && p.analisador && p.ganho.gain.value > 0.03 && nivel(p.analisador) > 0.015)
+  const chave = quem.map(p => p.nome).join()
+  if (chave === falandoAntes) return
+  falandoAntes = chave
+  $('falando').replaceChildren(...quem.map(p => Object.assign(document.createElement('li'), { textContent: '🔊 ' + p.nome })))
+}
+
+// ---------- Painel de volume ----------
+function cartao(chave, titulo) {
+  const c = document.createElement('div'), nome = document.createElement('b'), numero = document.createElement('output')
+  const barra = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 300, step: 10 })
+  const botao = Object.assign(document.createElement('button'), { type: 'button', hidden: chave === '*' })
+  c.className = 'jogador'
+  nome.textContent = titulo
+  barra.setAttribute('aria-label', 'Volume: ' + titulo)
+  botao.setAttribute('aria-label', 'Silenciar ' + titulo)
+  const pintar = () => {
+    const quieto = silenciados.has(chave)
+    barra.value = volumeDe(chave) * 100
+    numero.textContent = quieto ? 'mudo' : barra.value + '%'
+    botao.textContent = quieto ? '🔇' : '🔊'
+    botao.setAttribute('aria-pressed', quieto)
+    for (const [id, p] of pessoas) aplicarVolume(p, id)
+  }
+  barra.oninput = () => { volumes[chave] = barra.value / 100; silenciados.delete(chave); localStorage.setItem('volumes', JSON.stringify(volumes)); pintar() }
+  botao.onclick = () => { silenciados.delete(chave) || silenciados.add(chave); pintar() }
+  c.append(nome, numero, botao, barra)
+  pintar()
+  return c
+}
+function desenharVolumes() {
+  if ($('config').open) $('volumes').replaceChildren(cartao('*', 'Todo mundo'), ...[...pessoas.values()].filter(p => p.nome).map(p => cartao(p.nome, p.nome)))
+}
+function abrirConfig() {
+  listarMicrofones()
+  $('config').showModal()
+  desenharVolumes()
+}
+$('config').onclose = () => tela.focus()
+$('som').onclick = abrirConfig
+$('mudo').onclick = () => { trocarMudo(); tela.focus() }
+addEventListener('keydown', e => {
+  if (!canais || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return
+  if (e.code === 'KeyL') $('config').open ? $('config').close() : abrirConfig()
+  if (e.code === 'KeyN' && !$('config').open) trocarMudo()
+}, true)
+
+// ---------- Entrar ----------
+$('entrada').onsubmit = e => { e.preventDefault(); entrar(codigo ?? novoCodigo(), !codigo) }
+$('usar').onclick = () => {
+  const c = lerCodigo($('codigo').value)
+  if (!c) { erroEntrada('O código da sala tem 6 letras e números.'); return $('codigo').focus() }
+  entrar(c, false)
+}
+$('codigo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('usar').click() } }
+function lerNome() {
+  meuNome = $('nome').value.trim()
+  if (!meuNome) { erroEntrada('Falta o seu nome.'); return $('nome').focus() }
+  localStorage.setItem('nome', meuNome)
+  erroEntrada('')
+  return true
+}
+async function entrar(escolhido, criando) {
+  if (!lerNome()) return
+  ocupar('Clique em Permitir o microfone…')
+  if (!audioCtx) {
+    audioCtx = new AudioContext()
+    limite = new DynamicsCompressorNode(audioCtx, { threshold: -6, knee: 6, ratio: 20, attack: 0.003, release: 0.2 })
+    limite.connect(audioCtx.destination)
+    meuSom.analisador = audioCtx.createAnalyser()
+    microfone = audioCtx.createMediaStreamDestination().stream
+  }
+  audioCtx.resume().catch(() => {})
+  if (!temMicrofone) await Promise.race([ligarMicrofone(), new Promise(ok => setTimeout(ok, 10000))])
+  ocupar('Entrando…')
+  try {
+    const { joinRoom } = await import('https://esm.run/trystero@0.27.0').catch(() => import('https://esm.sh/trystero@0.27.0'))
+    // shortcut: sem servidor TURN, redes muito fechadas não conectam; pôr turnConfig se isso acontecer.
+    sala ??= joinRoom({ appId: 'banana-bomba-party', password: escolhido, identity: 'none' }, escolhido)
+    euId = (await sala.getSelf()).peerId
+  } catch (erro) {
+    console.error(erro)
+    await sala?.leave().catch(() => {})
+    sala = null
+    erroEntrada('Não deu para entrar. Confira sua internet e tente de novo.')
+    return ocupar('')
+  }
+  codigo = escolhido
+  history.replaceState(null, '', '#' + codigo)
+  $('entrada').hidden = true
+  $('barra').hidden = false
+  tela.focus()
+  mostrarMudo()
+  souAnf = tiveAnf = criando
+  entrei = Date.now()
+  if (criando) jogo.fase = 'sala'
+  const canal = Object.fromEntries(['oi', 'pedido', 'estado', 'gesto', 'dedo'].map(n => [n, sala.makeAction(n)]))
+
+  const pessoa = id => pessoas.get(id) ?? pessoas.set(id, {}).get(id)
+  canal.oi.onMessage((d, { peerId }) => {
+    const p = pessoa(peerId)
+    p.nome = String(d?.nome ?? '').trim().slice(0, 16) || 'Amigo'
+    p.desde = Number(d?.desde) || Infinity
+    p.anf = d?.anf === true
+    p.estado = d?.estado
+    aplicarVolume(p, peerId)
+    desenharVolumes()
+    eleger()
+    if (souAnf) mandar(peerId)
+    pintarSala()
+  })
+  canal.pedido.onMessage((d, { peerId }) => {
+    if (d?.t !== 'voz') return receberPedido(peerId, d)
+    sala.removeStream(microfone, { target: peerId })
+    enviarVoz(peerId)
+  })
+  canal.estado.onMessage((d, { peerId }) => { if (peerId === anfitriao && !souAnf) receberEstado(d) })
+  canal.gesto.onMessage((g, { peerId }) => cena.gesto(peerId, g))
+  canal.dedo.onMessage((d, { peerId }) => { if (jogo.papeis[peerId] === 'cego') cena.dedo(Array.isArray(d) ? d : null, d?.[2]) })
+  canais = canal
+  sala.onPeerStream((stream, { peerId }) => {
+    const p = pessoa(peerId)
+    if (!comSom(p.stream) || comSom(stream)) ouvir(peerId, p, stream)
+  }, { replay: true })
+  sala.onPeerJoin(({ peerId }) => { contar(peerId); enviarVoz(peerId) }, { replay: true })
+  sala.onPeerLeave(({ peerId }) => {
+    const p = pessoas.get(peerId)
+    if (!p) return
+    p.audio?.pause()
+    p.fonte?.disconnect()
+    p.ganho?.disconnect()
+    pessoas.delete(peerId)
+    if (peerId === anfitriao) anfitriao = null
+    desenharVolumes()
+    eleger()
+    if (souAnf) conferirPapeis()
+    pintarSala()
+  })
+  sala.onError(erro => {
+    console.error(erro)
+    if (erro.code === 'peer-connect-failed') aviso('A rede de alguém bloqueou a ligação. Essa pessoa deve trocar de rede: do Wi-Fi para o 4G, ou o contrário.', 'Entendi')
+  })
+  eleger()
+  setInterval(eleger, 1000)
+  setInterval(baterRelogio, 200)
+  setInterval(vigiarVozes, 1000)
+  setInterval(medirVozes, 100)
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => { listarMicrofones(); if (!temMicrofone) ligarMicrofone() })
+}
+addEventListener('pagehide', () => sala?.leave())
+document.addEventListener('click', () => audioCtx?.resume())
+</script>
+</body>
+</html>

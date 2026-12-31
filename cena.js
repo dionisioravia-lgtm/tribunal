@@ -157,6 +157,8 @@ function caraTriste(g) {
   g.fillStyle = '#f08aa6'; g.beginPath(); g.ellipse(90, 104, 9, 13, 0, 0, 7); g.fill()
 }
 
+export { THREE, FONTE, cor, liso, modelo, textura } // a Banana Bomba usa os mesmos bonecos
+
 export function criarCena(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
