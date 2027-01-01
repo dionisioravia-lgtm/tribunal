@@ -89,9 +89,9 @@ const reboco = (c, p = 'vec2(vMundo.x + vMundo.z, vMundo.y)', extra) => pintado(
   diffuseColor.rgb = ${glsl(c)} * (0.86 + 0.2 * (nuvem(p) * 0.6 + nuvem(p * 2.3) * 0.4));`)
 
 // Modelos exportados do projeto Godot: [tamanho do cabeçalho][JSON][posições, índices, normais, cores]
-async function carregarModelos() {
-  const r = await fetch(new URL('./bonecos.bin', import.meta.url))
-  if (!r.ok) throw new Error('bonecos.bin: ' + r.status)
+async function carregarModelos(arquivo) {
+  const r = await fetch(new URL(arquivo, import.meta.url))
+  if (!r.ok) throw new Error(arquivo + ': ' + r.status)
   const b = await r.arrayBuffer()
   const inicio = 4 + new DataView(b).getUint32(0, true)
   const linear = Float32Array.from({ length: 256 }, (_, i) => cor([i / 255, 0, 0]).r)
@@ -112,7 +112,8 @@ async function carregarModelos() {
   }
   return modelos
 }
-const modelos = await carregarModelos()
+const modelos = await carregarModelos('./bonecos.bin')
+export const juntarModelos = async arquivo => Object.assign(modelos, await carregarModelos(arquivo))
 const pintura = new THREE.MeshLambertMaterial({ vertexColors: true })
 
 function modelo(nome, tintas = {}) {

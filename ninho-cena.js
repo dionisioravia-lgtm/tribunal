@@ -1,27 +1,18 @@
 // Mundo 3D do Ninho Caótico, visto de cima e meio de lado. Bonecos e peças vêm do kart-cena.js (os mesmos de todos os jogos).
-import { THREE } from './cena.js?v=10'
-import { peca, caixa, grupo, pintar, aceso, G, nomeTex, piloto } from './kart-cena.js?v=2'
+import { THREE } from './cena.js?v=11'
+import { peca, caixa, grupo, pintar, G, nomeTex, piloto, pronta, forma } from './kart-cena.js?v=3'
 import { ALTURA, NINHO, BRACO, tomateEm, ventoEm, noPiso } from './ninho-fisica.js?v=1'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, Q = Math.PI / 2
 export const ROUPAS = ['#e23b30', '#2f6fe0', '#38a84f', '#8b4fd0']
-const ovoGeo = new THREE.SphereGeometry(1, 24, 18)
-{ const p = ovoGeo.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { const k = 1 - p.getY(i) * 0.18; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k) } ovoGeo.computeVertexNormals() }
-const aro = new THREE.TorusGeometry(1, 0.13, 8, 26), tigela = new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, Q, Q)
+const aro = new THREE.TorusGeometry(1, 0.13, 8, 26)
 
 function fazerNinho(pai) {
-  const g = grupo(pai), palha = ['#8a5a2e', '#a8703a', '#6f4522', '#c08a4a']
-  const fundo = peca(g, tigela, new THREE.MeshLambertMaterial({ color: '#8a5a2e', side: THREE.DoubleSide }), [NINHO, 0.34, NINHO], [0, 0, 0])
-  const borda = [0, 1, 2].map(i => peca(g, aro, i === 2 ? new THREE.MeshLambertMaterial({ color: palha[3] }) : pintar(palha[i]), [NINHO - 0.06 + i * 0.03, NINHO - 0.06 + i * 0.03, 0.8], [0, -0.14 + i * 0.075, 0], [Q, 0, i]))
-  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + (i % 3) * 0.1; peca(g, G.cubo, pintar(palha[i % 4]), [0.035, 0.035, 0.5 + (i % 4) * 0.08], [Math.cos(a) * NINHO, -0.06 + (i % 3) * 0.05, Math.sin(a) * NINHO], [(i % 5 - 2) * 0.16, -a + (i % 2 ? 0.45 : -0.5), 0]) }
-  return { g, fundo, aviso: borda[2].material }
+  const g = pronta(pai, 'ninho', '#c08a4a'), aviso = new THREE.MeshLambertMaterial({ color: '#c08a4a', vertexColors: true })
+  for (const m of g.children) if (m.material.color.getHexString() !== 'ffffff') m.material = aviso // só a palha de cima fica vermelha
+  return { g, aviso }
 }
-function fazerOvo(pai) {
-  const g = grupo(pai)
-  peca(g, ovoGeo, new THREE.MeshLambertMaterial({ color: '#fff3dc', emissive: '#4a3f30' }), [0.27, 0.35, 0.27], [0, 0, 0])
-  for (const [a, y] of [[0, 0.1], [1.4, -0.08], [2.6, 0.14], [3.9, 0], [5.1, -0.12], [5.6, 0.18]]) { const r = Math.sqrt(1 - (y / 0.35) ** 2) * 0.26 * (y > 0 ? 1 - y * 0.5 : 1); peca(g, G.bola, pintar('#e08a4a'), [0.05, 0.05, 0.05], [Math.cos(a) * r, y, Math.sin(a) * r]) }
-  return g
-}
+const fazerOvo = pai => pronta(pai, 'ovo')
 
 export function criarPalco(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
@@ -50,45 +41,52 @@ export function criarPalco(canvas) {
     mundo = grupo(cena)
     rolos = []; sopros = []; bandeiras = []; salvo = 0
     const espalhar = (g, lista, tons, sombra) => {
-      const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial(), lista.length), o = new THREE.Object3D()
-      lista.forEach(([x, y, z, l, a, p, t = 0], i) => { o.position.set(x, y, z); o.scale.set(l, a, p); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color(tons[t % tons.length])) })
+      const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: !!g.attributes.color }), lista.length), o = new THREE.Object3D()
+      lista.forEach(([x, y, z, l, a, p, t = 0, giro = 0], i) => { o.position.set(x, y, z); o.scale.set(l, a, p); o.rotation.y = giro; o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color(tons[t % tons.length])) })
       m.receiveShadow = true; m.castShadow = sombra; m.frustumCulled = false
       mundo.add(m)
     }
-    const quadros = new Map(), tocos = []
+    const quadros = new Map(), tocos = [], tabuas = [], beiradas = []
     for (const [x0, z0, x1, z1] of f.piso) {
       const ponte = x1 - x0 < 2.5, l = x1 - x0, p = z1 - z0
       peca(mundo, G.cubo, pintar('#8a5a34'), [l, 1.1, p], [(x0 + x1) / 2, -0.62, (z0 + z1) / 2])
-      if (ponte) for (let z = z0 + 0.25; z < z1; z += 0.5) peca(mundo, G.cubo, pintar(Math.round(z * 2) % 2 ? '#c98f52' : '#b67c42'), [l + 0.12, 0.14, 0.46], [(x0 + x1) / 2, -0.07, z]).castShadow = false
+      if (ponte) for (let z = z0 + 0.25; z < z1; z += 0.5) tabuas.push([(x0 + x1) / 2, 0, z, l + 0.12, 1, 1.06, Math.abs(Math.round(z * 2))])
       else {
         peca(mundo, G.cubo, pintar('#7cc752'), [l, 0.14, p], [(x0 + x1) / 2, -0.07, (z0 + z1) / 2]).castShadow = false
         for (let x = Math.ceil(x0); x + 1 <= x1 + 0.01; x++) for (let z = Math.ceil(z0); z + 1 <= z1 + 0.01; z++) if ((x + z) % 2) quadros.set(x + ',' + z, [x + 0.5, 0.004, z + 0.5, 1, 0.01, 1])
       }
+      // grama caindo nas beiradas que dão para o vazio
+      if (!ponte) for (const [lado, de, ate, fixo, giro] of [[0, x0, x1, z1, 0], [0, x0, x1, z0, Math.PI], [1, z0, z1, x1, Q], [1, z0, z1, x0, -Q]]) { const n = Math.round(ate - de), passo = (ate - de) / n, fora = giro === 0 || giro === Q ? 0.6 : -0.6; for (let i = 0; i < n; i++) { const q = de + (i + 0.5) * passo, [x, z] = lado ? [fixo, q] : [q, fixo]; if (!noPiso(f, x + (lado ? fora : 0), z + (lado ? 0 : fora))) beiradas.push([x, -0.05, z, passo, 1, 1, 0, giro]) } }
       for (let z = z0 + 1; z < z1; z += 9) tocos.push([(x0 + x1) / 2, -7, z, Math.min(1.2, l * 0.35), 12, Math.min(1.2, l * 0.35)])
     }
     espalhar(G.cubo, [...quadros.values()], ['#8ad45f'], false)
+    if (tabuas.length) espalhar(forma('tabua'), tabuas, ['#c98f52', '#b67c42'], false)
+    espalhar(forma('beirada'), beiradas, ['#7cc752'], false)
     espalhar(G.tronco, tocos, ['#7a4b2a'], false)
     // Lá embaixo: as copas das outras árvores
     let semente = 5
     const acaso = () => { semente = (semente * 16807) % 2147483647; return semente / 2147483647 }, copas = [], fundoZ = Math.min(...f.piso.map(r => r[1]))
     for (let i = 0; i < 230; i++) { const r = 2.6 + acaso() * 2.6; copas.push([-34 + acaso() * 72, -10.5 - acaso() * 3, 16 - acaso() * (40 - fundoZ), r, r * 0.8, r, i]) }
-    espalhar(G.bolinha, copas, ['#2f8f58', '#3ca564', '#58b85e', '#278052'], false)
+    espalhar(forma('copa'), copas, ['#2f8f58', '#3ca564', '#58b85e', '#278052'], false)
     const flores = []
-    for (let i = 0; i < 260 && flores.length < 46; i++) { const x = -6 + acaso() * 16, z = 4 + acaso() * (fundoZ - 4); if (noPiso(f, x - 0.5, z) && noPiso(f, x + 0.5, z) && !f.piso.some(r => r[2] - r[0] < 2.5 && x > r[0] - 1 && x < r[2] + 1 && z > r[1] && z < r[3])) flores.push([x, 0.06, z, 0.1, 0.07, 0.1, i]) }
-    if (flores.length) espalhar(G.bolinha, flores, ['#fff7ec', '#ffd24a', '#ff8ab8'], false)
+    for (let i = 0; i < 260 && flores.length < 46; i++) { const x = -6 + acaso() * 16, z = 4 + acaso() * (fundoZ - 4); if (noPiso(f, x - 0.5, z) && noPiso(f, x + 0.5, z) && !f.piso.some(r => r[2] - r[0] < 2.5 && x > r[0] - 1 && x < r[2] + 1 && z > r[1] && z < r[3])) flores.push([x, 0.03, z, 0.14, 0.14, 0.14, i, i]) }
+    if (flores.length) espalhar(forma('flor'), flores, ['#ffffff', '#ffe27a', '#ff9ac4'], false)
 
-    for (const [x, z, r] of f.pedras ?? []) { peca(mundo, G.bola, pintar('#b9bcc9'), [r, 0.5, r], [x, 0.1, z]); peca(mundo, G.bola, pintar('#d3d6e0'), [r * 0.6, 0.34, r * 0.6], [x - r * 0.15, 0.34, z - 0.1]) }
+    const pedras = [], moitas = []
+    for (const [x, z, r] of f.pedras ?? []) pedras.push([x, 0.12, z, r * 1.06, 0.56, r * 1.06, 0, x + z], [x + r * 0.75, 0.05, z + r * 0.62, r * 0.32, 0.22, r * 0.3, 0, z])
+    if (pedras.length) espalhar(forma('pedra'), pedras, ['#c3c6d4'], true)
     for (const [x0, z0, x1, z1] of f.muros ?? []) {
       const l = x1 - x0, p = z1 - z0
-      caixa(mundo, pintar('#2f8a4d'), [l, 1.35, p], [(x0 + x1) / 2, 0.67, (z0 + z1) / 2], 0.25)
-      for (let x = x0 + 0.5; x < x1; x += 0.8) peca(mundo, G.bola, pintar(Math.round(x * 5) % 2 ? '#3fa35c' : '#37954f'), [0.5, 0.32, p * 0.5], [x, 1.3, (z0 + z1) / 2])
+      caixa(mundo, pintar('#2c7d47'), [l * 0.96, 1.3, p * 0.9], [(x0 + x1) / 2, 0.65, (z0 + z1) / 2], 0.25)
+      const n = Math.max(1, Math.round(l / 0.75))
+      for (let i = 0; i < n; i++) for (const [y, r] of [[0.42, 0.56], [1.12, 0.52]]) moitas.push([x0 + (i + 0.5) * l / n, y, (z0 + z1) / 2, l / n * 0.66, r, p * 0.62, i + (y > 1 ? 1 : 0), i * 2 + y])
     }
+    if (moitas.length) espalhar(forma('moita'), moitas, ['#3fa35c', '#37954f', '#46b066'], true)
     for (const a of f.tomates ?? []) {
       const [x, z, r, vai] = a, g = grupo(mundo)
       peca(mundo, G.cubo, pintar('#5d9a3c'), [Math.abs(vai) * 2 + r, 0.02, r * 1.2], [x, 0.012, z]).castShadow = false // a trilha avisa por onde ele passa
       const bola = grupo(g, [0, r, 0])
-      peca(bola, G.bola, pintar('#e23b30'), [r, r, r], [0, 0, 0])
-      for (let i = 0; i < 5; i++) peca(bola, G.cone, pintar('#3f9f45'), [0.1, 0.42, 0.1], [Math.cos(i * 1.257) * 0.2, r, Math.sin(i * 1.257) * 0.2], [Math.sin(i * 1.257) * 1.3, 0, -Math.cos(i * 1.257) * 1.3])
+      pronta(bola, 'tomate', null, [0, 0, 0], r)
       rolos.push({ a, g, bola })
     }
     for (const v of f.ventos ?? []) {
@@ -101,12 +99,9 @@ export function criarPalco(canvas) {
     })
     // Chegada: o ninhão da mamãe pássaro
     const [fx, fz] = f.fim, fim = grupo(mundo, [fx, 0, fz])
-    for (let i = 0; i < 3; i++) peca(fim, aro, pintar(['#8a5a2e', '#a8703a', '#c08a4a'][i]), [1.5 + i * 0.08, 1.5 + i * 0.08, 1.4], [0, 0.05 + i * 0.12, 0], [Q, 0, 0])
+    pronta(fim, 'ninho', '#c08a4a', [0, 0.42, 0], [2.5, 1.15, 2.5])
     mae = grupo(mundo, [fx, 0.2, fz - 2.1])
-    peca(mae, G.bola, pintar('#3f8fe0'), [0.75, 0.8, 0.7], [0, 0.7, 0]); peca(mae, G.bola, pintar('#fff3dc'), [0.5, 0.55, 0.3], [0, 0.6, 0.48])
-    peca(mae, G.bola, pintar('#3f8fe0'), [0.52, 0.5, 0.5], [0, 1.6, 0.1]); peca(mae, G.cone, pintar('#ff9a2b'), [0.15, 0.4, 0.15], [0, 1.52, 0.72], [Q, 0, 0])
-    for (const s of [-1, 1]) { peca(mae, G.bola, pintar('#ffffff'), [0.15, 0.17, 0.08], [s * 0.19, 1.72, 0.52]); peca(mae, G.bola, pintar('#151517'), [0.075, 0.09, 0.05], [s * 0.18, 1.72, 0.6]); peca(mae, G.bola, pintar('#2f74c4'), [0.18, 0.5, 0.4], [s * 0.74, 0.75, 0], [0, 0, s * 0.35]) }
-    for (let i = 0; i < 3; i++) peca(mae, G.cone, pintar('#ff5a4a'), [0.07, 0.35, 0.07], [(i - 1) * 0.12, 2.15, 0], [0, 0, (1 - i) * 0.4])
+    pronta(mae, 'passaro')
     pronto = false
   }
 
@@ -122,10 +117,9 @@ export function criarPalco(canvas) {
 
   // ---------- Ninho, ovo e gente ----------
   const ninho = fazerNinho(cena), ovo = fazerOvo(cena), gema = grupo(cena), manga = new THREE.CylinderGeometry(1, 1, 1, 10)
-  peca(gema, G.disco, pintar('#fffaf0'), [0.55, 0.03, 0.5], [0, 0.03, 0]); peca(gema, G.bola, pintar('#ffb81f'), [0.22, 0.1, 0.22], [0.05, 0.05, 0])
-  for (const [x, z, a] of [[-0.45, 0.2, 0.5], [0.42, -0.3, 2]]) peca(gema, tigela, new THREE.MeshLambertMaterial({ color: '#fff3dc', side: THREE.DoubleSide }), [0.2, 0.2, 0.2], [x, 0.2, z], [0.4, a, 0.3])
+  pronta(gema, 'ovo_quebrado')
   gema.visible = false
-  const pessoas = new Map(), ombro = new THREE.Vector3(), mao = new THREE.Vector3(), cima = new THREE.Vector3(0, 1, 0)
+  const pessoas = new Map(), base = new THREE.Matrix4(), lado = new THREE.Vector3(), costas = new THREE.Vector3(), ombro = new THREE.Vector3(), mao = new THREE.Vector3(), cima = new THREE.Vector3(0, 1, 0)
   function gente(lista) { // [{ id, nome }], sempre na mesma ordem para todos: a cor sai daí
     for (const [id, p] of pessoas) if (!lista.some(l => l.id === id)) { p.raiz.removeFromParent(); p.nome.material.map.dispose(); for (const b of p.bracos) { b.tubo.removeFromParent(); b.luva.removeFromParent() } pessoas.delete(id) }
     lista.forEach(({ id, nome }, i) => {
@@ -136,7 +130,7 @@ export function criarPalco(canvas) {
       const raiz = grupo(cena), b = piloto(raiz, id, cor, 0.95, [0, 0, 0], false), placa = new THREE.Sprite(nomeTex(nome))
       placa.scale.set(1.9, 0.356, 1); placa.position.y = 2.35; raiz.add(placa)
       const tinta = new THREE.MeshLambertMaterial({ color: cor })
-      const bracos = [-1, 1].map(s => ({ s, tubo: peca(cena, manga, tinta, [0.085, 1, 0.085], [0, 0, 0]), luva: peca(cena, G.bola, pintar('#fbf6ec'), [0.13, 0.12, 0.13], [0, 0, 0]) }))
+      const bracos = [-1, 1].map(s => ({ s, tubo: peca(cena, manga, tinta, [0.085, 1, 0.085], [0, 0, 0]), luva: pronta(cena, 'luva', null, [0, 0, 0], [s, 1, 1]) }))
       pessoas.set(id, { raiz, b, nome: placa, texto: nome, cor, tinta, base: new THREE.Color(cor), bracos, x: 0, z: 0, y: 0, dir: 0, anda: 0, volume: 0, fala: 0, novo: true })
     })
   }
@@ -202,15 +196,17 @@ export function criarPalco(canvas) {
       const c = Math.cos(p.dir), s = Math.sin(p.dir), dist = Math.hypot(p.x - v.x, p.z - v.z), estica = THREE.MathUtils.clamp((dist - BRACO.solto) / (BRACO.max - BRACO.solto), 0, 1)
       p.tinta.color.copy(p.base).lerp(verm, estica > 0.75 ? (estica - 0.75) * 2.4 : 0)
       for (const br of p.bracos) {
-        ombro.set(p.x + c * br.s * 0.25, p.raiz.position.y + 1.12, p.z - s * br.s * 0.25)
+        ombro.set(p.x + c * br.s * 0.22, p.raiz.position.y + 0.64, p.z - s * br.s * 0.22)
         const a = p.dir + br.s * 0.5
-        mao.set(v.x + Math.sin(a) * (NINHO + 0.04), ALTURA - 0.02, v.z + Math.cos(a) * (NINHO + 0.04))
-        if (caido) mao.copy(ombro).add({ x: -s * 0.3 + c * br.s * 0.15, y: 0.55, z: -c * 0.3 - s * br.s * 0.15 }) // mãos na cabeça
+        mao.set(v.x + Math.sin(a) * (NINHO + 0.1), ALTURA - 0.04, v.z + Math.cos(a) * (NINHO + 0.1))
+        if (caido) mao.copy(ombro).add({ x: -s * 0.3 + c * br.s * 0.15, y: 0.72, z: -c * 0.3 - s * br.s * 0.15 }) // mãos na cabeça
         br.luva.position.copy(mao)
         const comp = ombro.distanceTo(mao)
         br.tubo.position.copy(ombro).lerp(mao, 0.5)
         br.tubo.scale.set(0.095 - estica * 0.035, comp, 0.095 - estica * 0.035)
         br.tubo.quaternion.setFromUnitVectors(cima, mao.sub(ombro).normalize())
+        // a luva segue o braço com as costas da mão para cima
+        br.luva.quaternion.setFromRotationMatrix(base.makeBasis(lado.crossVectors(mao, caido ? costas.set(s, 0, c) : cima).normalize(), mao, costas.crossVectors(lado, mao)))
       }
     }
 

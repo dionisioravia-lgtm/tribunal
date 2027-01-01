@@ -1,10 +1,12 @@
 // Mundo 3D da Corrida Caótica e do Carro Caótico. Os bonecos são os mesmos dos outros jogos (bonecos.bin).
-import { THREE, cor, modelo, textura, FONTE, CABELOS } from './cena.js?v=10'
+// As peças (pecas.bin) são modeladas no Blender pelo modelos.py.
+import { THREE, cor, modelo, juntarModelos, textura, FONTE, CABELOS } from './cena.js?v=11'
 import { obstaculoEm, ponto, KART } from './kart-fisica.js?v=1'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, Q = Math.PI / 2
 const materiais = new Map()
 const pintar = c => materiais.get(c) ?? materiais.set(c, new THREE.MeshLambertMaterial({ color: c })).get(c)
+const tingir = c => materiais.get('t' + c) ?? materiais.set('t' + c, new THREE.MeshLambertMaterial({ color: c, vertexColors: true })).get('t' + c)
 const aceso = c => materiais.get('luz' + c) ?? materiais.set('luz' + c, new THREE.MeshBasicMaterial({ color: c })).get('luz' + c)
 
 // O que dá para trocar no carrinho. Só muda a cara: todos correm igual.
@@ -36,6 +38,17 @@ function peca(pai, geo, material, [l, a, p], [x, y, z], giro) {
   pai.add(m)
   return m
 }
+await juntarModelos('./pecas.bin?v=1')
+// Peça do Blender: corTinta pinta a parte que a pessoa escolhe
+function pronta(pai, nome, corTinta, onde = [0, 0, 0], tamanho = 1, giro = [0, 0, 0]) {
+  const m = corTinta && tingir(corTinta), g = modelo(nome, { tinta: m, avental: m, aviso: m })
+  g.position.set(...onde)
+  g.rotation.set(...giro)
+  g.scale.set(...[tamanho, tamanho, tamanho].flat().slice(0, 3))
+  pai?.add(g)
+  return g
+}
+const forma = nome => modelo(nome).children[0].geometry
 // Caixa de cantos redondos: os pontos da beirada são empurrados para uma bolinha de raio r.
 const caixas = new Map()
 function caixa(pai, material, [l, a, p], onde, raio = 0.08, giro) {
@@ -56,16 +69,6 @@ function caixa(pai, material, [l, a, p], onde, raio = 0.08, giro) {
   return peca(pai, caixas.get(chave), material, [1, 1, 1], onde, giro)
 }
 const grupo = (pai, onde = [0, 0, 0]) => { const g = new THREE.Group(); g.position.set(...onde); pai?.add(g); return g }
-function banana(pai, tamanho, onde, giro = [0, 0, 0]) {
-  const g = grupo(pai, onde)
-  g.rotation.set(...giro)
-  g.scale.setScalar(tamanho)
-  peca(g, bananaGeo, pintar('#ffd02e'), [1, 1, 1], [0, 0.5, 0], [0, 0, Math.PI + 0.35])
-  for (const s of [-1, 1]) peca(g, G.bola, pintar('#5d4a24'), [0.1, 0.1, 0.1], [s * 0.47, 0.33, 0])
-  return g
-}
-const bananaGeo = new THREE.TorusGeometry(0.5, 0.15, 10, 18, Math.PI - 0.7)
-
 const nomeTex = nome => new THREE.SpriteMaterial({ toneMapped: false, map: textura(512, 96, g => {
   g.font = `800 54px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 13
   g.strokeStyle = 'rgba(58,23,18,.9)'; g.strokeText(nome, 256, 50, 490)
@@ -88,24 +91,18 @@ function piloto(pai, id, corRoupa, escala, [x, y, z], luvas = true) {
   for (const s of [-1, 1]) peca(cabeca, G.bola, pintar('#151517'), [0.032, 0.032, 0.032], [s * 0.075, 0.04, -0.18])
   const boca = peca(cabeca, G.bola, pintar('#6b2620'), [0.036, 0.004, 0.014], [0, -0.074, -0.186])
   b.add(modelo('terno', tintas))
-  if (luvas) for (const s of [-1, 1]) { peca(b, G.bola, pintar('#fbf6ec'), [0.085, 0.08, 0.085], [s * 0.2, 0.93, -0.5]); peca(b, G.disco, tintas.avental, [0.07, 0.12, 0.07], [s * 0.23, 0.92, -0.39], [Q, 0, 0]).material = pintar(corRoupa) }
+  if (luvas) pronta(b, 'bracos', corRoupa)
   return { id, b, cabeca, boca, volume: 0, tintas }
 }
 
-export { peca, caixa, grupo, pintar, aceso, G, nomeTex, piloto }
+export { peca, caixa, grupo, pintar, tingir, aceso, G, nomeTex, piloto, pronta, forma }
 
 function rodas(pai, tipo, corAro, [bitola, frente, tras], base = 1) {
   const [r, l] = [[0.3, 0.26], [0.43, 0.32], [0.32, 0.2]][tipo]
   return [[-1, frente], [1, frente], [-1, tras], [1, tras]].map(([s, z], i) => {
     const eixo = grupo(pai, [s * bitola, r * base, z]), roda = grupo(eixo)
-    if (tipo === 2) {
-      peca(roda, G.argola, pintar('#d99a56'), [r * 0.7 * base, r * 0.7 * base, 0.3 * base], [0, 0, 0], [0, Q, 0])
-      peca(roda, G.argola, pintar(corAro), [r * 0.7 * base, r * 0.7 * base, 0.24 * base], [s * 0.05 * base, 0, 0], [0, Q, 0])
-    } else {
-      peca(roda, G.disco, pintar('#26242c'), [r * base, l * base, r * base], [0, 0, 0], [0, 0, Q])
-      peca(roda, G.disco, pintar(corAro), [r * 0.58 * base, l * base + 0.03, r * 0.58 * base], [0, 0, 0], [0, 0, Q])
-      for (let k = 0; k < 3; k++) peca(roda, G.cubo, pintar('#fff7ec'), [l * base + 0.05, r * 0.95 * base, 0.07 * base], [0, 0, 0], [k * Math.PI / 3, 0, 0])
-    }
+    if (tipo === 2) pronta(roda, 'rosca', corAro, [0, 0, 0], [0.3 * base, r * base, r * base], [0, s < 0 ? Math.PI : 0, 0])
+    else pronta(roda, 'roda', corAro, [0, 0, 0], [l * base, r * base, r * base])
     return { eixo, roda, r: r * base, frente: i < 2 }
   })
 }
@@ -118,68 +115,26 @@ function fogo(pai, lugares, tamanho = 1) {
 }
 
 function montarKart(id, [corpo, c, tipoRoda, enfeite, roupa]) {
-  const raiz = grupo(), casco = grupo(raiz), tinta = pintar(CORES[c]), escuro = pintar('#33313b'), creme = pintar('#fff7ec'), lata = pintar('#b9c0cc')
-  const alto = [0, 0.13, 0.02][tipoRoda], k = grupo(casco, [0, alto, 0])
-  caixa(k, escuro, [1, 0.14, 1.95], [0, 0.27, 0], 0.06)
-  if (corpo === 0) {
-    caixa(k, tinta, [0.72, 0.34, 0.95], [0, 0.46, -0.68], 0.16)
-    caixa(k, creme, [0.24, 0.05, 0.9], [0, 0.63, -0.68], 0.02)
-    for (const s of [-1, 1]) { caixa(k, tinta, [0.24, 0.32, 0.95], [s * 0.52, 0.44, 0.1], 0.1); peca(k, G.bola, aceso('#fff3b0'), [0.08, 0.08, 0.05], [s * 0.22, 0.48, -1.14]) }
-    caixa(k, tinta, [0.95, 0.46, 0.42], [0, 0.5, 0.78], 0.14)
-    caixa(k, escuro, [1.25, 0.12, 0.16], [0, 0.32, -1.12], 0.06)
-  } else if (corpo === 1) {
-    peca(k, G.disco, tinta, [0.4, 0.95, 0.4], [0, 0.52, -0.55], [Q, 0, 0])
-    peca(k, G.cone, creme, [0.4, 0.6, 0.4], [0, 0.52, -1.32], [-Q, 0, 0])
-    caixa(k, tinta, [0.86, 0.42, 0.75], [0, 0.48, 0.68], 0.18)
-    for (const s of [-1, 1]) { caixa(k, creme, [0.07, 0.5, 0.5], [s * 0.5, 0.72, 0.78], 0.03, [-0.4, 0, -s * 0.35]); caixa(k, tinta, [0.18, 0.26, 0.9], [s * 0.45, 0.42, 0.05], 0.08) }
-    peca(k, G.disco, lata, [0.24, 0.2, 0.24], [0, 0.5, 1.12], [Q, 0, 0])
-  } else if (corpo === 2) {
-    for (const s of [-1, 1]) { caixa(k, tinta, [0.14, 0.5, 1.95], [s * 0.53, 0.55, 0], 0.07); caixa(k, creme, [0.2, 0.09, 2.08], [s * 0.54, 0.82, 0], 0.045) }
-    for (const z of [-0.97, 0.97]) { caixa(k, tinta, [1.1, 0.5, 0.14], [0, 0.55, z], 0.07); caixa(k, creme, [1.24, 0.09, 0.2], [0, 0.82, z], 0.045) }
-    peca(k, G.disco, lata, [0.045, 0.34, 0.045], [0, 0.98, -0.95]); peca(k, G.disco, lata, [0.045, 0.24, 0.045], [0, 1.13, -0.85], [Q, 0, 0])
-    for (const s of [-1, 1]) peca(k, G.bola, pintar(s < 0 ? '#3b7be0' : '#e23b30'), [0.075, 0.05, 0.075], [s * 0.2, 0.9, -0.97])
-    for (const [x, z, r] of [[-0.3, -0.62, 0.17], [0.05, -0.7, 0.2], [0.32, -0.58, 0.16], [-0.36, 0.7, 0.17], [0.34, 0.72, 0.19], [0, 0.78, 0.2]]) peca(k, G.bola, pintar('#ffffff'), [r, r, r], [x, 0.8, z])
-  } else {
-    for (const s of [-1, 1]) peca(k, G.capsula, pintar('#e0a45a'), [0.27, 0.42, 0.3], [s * 0.42, 0.5, 0], [Q, 0, 0])
-    peca(k, G.capsula, pintar('#c9472f'), [0.24, 0.55, 0.24], [0, 0.5, 0], [Q, 0, 0])
-    for (let i = 0; i < 5; i++) caixa(k, tinta, [0.34, 0.07, 0.09], [0, 0.74, -1.12 + i * 0.16], 0.03, [0, i % 2 ? 0.6 : -0.6, 0])
-    for (const s of [-1, 1]) peca(k, G.bola, pintar('#5fbf4a'), [0.1, 0.06, 0.85], [s * 0.22, 0.7, 0])
-  }
-  caixa(k, escuro, [0.62, 0.5, 0.14], [0, 0.72, 0.5], 0.07, [0.12, 0, 0])
-  const volante = grupo(k, [0, 0.82, -0.3])
+  const raiz = grupo(), casco = grupo(raiz), alto = [0, 0.13, 0.02][tipoRoda], k = grupo(casco, [0, alto, 0])
+  pronta(k, 'corpo_' + corpo, CORES[c])
+  const volante = grupo(k, [0, 0.72, -0.3])
   volante.rotation.x = -0.5
-  peca(volante, G.volante, escuro, [0.17, 0.17, 0.17], [0, 0, 0])
-  if (enfeite === 1) { caixa(k, tinta, [1.3, 0.07, 0.34], [0, 1.18, 1], 0.03); for (const s of [-1, 1]) caixa(k, escuro, [0.07, 0.5, 0.2], [s * 0.42, 0.93, 0.98], 0.03) }
-  if (enfeite === 2) { peca(k, G.disco, lata, [0.022, 1.5, 0.022], [0.42, 1.35, 0.92]); caixa(k, pintar('#ffc21f'), [0.03, 0.34, 0.6], [0.42, 1.9, 1.22], 0.01); caixa(k, tinta, [0.04, 0.12, 0.6], [0.42, 1.9, 1.22], 0.01) }
-  if (enfeite === 3) for (const s of [-1, 1]) { peca(k, G.disco, lata, [0.09, 0.75, 0.09], [s * 0.36, 0.85, 1.02], [0.45, 0, 0]); peca(k, G.disco, escuro, [0.07, 0.02, 0.07], [s * 0.36, 1.19, 1.19], [0.45, 0, 0]) }
-  if (enfeite === 4) banana(k, 0.75, [0, 0.78, 0.98], [0, 0, 0])
+  pronta(volante, 'volante', null, [0, 0, 0], 0.17)
+  if (enfeite === 4) pronta(k, 'banana', null, [0, 0.82, 0.98], 0.85)
+  else if (enfeite) pronta(k, 'enfeite_' + enfeite, CORES[c])
   const p = piloto(k, id, CORES[roupa], 0.66, [0, 0.36, 0.16])
   return { raiz, casco, rodas: rodas(raiz, tipoRoda, CORES[c], [0.62, -0.72, 0.68]), volante, gente: [p], fogo: fogo(k, [[-0.28, 0.42, 1], [0.28, 0.42, 1]]), alto: 1.75 }
 }
 
 // O carrão da equipe: até 4 bonecos dentro.
 function montarCarro(gente) {
-  const raiz = grupo(), k = grupo(raiz), tinta = pintar('#ff7a2b'), creme = pintar('#fff7ec'), escuro = pintar('#33313b'), lata = pintar('#b9c0cc')
-  caixa(k, escuro, [1.9, 0.2, 3.7], [0, 0.4, 0], 0.08)
-  caixa(k, tinta, [1.85, 0.46, 1.2], [0, 0.72, -1.3], 0.2)
-  caixa(k, creme, [0.5, 0.05, 1.1], [0, 0.95, -1.3], 0.02)
-  caixa(k, tinta, [1.85, 0.46, 0.55], [0, 0.72, 1.62], 0.18)
-  for (const s of [-1, 1]) {
-    caixa(k, tinta, [0.18, 0.46, 2.4], [s * 0.88, 0.7, 0.3], 0.08)
-    caixa(k, creme, [0.05, 0.12, 2.2], [s * 0.97, 0.7, 0.3], 0.02)
-    peca(k, G.bola, aceso('#fff3b0'), [0.17, 0.17, 0.09], [s * 0.6, 0.76, -1.9])
-    peca(k, G.bola, aceso('#ff4b38'), [0.12, 0.1, 0.06], [s * 0.65, 0.78, 1.9])
-    peca(k, G.disco, lata, [0.04, 0.75, 0.04], [s * 0.82, 1.2, -0.72], [0.25, 0, 0])
-  }
-  peca(k, G.placa, new THREE.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: 0.25, side: THREE.DoubleSide }), [1.6, 0.6, 1], [0, 1.26, -0.7], [0.25, 0, 0]).castShadow = false
-  caixa(k, lata, [1.7, 0.08, 0.08], [0, 1.56, -0.62], 0.03)
-  caixa(k, escuro, [2, 0.2, 0.2], [0, 0.45, -1.92], 0.09)
-  caixa(k, escuro, [2, 0.2, 0.2], [0, 0.45, 1.92], 0.09)
-  for (const z of [0.42, 1.3]) for (const s of [-1, 1]) caixa(k, pintar('#7a4b2c'), [0.7, 0.62, 0.16], [s * 0.43, 0.95, z], 0.08)
-  const volante = grupo(k, [-0.43, 1.12, -0.42])
+  const raiz = grupo(), k = grupo(raiz)
+  pronta(k, 'carrao', '#ff7a2b')
+  peca(k, G.placa, new THREE.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }), [1.6, 0.56, 1], [0, 1.27, -0.69], [0.25, 0, 0]).castShadow = false
+  const volante = grupo(k, [-0.43, 0.95, -0.45])
   volante.rotation.x = -0.5
-  peca(volante, G.volante, escuro, [0.2, 0.2, 0.2], [0, 0, 0])
-  banana(k, 0.8, [0, 0.95, 1.72], [0, 0, 0])
+  pronta(volante, 'volante', null, [0, 0, 0], 0.2)
+  pronta(k, 'banana', null, [0, 0.95, 1.74], 0.9)
   const dentro = gente.map(({ id }, i) => piloto(k, id, CORES[[1, 2, 4, 6][i]], 0.78, [i % 2 ? 0.43 : -0.43, 0.55, i < 2 ? 0.08 : 0.95]))
   return { raiz, casco: k, rodas: rodas(raiz, 0, '#ffc21f', [0.95, -1.2, 1.15], 1.45), volante, gente: dentro, fogo: fogo(k, [[-0.5, 0.45, 1.95], [0.5, 0.45, 1.95]], 1.4), alto: 2.5 }
 }
@@ -284,7 +239,7 @@ export function criarPalco(canvas) {
     // Muitas cópias da mesma peça de uma vez só
     const espalhar = (g, lista, tons, sombra = true) => {
       if (!lista.length) return
-      const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial(), lista.length), o = new THREE.Object3D()
+      const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: !!g.attributes.color }), lista.length), o = new THREE.Object3D()
       lista.forEach(([x, y, z, l, a, prof, giro = 0, tom = 0], i) => { o.position.set(x, y, z); o.scale.set(l, a, prof); o.rotation.y = giro; o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color(tons[tom % tons.length])) })
       m.castShadow = sombra
       m.receiveShadow = true
@@ -304,14 +259,14 @@ export function criarPalco(canvas) {
         const x = minX + acaso() * (maxX - minX), z = minZ + acaso() * (maxZ - minZ), h = 2.6 + acaso() * 2.4, tom = acaso() * 3 | 0
         if (!livre(x, z, KART.muro + 4.5)) continue
         troncos.push([x, h / 2, z, 0.3, h, 0.3])
-        if (p.def.tema === 'praia') for (let i = 0; i < 5; i++) copas.push([x + Math.cos(i * 1.257) * 1.05, h + 0.05, z + Math.sin(i * 1.257) * 1.05, 1.35, 0.16, 0.42, -i * 1.257, tom % 2])
+        if (p.def.tema === 'praia') for (let i = 0; i < 5; i++) copas.push([x + Math.cos(i * 1.257) * 1.05, h + 0.05, z + Math.sin(i * 1.257) * 1.05, 1.35, 1.2, 1.2, -i * 1.257, tom % 2])
         else if (p.def.tema === 'noite') copas.push([x, h, z, 1.7, 0.95, 1.7, 0, tom])
         else copas.push([x, h + 0.7, z, 1.6, 1.7, 1.6, 0, tom], [x + 0.5, h + 1.9, z, 1.05, 1.1, 1.05, 0, tom + 1])
         if (t % 4 === 0) pedras.push([x + 3, 0.2, z + 2, 0.9, 0.6, 0.8])
       }
       espalhar(G.tronco, troncos, [T.tronco])
-      espalhar(G.bolinha, copas, T.copa)
-      espalhar(G.bolinha, pedras, [p.def.tema === 'praia' ? '#ffb3a0' : '#c9c4d4'])
+      espalhar(forma({ praia: 'palma', noite: 'cogumelo' }[p.def.tema] ?? 'copa'), copas, T.copa)
+      espalhar(forma('pedra'), pedras, [p.def.tema === 'praia' ? '#ffb3a0' : '#c9c4d4'])
     } else {
       const pilares = [], ilhas = [], troncos = [], copas = []
       for (let i = 6; i < n; i += 22) pilares.push([p.x[i], -5, p.z[i], 0.9, 8, 0.9])
@@ -324,7 +279,7 @@ export function criarPalco(canvas) {
       espalhar(G.disco, pilares, ['#b98a5e'], false)
       espalhar(G.bolinha, ilhas, ['#f1d595', '#78c850'], false)
       espalhar(G.tronco, troncos, [T.tronco], false)
-      espalhar(G.bolinha, copas, T.copa, false)
+      espalhar(forma('copa'), copas, T.copa, false)
     }
     const nuvens = []
     for (let i = 0; i < 22; i++) { const x = minX - 80 + acaso() * (maxX - minX + 160), z = minZ - 80 + acaso() * (maxZ - minZ + 160), y = 42 + acaso() * 22; for (const [dx, r] of [[-5, 4], [0, 6], [6, 4.4]]) nuvens.push([x + dx, y, z, r, r * 0.55, r * 0.8]) }
@@ -340,10 +295,8 @@ export function criarPalco(canvas) {
     }
     for (const o of p.obst) {
       const g = grupo(mundo)
-      if (o.vai) { peca(g, G.bola, pintar('#e23b30'), [o.r, o.r, o.r], [0, o.r, 0]); for (let i = 0; i < 5; i++) peca(g, G.cone, pintar('#3f9f45'), [0.16, 0.7, 0.16], [Math.cos(i * 1.257) * 0.35, o.r * 2, Math.sin(i * 1.257) * 0.35], [Math.sin(i * 1.257) * 1.2, 0, -Math.cos(i * 1.257) * 1.2]) } else {
-        caixa(g, pintar('#d98a3d'), [1.6, 1.4, 1.6], [0, 0.7, 0], 0.06)
-        for (const y of [0.12, 0.7, 1.28]) caixa(g, pintar('#a9642a'), [1.68, 0.16, 1.68], [0, y, 0], 0.03)
-      }
+      if (o.vai) pronta(g, 'tomate', null, [0, o.r * 0.86, 0], o.r)
+      else pronta(g, 'caixote')
       moveis.push({ o, g })
     }
     // Caixas de surpresa
@@ -357,8 +310,8 @@ export function criarPalco(canvas) {
     let g = coisas.get(id)
     if (!g) {
       g = grupo(cena)
-      if (tipo === 'banana') banana(g, 1.1, [0, 0.08, 0])
-      else { peca(g, G.bola, pintar('#e23b30'), [0.42, 0.4, 0.42], [0, 0.42, 0]); peca(g, G.cone, pintar('#3f9f45'), [0.2, 0.2, 0.2], [0, 0.86, 0]) }
+      if (tipo === 'banana') pronta(g, 'casca', null, [0, 0, 0], 1.25)
+      else pronta(g, 'tomate', null, [0, 0.38, 0], 0.44)
       coisas.set(id, g)
     }
     g.position.set(x, 0, z)

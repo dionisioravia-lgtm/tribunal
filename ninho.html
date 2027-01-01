@@ -156,7 +156,7 @@
 <script type="module">
 import { escolherAnfitriao } from './sala.js?v=1'
 import { FASES, novoJogo, passo } from './ninho-fisica.js?v=1'
-import { criarPalco, ROUPAS } from './ninho-cena.js?v=1'
+import { criarPalco, ROUPAS } from './ninho-cena.js?v=2'
 const LIMITE = 4, MINIMO = 2
 const $ = id => document.getElementById(id)
 const tela = $('tela')
@@ -398,7 +398,7 @@ function pintarHud(t) {
   if (vale !== contagem) { if (typeof vale === 'number') nota(520, 0.16, 'square', 0.1); if (vale === 'já') nota(1040, 0.5, 'square', 0.12); contagem = vale }
   const fim = FASES[jogo.pista].fim
   escrever('dados', `⏱ ${relogio(Math.max(0, j?.t ?? 0))}<br>🍳 ${ovos(j?.quebrados ?? 0)}<br>🏁 ${j ? Math.max(0, Math.round(Math.hypot(fim[0] - j.n.x, fim[1] - j.n.z) - 1.8)) : ''} m`)
-  escrever('grande', vale === 'pronto' ? '<small>Segurem firme…</small>' : vale === 'já' ? 'JÁ!' : vale ? String(vale) : j?.venceu ? 'CHEGARAM!<small>A mamãe pássaro agradece</small>' : j?.espera ? (j.caiu >= 0 ? 'PISOU FORA!' : 'PLOFT!') + '<small>Voltando pro ponto salvo…</small>' : j && Math.hypot(j.o.x, j.o.z) > 0.42 ? '<small>CUIDADO!</small>' : '')
+  escrever('grande', vale === 'pronto' ? '<small>Segurem firme…</small>' : vale === 'já' ? 'JÁ!' : vale ? String(vale) : j?.venceu ? '<div style="padding-top:66vh">CHEGARAM!<small>A mamãe pássaro agradece</small></div>' : j?.espera ? (j.caiu >= 0 ? 'PISOU FORA!' : 'PLOFT!') + '<small>Voltando pro ponto salvo…</small>' : j && Math.hypot(j.o.x, j.o.z) > 0.42 ? '<small>CUIDADO!</small>' : '')
 }
 
 // ---------- Estado para a tela ----------
