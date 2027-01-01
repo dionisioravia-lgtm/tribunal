@@ -90,11 +90,11 @@
   #cartoes div { position:relative; display:grid; grid-template-columns:38px minmax(58px,auto); align-items:center; column-gap:5px; padding:3px 10px 4px 5px; background:var(--creme); border:3px solid var(--c); border-radius:13px; font-size:14px; line-height:1.15; } #cartoes img { width:38px; grid-row:1/4; } #cartoes b { max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #cartoes u { text-decoration:none; font-size:13px; letter-spacing:1px; } #cartoes i { display:block; height:7px; background:#e4d5b8; border-radius:4px; overflow:hidden; } #cartoes i::before { content:''; display:block; height:100%; width:var(--d); background:var(--vermelho); } #cartoes .fora { opacity:.5; filter:grayscale(1); } #cartoes .eu { box-shadow:0 0 0 3px #fff; }
   #ajuda { position:absolute; left:50%; bottom:64px; translate:-50% 0; width:max-content; max-width:92vw; padding:8px 16px 5px; font-size:16px; line-height:1.55; font-weight:700; text-align:center; text-shadow:none; background:rgba(48,24,12,.86); border-radius:12px; animation:some .5s 14s forwards; } @keyframes some { to { opacity:0; } }
   #folego { position:absolute; left:50%; bottom:22px; translate:-50% 0; width:min(300px,40vw); text-align:center; font-size:15px; } #folego div { height:20px; border:4px solid var(--tinta); border-radius:12px; background:rgba(255,247,224,.9); overflow:hidden; } #folego i { display:block; height:100%; background:#38a84f; } #folego.pouco i { background:var(--vermelho); }
-  #toques { position:fixed; right:10px; bottom:70px; z-index:2; display:grid; grid-template-columns:84px 84px; gap:9px; } #toques button { width:84px; height:84px; padding:3px 0 0; font-size:14px; line-height:1.05; border-radius:50%; touch-action:none; user-select:none; -webkit-user-select:none; } #toques [data-b="2"] { --cor:var(--vermelho); } #toques [data-b="1"] { --cor:var(--verde); } #toques [data-b="4"] { --cor:#2f6fe0; } #toques [data-b="8"] { --cor:#8b4fd0; }
+  #toques { position:fixed; right:10px; bottom:70px; z-index:2; display:grid; grid-template-columns:80px 80px; gap:8px; } #toques button { width:80px; height:80px; padding:3px 0 0; font-size:14px; line-height:1.05; border-radius:50%; touch-action:none; user-select:none; -webkit-user-select:none; } #toques [data-b="2"] { --cor:var(--vermelho); } #toques [data-b="1"] { --cor:var(--verde); } #toques [data-b="4"] { --cor:#2f6fe0; } #toques [data-b="8"] { --cor:#8b4fd0; } #toques [data-b="22"] { --cor:#c9621a; } #toques [data-b="32"] { --cor:#0f8a8a; }
   #manche { position:fixed; width:130px; height:130px; margin:-65px 0 0 -65px; border:5px solid var(--tinta); border-radius:50%; background:rgba(255,247,224,.45); pointer-events:none; z-index:2; } #manche i { position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px; border:4px solid var(--tinta); border-radius:50%; background:#ff7a2b; }
-  @media (max-width:900px) { #lobby { inset:auto 8px 58px; margin:0 auto; width:auto; max-width:640px; max-height:60dvh; } #barra, #lobby[hidden] ~ #barra { grid-auto-flow:column; bottom:8px; } #falando { position:fixed; right:8px; top:12px; } #falando { top:130px; } #ajuda { bottom:270px; } #folego { left:12px; bottom:58px; translate:none; } }
+  @media (max-width:900px) { #lobby { inset:auto 8px 58px; margin:0 auto; width:auto; max-width:640px; max-height:60dvh; } #barra, #lobby[hidden] ~ #barra { grid-auto-flow:column; bottom:8px; } #falando { position:fixed; right:8px; top:12px; } #falando { top:130px; } #ajuda { bottom:auto; top:122px; } #folego { left:12px; bottom:58px; translate:none; } }
   @media (max-width:560px) { #lobby { padding:0 12px 14px; } #lobby h2 { margin:0 -12px; } #arenas { grid-template-columns:repeat(3,minmax(0,1fr)); } #cartoes div { grid-template-columns:28px minmax(44px,auto); padding:2px 6px 3px 3px; font-size:12px; } #cartoes img { width:28px; } #cartoes b { max-width:64px; } }
-  @media (max-height:520px) { #lobby { max-height:calc(100dvh - 66px); } #ajuda { bottom:60px; max-width:54vw; } #cartoes { top:58px; } #toques { bottom:56px; grid-template-columns:72px 72px; } #toques button { width:72px; height:72px; } }
+  @media (max-height:520px) { #lobby { max-height:calc(100dvh - 66px); } #ajuda { top:auto; bottom:60px; left:36%; max-width:60vw; font-size:14px; } #cartoes { top:58px; } #toques { bottom:56px; grid-template-columns:repeat(3,72px); } #toques button { width:72px; height:72px; } }
   @media (min-width:901px) { #entrada { left:30%; } }
 </style>
 </head>
@@ -127,9 +127,14 @@
   <div class="linha"><p id="lista"></p><button type="button" id="comecar">Começar!</button><p id="falta" role="status"></p></div>
   <h3>Como joga</h3>
   <ul id="manual">
-    <li>🥊 <kbd>J</kbd> ou clique esquerdo: soco. <b>Segure</b> para agarrar alguém ou uma arma. Aperte de novo para soltar.</li>
-    <li>🦶 <kbd>K</kbd> ou clique direito: chute. Pulando ou correndo vira <b>voadora</b>. Segurando alguém, <b>joga longe</b>!</li>
-    <li>🤕 <kbd>E</kbd> cabeçada · <kbd>Espaço</kbd> pulo · <kbd>Shift</kbd> corre (soco correndo bate mais forte).</li>
+    <li>🥊 <b>Cada clique é uma mão:</b> clique esquerdo (ou <kbd>J</kbd>) = mão esquerda, clique direito (ou <kbd>K</kbd>) = mão direita.</li>
+    <li>✊ Toque rápido = <b>soco</b>. Segurar = <b>agarrar</b> gente ou arma. Soltou o clique, soltou a pessoa. Arma fica na mão.</li>
+    <li>🙌 <kbd>Shift</kbd> <b>levanta os braços</b>. Agarre com as <b>duas mãos</b>, segure Shift para erguer e solte os cliques: <b>joga longe</b>!</li>
+    <li>🔨 Com arma: clique bate. Shift + clique joga a arma.</li>
+    <li>🦶 <kbd>F</kbd> ou botão do meio: chute. Pulando ou correndo vira <b>voadora</b>.</li>
+    <li>🤕 <kbd>E</kbd> cabeçada. Soco logo depois dela sai <b>super</b>. Segurando alguém com as duas mãos, ela dói o dobro.</li>
+    <li>🏃 <kbd>Espaço</kbd> pula. Continue segurando para <b>correr</b> (soco correndo bate mais forte).</li>
+    <li>🧗 Caindo? Segure os dois cliques para se <b>pendurar na beirada</b> e aperte <kbd>Espaço</kbd> para subir.</li>
     <li>😵 Apanhou demais, desmaia. Aperte qualquer botão sem parar para acordar ou escapar de quem te agarrou.</li>
     <li>🏆 Jogue os outros para fora. Ganha quem fizer 3 pontos. Caiu? Dá pra jogar torta lá do céu!</li>
   </ul>
@@ -142,7 +147,7 @@
   <div id="ajuda"></div>
   <div id="folego">⚡ Fôlego<div><i></i></div></div>
 </div>
-<div id="toques" hidden><button type="button" data-b="8">CABE-<br>ÇADA</button><button type="button" data-b="4">CHUTE</button><button type="button" data-b="2">SOCO<br>AGARRA</button><button type="button" data-b="1">PULO</button></div>
+<div id="toques" hidden><button type="button" data-b="8">CABE-<br>ÇADA</button><button type="button" data-b="32">CHUTE</button><button type="button" data-b="22">AGARRA<br>E ERGUE</button><button type="button" data-b="1">PULO</button><button type="button" data-b="2">MÃO<br>ESQ.</button><button type="button" data-b="4">MÃO<br>DIR.</button></div>
 <div id="manche" hidden><i></i></div>
 <div id="aviso" role="status" hidden><p></p><button type="button" hidden></button></div>
 <div id="barra" hidden>
@@ -166,8 +171,8 @@
 
 <script type="module">
 import { escolherAnfitriao } from './sala.js?v=1'
-import { LIMITE, PONTOS, SUBITA, ARENAS, BOTAO, novaRodada, passo, robo } from './briga-fisica.js?v=1'
-import { criarPalco, CORES, retratos } from './briga-cena.js?v=2'
+import { LIMITE, PONTOS, SUBITA, ARENAS, BOTAO, novaRodada, passo, robo } from './briga-fisica.js?v=2'
+import { criarPalco, CORES, retratos } from './briga-cena.js?v=3'
 import { bonecoDoId } from './cena.js?v=15'
 import { meuBoneco, bonecoOk, botaoPersonagem } from './vestiario.js?v=3'
 const $ = id => document.getElementById(id)
@@ -311,6 +316,8 @@ const SONS = {
   voadora: () => nota(300, 0.35, 'sawtooth', 0.05, 0, 900),
   pulou: () => nota(330, 0.12, 'sine', 0.09, 0, 600),
   pegou: () => nota(520, 0.07, 'square', 0.06, 0, 640),
+  pendurou: () => nota(300, 0.14, 'square', 0.07, 0, 620),
+  escalou: () => nota(360, 0.2, 'sine', 0.1, 0, 820),
   jogou: () => nota(700, 0.4, 'triangle', 0.13, 0, 220),
   desmaiou: () => [660, 520, 400, 280].forEach((f, i) => nota(f, 0.14, 'triangle', 0.16, i * 0.11)),
   acordou: () => [400, 620].forEach((f, i) => nota(f, 0.1, 'triangle', 0.13, i * 0.08)),
@@ -327,7 +334,7 @@ const SONS = {
 
 // ---------- Apertar ----------
 const CODIGOS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }
-const BOTOES = { KeyJ: 2, KeyK: 4, KeyE: 8, KeyI: 8, Space: 1, ShiftLeft: 16, ShiftRight: 16 }
+const BOTOES = { KeyJ: 2, KeyK: 4, KeyE: 8, KeyI: 8, KeyF: 32, KeyM: 32, Space: 1, ShiftLeft: 16, ShiftRight: 16 }, MOUSE = [2, 32, 4] // esquerdo = mão esquerda, direito = mão direita, meio = chute
 const apertei = new Set(), presos = new Map() // presos: de onde veio -> botão; um toque rápido vale por 90 ms para não se perder
 const toques = new Map()
 let dedo = null, mandei = '', mandeiEm = 0
@@ -367,7 +374,7 @@ addEventListener('keyup', e => { apertei.delete(e.code); soltar(e.code) })
 addEventListener('blur', soltarTudo)
 tela.onpointerdown = e => {
   if (jogo.fase !== 'jogo') return
-  if (e.pointerType === 'mouse') { if (e.button === 1) e.preventDefault(); return apertar('mouse' + e.button, [2, 8, 4][e.button] ?? 0) }
+  if (e.pointerType === 'mouse') { if (e.button === 1) e.preventDefault(); return apertar('mouse' + e.button, MOUSE[e.button] ?? 0) }
   if (dedo) return
   try { tela.setPointerCapture(e.pointerId) } catch {}
   dedo = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 }
@@ -375,7 +382,7 @@ tela.onpointerdown = e => {
   $('manche').firstElementChild.style.translate = '0 0'
   $('manche').hidden = false
 }
-tela.onmousedown = e => apertar('mouse' + e.button, jogo.fase === 'jogo' ? [2, 8, 4][e.button] ?? 0 : 0) // segundo botão com o primeiro preso só chega aqui
+tela.onmousedown = e => apertar('mouse' + e.button, jogo.fase === 'jogo' ? MOUSE[e.button] ?? 0 : 0) // segundo botão com o primeiro preso só chega aqui
 addEventListener('mouseup', e => soltar('mouse' + e.button))
 tela.onpointermove = e => {
   if (dedo?.id !== e.pointerId) return
@@ -388,17 +395,21 @@ tela.oncontextmenu = e => e.preventDefault()
 
 // ---------- Contas e rede ----------
 const arr = n => Math.round(n * 100) / 100
-const CAMPOS = ['dir', 'dor', 'sono', 'gelo', 'folego', 'soco', 'lado', 'chute', 'cab', 'voa', 'segura', 'mole', 'torta'], POR = 6 + CAMPOS.length + 5
-const pacote = j => [[j.t, j.fim ?? -9].map(arr), j.g.flatMap(p => [...p.h, ...p.c, ...CAMPOS.map(c => p[c]), +p.chao, +p.fora, p.pega ? (p.pega[0] === 'a' ? 100 : 0) + p.pega[1] : -1, ...p.mira]).map(arr), j.ar.map(a => a ? [a.t, ...a.p, a.de, a.pavio, a.r].map(arr) : 0)]
+const CAMPOS = ['dir', 'dor', 'sono', 'gelo', 'folego', 'chute', 'cab', 'voa', 'alca', 'mole', 'torta'], POR = 6 + CAMPOS.length + 14
+// cada mão viaja em 5 números: soco, segura, o que tem nela (pessoa n, arma 100 + n, beirada 200 + n, nada -1) e o ponto da beirada
+const maoNum = (p, k) => { const g = p.pega[k]; return [p.soco[k], p.segura[k], g ? { p: 0, a: 100, m: 200 }[g[0]] + g[1] : -1, g?.[2] ?? 0, g?.[3] ?? 0] }
+const pegaDe = (n, x, z, j) => n >= 200 ? ARENAS[j.arena].pisos[n - 200] ? ['m', n - 200, x, z] : null : n >= 100 ? ['a', n - 100] : j.g[n] ? ['p', n] : null
+const pacote = j => [[j.t, j.fim ?? -9].map(arr), j.g.flatMap(p => [...p.h, ...p.c, ...CAMPOS.map(c => p[c]), ...maoNum(p, 0), ...maoNum(p, 1), +p.chao, +p.fora, ...p.mira]).map(arr), j.ar.map(a => a ? [a.t, ...a.p, a.de, a.pavio, a.r].map(arr) : 0)]
 const numeros = a => Array.isArray(a) && a.every(Number.isFinite)
 function abrirPacote(d) {
   if (!Array.isArray(d) || !numeros(d[0]) || !numeros(d[1]) || d[1].length !== jogo.grid.length * POR || !Array.isArray(d[2]) || d[2].length > 40 || !d[2].every(a => a === 0 || numeros(a) && a.length === 7)) return null
   const j = novaRodada(jogo.arena, jogo.grid, jogo.s)
   j.t = d[0][0]; j.fim = d[0][1] === -9 ? null : d[0][1]
   j.g.forEach((p, i) => {
-    const a = d[1].slice(i * POR, (i + 1) * POR), pega = a[POR - 3]
+    const a = d[1].slice(i * POR, (i + 1) * POR), m = 6 + CAMPOS.length
     p.h = a.slice(0, 3); p.c = a.slice(3, 6); CAMPOS.forEach((c, k) => { p[c] = a[6 + k] })
-    p.chao = !!a[POR - 5]; p.fora = !!a[POR - 4]; p.pega = pega < 0 ? null : pega >= 100 ? ['a', pega - 100] : ['p', pega]; p.mira = a.slice(POR - 2)
+    for (const k of [0, 1]) { const o = m + k * 5; p.soco[k] = a[o]; p.segura[k] = a[o + 1]; p.pega[k] = pegaDe(a[o + 2], a[o + 3], a[o + 4], j) }
+    p.chao = !!a[POR - 4]; p.fora = !!a[POR - 3]; p.mira = a.slice(POR - 2)
   })
   j.ar = d[2].map(a => a ? { t: a[0], p: a.slice(1, 4), v: [0, 0, 0], de: a[4], pavio: a[5], r: a[6], usos: 3, voou: -1 } : null)
   return j
@@ -413,7 +424,8 @@ function aconteceu([f, i, ...r], j) {
   if (f === 'gelou' || f === 'quebrouGelo') cena.soltar(18, ...onde, ['#a8ecff', '#ffffff'], 3.5, 0.13, 0.6)
   if (f === 'queimou') cena.soltar(14, ...onde, ['#ff7a1f', '#ffffff', '#ffc21f'], 2.5, 0.14, 0.7)
   if (f === 'desmaiou') { cena.tremer(0.25); if (meu) gritar('APERTE SEM PARAR PRA ACORDAR!', 2200) }
-  if (f === 'pegou' && p?.pega?.[0] === 'p' && j.g[p.pega[1]]?.id === euId && !(j.g[p.pega[1]].sono > 0)) gritar('TE AGARRARAM! Aperte sem parar!', 1600)
+  if (f === 'pegou' && p?.pega.some(g => g?.[0] === 'p' && j.g[g[1]]?.id === euId && !(j.g[g[1]].sono > 0))) gritar('TE AGARRARAM! Aperte sem parar!', 1600)
+  if (f === 'pendurou' && meu) gritar('SEGURA! Aperte PULO pra subir!', 1800)
   if (f === 'morreu') { const q = j.g[r[0]]; gritar(q && q !== p ? `${nomeDe(q.id) ?? 'Alguém'} tirou ${meu ? 'VOCÊ' : nomeDe(p.id) ?? 'alguém'}!` : meu ? 'Você caiu!' : `${nomeDe(p.id) ?? 'Alguém'} caiu!`, 1700) }
   if (f === 'acabou') { cena.festa(i); if (p) cena.soltar(80, p.h[0], p.h[1] + 2, p.h[2], [...CORES], 5, 0.15, 1.6) }
   SONS[f]?.()
@@ -452,7 +464,7 @@ function receberPos(de, a) {
   if (j) { ultimo = j; cena.estado(j, false) }
 }
 function receberEvento(de, d) {
-  if (d?.t === 'mexe' && souAnf && jogo.grid.includes(de) && numeros(d.v) && d.v.length === 3 && Math.hypot(d.v[0], d.v[1]) < 1.1) mexeDe.set(de, { quando: Date.now(), v: [d.v[0], d.v[1], d.v[2] & 31] })
+  if (d?.t === 'mexe' && souAnf && jogo.grid.includes(de) && numeros(d.v) && d.v.length === 3 && Math.hypot(d.v[0], d.v[1]) < 1.1) mexeDe.set(de, { quando: Date.now(), v: [d.v[0], d.v[1], d.v[2] & 127] })
   if (d?.t === 'f' && de === anfitriao && ultimo && jogo.fase === 'jogo' && Array.isArray(d.l)) for (const f of d.l.slice(0, 40)) if (Array.isArray(f) && Object.hasOwn(SONS, f[0]) && f.slice(1).every(Number.isFinite)) aconteceu(f, ultimo)
 }
 // Voz por aproximação: perto normal, longe mais baixa e abafada
@@ -469,7 +481,7 @@ function pintarHud(t) {
   j.g.forEach((p, i) => { const c = linhas[i]; if (!c) return; c.style.setProperty('--d', (p.sono > 0 ? 100 : p.dor) + '%'); c.className = (p.fora ? 'fora ' : '') + (p.id === euId ? 'eu' : ''); c.children[2].textContent = '🏆'.repeat(jogo.placar[p.id] ?? 0) || (p.fora ? 'fora' : p.sono > 0 ? 'zzz' : '\u00a0') })
   const eu = j.g.find(p => p.id === euId)
   $('folego').hidden = !eu
-  if (eu) { const v = eu.fora ? 1 - eu.torta / 4 : eu.folego; $('folego').firstChild.textContent = eu.fora ? (eu.torta > 0 ? '🥧 Fazendo torta…' : '🥧 Mire e aperte SOCO!') : '⚡ Fôlego'; $('folego').querySelector('i').style.width = v * 100 + '%'; $('folego').className = v < 0.3 ? 'pouco' : '' }
+  if (eu) { const v = eu.fora ? 1 - eu.torta / 4 : eu.folego; $('folego').firstChild.textContent = eu.fora ? (eu.torta > 0 ? '🥧 Fazendo torta…' : '🥧 Mire e dê um SOCO!') : '⚡ Fôlego'; $('folego').querySelector('i').style.width = v * 100 + '%'; $('folego').className = v < 0.3 ? 'pouco' : '' }
   const g = j.fim !== null && j.fim >= 0 ? j.g[j.fim]?.id : null
   const grande = vale === 'pronto' || typeof vale === 'number' && t < -2.2 ? f.dica : typeof vale === 'number' ? String(vale) : vale === 'já' ? 'BRIGA!' : j.fim !== null ? (g ? g === euId ? 'VOCÊ GANHOU!' : `${nomeDe(g) ?? 'Alguém'} ganhou!` : 'EMPATOU!') : Date.now() < recadoAte ? recado : ''
   if ($('grande').textContent !== grande) { $('grande').textContent = grande; $('grande').className = grande.length > 9 ? 'curto' : '' }
@@ -493,7 +505,7 @@ function iniciar() {
     return c
   }))
   const toque = matchMedia('(pointer: coarse)').matches
-  $('ajuda').innerHTML = !jogo.grid.includes(euId) ? 'Você está assistindo. Entra na próxima rodada!' : toque ? 'Arraste o dedo pra andar (até o fim: corre). Segure SOCO pra agarrar e CHUTE pra jogar longe!' : '<kbd>WASD</kbd> anda · <kbd>J</kbd> soco, segure pra agarrar · <kbd>K</kbd> chute ou joga longe · <kbd>E</kbd> cabeçada · <kbd>Espaço</kbd> pula · <kbd>Shift</kbd> corre<br>ou use os botões do mouse'
+  $('ajuda').innerHTML = !jogo.grid.includes(euId) ? 'Você está assistindo. Entra na próxima rodada!' : toque ? 'Arraste o dedo pra andar (até o fim: corre). Toque nas MÃOS pra socar. Segure AGARRA E ERGUE perto de alguém e solte pra jogar longe!' : '<b>Cada clique é uma mão!</b> Toque = soco · segure = agarra · <kbd>Shift</kbd> levanta os braços, solte os cliques pra jogar longe<br><kbd>WASD</kbd> anda · <kbd>Espaço</kbd> pula (segure: corre) · <kbd>F</kbd> chute · <kbd>E</kbd> cabeçada'
   $('ajuda').hidden = Object.values(jogo.placar).some(Boolean)
   $('ajuda').replaceWith($('ajuda')) // recomeça a animação
   $('config').close()

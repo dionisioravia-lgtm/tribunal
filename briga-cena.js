@@ -1,7 +1,7 @@
 // Mundo 3D da Briga Caótica. As contas mandam bumbum e cabeça; os braços balançam aqui.
 import { THREE, modelo, textura, enfeitarCabeca, corDoTerno, corpoDe } from './cena.js?v=15'
 import { peca, caixa, grupo, pintar, aceso, G, nomeTex, pronta, forma } from './kart-cena.js?v=7'
-import { ARENAS, ALTO, RH, inclina, pisoDesce, chapaQuente, ventoDe, barraDe, placaDe, chaoEm, novaRodada } from './briga-fisica.js?v=1'
+import { ARENAS, ALTO, RH, inclina, pisoDesce, chapaQuente, ventoDe, barraDe, placaDe, chaoEm, novaRodada, alturaPiso } from './briga-fisica.js?v=2'
 import { abrirPalco, espalhar, calmo } from './palco.js?v=1'
 
 const Q = Math.PI / 2
@@ -136,7 +136,7 @@ export function criarPalco(canvas) {
       for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(estrelaM); s.scale.setScalar(0.34); zonzo.add(s) }
       peca(mira, G.argola, new THREE.MeshBasicMaterial({ color: c }), [0.55, 0.55, 0.06], [0, 0.06, 0], [Q, 0, 0]); for (const a of [0, Q]) peca(mira, G.cubo, new THREE.MeshBasicMaterial({ color: c }), [1.5, 0.03, 0.06], [0, 0.06, 0], [0, a, 0])
       raiz.add(placa)
-      gentes.set(l.id, { raiz, b, placa, anel, zonzo, cubo, mira, jeito: jeito(l), cor: c, h: V(), c: V(), vel: V(), ant: V(), dir: 0, anda: 0, chapeu: l.boneco[0] ? 0.38 : 0, volume: 0, fala: 0, vira: new THREE.Quaternion(), novo: true })
+      gentes.set(l.id, { raiz, b, placa, anel, zonzo, cubo, mira, jeito: jeito(l), cor: c, h: V(), c: V(), vel: V(), ant: V(), dir: 0, anda: 0, chapeu: l.boneco[0] ? 0.38 : 0, alto: V(), volume: 0, fala: 0, vira: new THREE.Quaternion(), novo: true })
     }
   }
 
@@ -161,11 +161,11 @@ export function criarPalco(canvas) {
     b.cabeca.position.copy(p.c).addScaledVector(u, 0.17); b.cabeca.quaternion.slerp(p.vira, p.novo ? 1 : Math.min(1, dt * (dorme ? 7 : 16)))
     if (!duro && s.chao && !dorme && anda > 0.6) { p.anda += anda * dt * 3.1; b.corpo.position.y += Math.abs(Math.sin(p.anda)) * 0.05; b.cabeca.position.y += Math.abs(Math.sin(p.anda - 0.4)) * 0.07 }
     b.abertos.visible = !dorme; b.fechados.visible = dorme
-    p.fala += (Math.min(1, p.volume * 9) - p.fala) * Math.min(1, dt * 16); b.boca.scale.y = 0.004 + Math.max(p.fala, s.soco > 0 || s.cab > 0 ? 0.6 : 0, ganhou ? 0.8 : 0) * 0.045
+    p.fala += (Math.min(1, p.volume * 9) - p.fala) * Math.min(1, dt * 16); b.boca.scale.y = 0.004 + Math.max(p.fala, s.soco[0] > 0 || s.soco[1] > 0 || s.cab > 0 ? 0.6 : 0, ganhou ? 0.8 : 0) * 0.045
 
     // ---------- Membros ----------
-    const pegou = s.pega, alvo = pegou?.[0] === 'p' ? gentes.get(est.g[pegou[1]]?.id) : null
     for (const m of b.membros) {
+      const mao = m.s > 0 ? 0 : 1, pegou = m.braco ? s.pega[mao] : null, soco = s.soco[mao], querPegar = s.segura[mao] > 0.12, alvo = pegou?.[0] === 'p' ? gentes.get(est.g[pegou[1]]?.id) : null // a esquerda é o lado +x do boneco
       const raizM = v1.set(m.s * (m.braco ? 0.33 : 0.14), m.braco ? 0.34 : -0.22, m.braco ? 0 : 0.2).applyQuaternion(p.vira).add(b.corpo.position)
       const passoP = Math.sin(p.anda + (m.s > 0 ? Math.PI : 0)), correndo = Math.min(1, anda / 4)
       if (!m.braco) { const chuta = s.chute > 0.04 || s.voa > 0; m.tubo.visible = m.pata.visible = chuta; if (!chuta) { m.novo = true; continue } }
@@ -174,11 +174,13 @@ export function criarPalco(canvas) {
         w.set(m.s * 0.56, -0.08, 0.1 - passoP * 0.24 * correndo)
         if (!s.chao && !dorme) w.set(m.s * 0.62, 0.62, 0.05)
         if (ganhou) w.set(m.s * 0.42, 0.95 + Math.sin(t * 14 + m.s) * 0.08, 0.1)
-        if (s.segura > 0.12 && !pegou || pegou?.[0] === 'a' && m.s > 0) { w.set(m.s * 0.17, 0.3, 0.8); comp = 0.7; mola = 260 }
-        if (s.soco > 0.04 && (pegou || m.s === s.lado)) { const golpe = Math.sin(Math.min(1, (0.3 - s.soco) / 0.16) * Q); w.set(m.s * (0.35 - 0.3 * golpe), 0.36, -0.2 + 1.35 * golpe); comp = 1.1; mola = 700 }
+        if (querPegar && !pegou || pegou?.[0] === 'a') { w.set(m.s * 0.2, 0.3, 0.8); comp = 0.7; mola = 260 }
+        if (s.alca > 0.05 && !dorme) { w.lerp(p.alto.set(m.s * 0.4, 1.12, 0.08), Math.min(1, s.alca * 1.4)); comp = 0.9; mola = 260 }
+        if (soco > 0.04) { const golpe = Math.sin(Math.min(1, (0.3 - soco) / 0.16) * Q); w.set(m.s * (0.35 - 0.3 * golpe), 0.36, -0.2 + 1.35 * golpe); comp = 1.1; mola = 700 }
       } else if (s.voa > 0) { w.set(0.1, -0.95, 0.05); comp = 0.7; mola = 500 } else { w.set(0.12, -0.12, 1.1); comp = 0.95; mola = 700 }
       w.applyQuaternion(p.vira).add(b.corpo.position)
-      if (m.braco && alvo) { w.copy(alvo.h).add(alvo.c).multiplyScalar(0.5); w.y -= 0.25; comp = 0.95; mola = 400 }
+      if (m.braco && alvo) { w.copy(alvo.h).add(alvo.c).multiplyScalar(0.5); w.y -= 0.25; w.addScaledVector(p.alto.set(m.s * 0.24, 0, 0).applyQuaternion(p.vira), 1); comp = 1.05; mola = 400 }
+      if (pegou?.[0] === 'm') { const f = ARENAS[arena]; if (f.pisos[pegou[1]]) w.set(pegou[2] + Math.cos(p.dir) * m.s * 0.22, alturaPiso(f, pegou[1], pegou[2], tv) + 0.08, pegou[3] - Math.sin(p.dir) * m.s * 0.22); comp = 1.1; mola = 700 }
       if (m.novo || p.novo || m.p.distanceToSquared(raizM) > 9) { m.p.copy(w); m.v.set(0, 0, 0); m.novo = false }
       for (let n = 0, h = Math.min(dt, 0.05) / 2; n < 2; n++) { m.v.addScaledVector(w.clone().sub(m.p), mola * h); m.v.y -= (mola ? 3 : 20) * h; m.v.multiplyScalar(Math.exp(-(mola ? 15 : 3) * h)); m.p.addScaledVector(m.v, h) }
       const d = q => m.p.clone().sub(q), dd = d(raizM), tam = dd.length() || 0.01
@@ -191,7 +193,7 @@ export function criarPalco(canvas) {
       if (!m.braco) { m.pata.quaternion.copy(p.vira); continue }
       // a mão segue o braço, com as costas para fora
       m.ombro.position.copy(raizM)
-      const batendo = s.soco > 0.04 && (pegou || m.s === s.lado), pose = batendo || pegou?.[0] === 'a' && m.s > 0 ? 1 : ganhou || alvo || s.segura > 0.12 ? 2 : 0
+      const batendo = soco > 0.04, pose = batendo || pegou?.[0] === 'a' || pegou?.[0] === 'm' ? 1 : ganhou || alvo || querPegar || s.alca > 0.3 ? 2 : 0
       m.poses.forEach((g, n) => { g.visible = n === pose }); m.pata.scale.setScalar(batendo ? 1.4 : 1)
       costas.set(m.s, 0.4, 0).applyQuaternion(p.vira); lado.crossVectors(dd, costas).normalize(); costas.crossVectors(lado, dd); m.pata.quaternion.setFromRotationMatrix(base.makeBasis(lado, dd, costas))
     }
@@ -217,7 +219,7 @@ export function criarPalco(canvas) {
       if (!g) { g = armas[n] = { t: a.t, g: fazerArma(a.t), som: peca(cena, G.disco, new THREE.MeshBasicMaterial({ color: a.pavio || a.t === 9 ? '#ff3b2a' : '#2a1a18', transparent: true, opacity: 0.35, depthWrite: false }), [0.5, 0.01, 0.5], [0, 0, 0]), p: new THREE.Vector3(...a.p) }; g.som.castShadow = false; cena.add(g.g) }
       const dono = a.de >= 0 && gentes.get(est.g[a.de]?.id), s = dono && est.g[a.de]
       g.som.visible = !dono
-      if (dono) { const m = dono.b.membros[1], soca = s.soco > 0.04 ? Math.sin(Math.min(1, (0.3 - s.soco) / 0.18) * Math.PI) : 0; g.g.position.copy(m.p); q2.setFromEuler(new THREE.Euler(a.t === 3 ? 0 : s.soco > 0.04 ? -1.5 + 2.2 * (1 - s.soco / 0.3) : -0.9, soca * -0.5, 0)); g.g.quaternion.copy(dono.vira).multiply(q2); g.p.copy(g.g.position) } else {
+      if (dono) { const mao = s.pega[0]?.[0] === 'a' && est.ar[s.pega[0][1]] === a ? 0 : 1, m = dono.b.membros[1 - mao], soco = s.soco[mao], soca = soco > 0.04 ? Math.sin(Math.min(1, (0.3 - soco) / 0.18) * Math.PI) : 0; g.g.position.copy(m.p); q2.setFromEuler(new THREE.Euler(a.t === 3 ? 0 : soco > 0.04 ? -1.5 + 2.2 * (1 - soco / 0.3) : -0.9, soca * -0.5, 0)); g.g.quaternion.copy(dono.vira).multiply(q2); g.p.copy(g.g.position) } else {
         g.p.lerp(v1.set(...a.p), direto ? 1 : Math.min(1, dt * 18)); g.g.position.copy(g.p); g.g.rotation.set(a.t === 3 || a.t === 9 ? 0 : a.p[1] > 0.6 ? a.r * 1.6 : 0, n * 1.7 + (a.p[1] > 1.5 ? t * 3 : 0), a.t === 0 || a.t === 3 || a.t === 9 ? 0 : Q)
         const y = chaoEm(ARENAS[arena], a.p[0], a.p[2], tv); g.som.position.set(g.p.x, Math.max(-50, y + 0.02), g.p.z); const e = Math.max(0.15, 0.55 - (g.p.y - y) * 0.03); g.som.scale.set(e, 0.01, e)
       }
