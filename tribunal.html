@@ -1352,6 +1352,7 @@ const tamanhos = () => [7, 5, cores.TERNOS.length + 1, cores.CABELOS.length, 3]
 const visualOk = v => Array.isArray(v) && v.length === 5 && v.every((n, i) => Number.isInteger(n) && n >= 0 && n < tamanhos()[i])
 let meuVisual
 function carregarVisual() {
+  try { meuVisual ??= JSON.parse(localStorage.getItem('visual')) } catch {} // o mesmo personagem dos outros jogos
   if (!visualOk(meuVisual)) meuVisual = tamanhos().map((n, i) => i < 3 ? 0 : Math.floor(Math.random() * Math.min(n, 5)))
 }
 function desenharVestiario() {
@@ -1369,6 +1370,7 @@ function desenharVestiario() {
       if (tom) b.style.setProperty('--cor', `rgb(${tom.map(c => Math.round(c * 255))})`)
       b.onclick = () => {
         meuVisual = meuVisual.map((v, k) => k === q ? i : v)
+        localStorage.setItem('visual', JSON.stringify(meuVisual))
         for (const x of d.children) x.setAttribute('aria-pressed', x === b)
         cena.visual(ESPELHO, meuVisual)
       }
@@ -1788,7 +1790,7 @@ document.addEventListener('click', reviverSom)
 try {
   // A letra precisa chegar antes: ela é desenhada nas texturas. Sem ela, segue com a do aparelho.
   await Promise.race([document.fonts.load('900 20px "Grandstander Variable"').catch(() => {}), new Promise(ok => setTimeout(ok, 3000))])
-  cores = await import('./cena.js?v=8')
+  cores = await import('./cena.js?v=12')
   cena = cores.criarCena($('tela'))
   carregarVisual()
   ocupar('')

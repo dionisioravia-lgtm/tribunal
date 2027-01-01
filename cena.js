@@ -158,6 +158,52 @@ function caraTriste(g) {
   g.fillStyle = '#f08aa6'; g.beginPath(); g.ellipse(90, 104, 9, 13, 0, 0, 7); g.fill()
 }
 
+const GV = { disco: new THREE.CylinderGeometry(1, 1, 1, 24), bola: new THREE.SphereGeometry(1, 18, 12), cubo: new THREE.BoxGeometry(1, 1, 1), domo: new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), argola: new THREE.TorusGeometry(1, 0.2, 8, 24) }
+const pretoV = liso(0.13, 0.08, 0.09), lataoV = liso(1, 0.76, 0.25)
+const pecinha = (geo, material, escala, x, y, z) => {
+  const m = new THREE.Mesh(geo, material)
+  m.scale.set(...escala)
+  m.position.set(x, y, z)
+  m.castShadow = m.receiveShadow = true
+  return m
+}
+// Chapéus e enfeites do vestiário; o primeiro de cada lista é "nenhum"
+const cilindro = (r1, r2, a, material, y, lados = 24) => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, a, lados), material)
+  m.position.y = y
+  return m
+}
+const G_CARTOLA = [cilindro(0.17, 0.16, 0.26, pretoV, 0.33), cilindro(0.28, 0.28, 0.025, pretoV, 0.21), cilindro(0.166, 0.166, 0.05, liso(0.85, 0.2, 0.2), 0.24)]
+const vermelhao = liso(0.88, 0.2, 0.18), couro = liso(0.5, 0.29, 0.14), neve = liso(0.98, 0.97, 0.95)
+const CHAPEUS = [
+  [], G_CARTOLA,
+  [pecinha(GV.domo, vermelhao, [0.245, 0.2, 0.25], 0, 0.11, 0.02), pecinha(GV.disco, vermelhao, [0.17, 0.02, 0.17], 0, 0.13, -0.2)],
+  [cilindro(0.2, 0.18, 0.1, lataoV, 0.24), ...Array.from({ length: 6 }, (_, i) => pecinha(new THREE.ConeGeometry(1, 1, 8), lataoV, [0.055, 0.12, 0.055], Math.sin(i * Math.PI / 3) * 0.175, 0.34, Math.cos(i * Math.PI / 3) * 0.175))],
+  [pecinha(new THREE.ConeGeometry(1, 1, 24), liso(0.3, 0.7, 0.95), [0.15, 0.36, 0.15], 0, 0.38, 0), pecinha(GV.bola, liso(1, 0.45, 0.65), [0.05, 0.05, 0.05], 0, 0.57, 0)],
+  [cilindro(0.13, 0.17, 0.17, couro, 0.28), pecinha(GV.disco, couro, [0.36, 0.02, 0.28], 0, 0.2, 0), cilindro(0.173, 0.175, 0.03, pretoV, 0.215)],
+  [pecinha(new THREE.ConeGeometry(1, 1, 24), vermelhao, [0.21, 0.36, 0.21], 0, 0.36, 0.02), pecinha(new THREE.TorusGeometry(1, 0.25, 8, 24).rotateX(Math.PI / 2), neve, [0.19, 0.19, 0.19], 0, 0.18, 0.02), pecinha(GV.bola, neve, [0.06, 0.06, 0.06], 0, 0.55, 0.02)]
+]
+const aro = (material, e) => [-1, 1].map(s => pecinha(GV.argola, material, [e, e, e], s * 0.075, 0.04, -0.2))
+const ENFEITES = [
+  [],
+  [...[-1, 1].map(s => pecinha(GV.cubo, pretoV, [0.12, 0.075, 0.02], s * 0.075, 0.04, -0.205)), pecinha(GV.cubo, pretoV, [0.06, 0.02, 0.02], 0, 0.06, -0.205)],
+  [-1, 1].map(s => { const m = pecinha(GV.bola, pretoV, [0.065, 0.022, 0.02], s * 0.05, -0.045, -0.2); m.rotation.z = s * -0.3; return m }),
+  [...aro(lataoV, 0.05), pecinha(GV.cubo, lataoV, [0.05, 0.01, 0.01], 0, 0.04, -0.21)],
+  [pecinha(GV.bola, vermelhao, [0.045, 0.045, 0.045], 0, -0.015, -0.21)]
+]
+const grupos = lista => lista.map(pecas => { const g = new THREE.Group(); g.add(...pecas.map(p => p.clone())); return g })
+// O personagem que a pessoa montou (vestiario.js): [chapéu, rosto, roupa (0 = a do jogo), cor do cabelo, corte]
+export const bonecoOk = v => Array.isArray(v) && v.length === 5 && v.every((n, i) => Number.isInteger(n) && n >= 0 && n < [CHAPEUS.length, ENFEITES.length, TERNOS.length + 1, CABELOS.length, 3][i])
+export const corDoTerno = roupa => '#' + cor(TERNOS[roupa - 1]).getHexString()
+export function enfeitarCabeca(cabeca, tintas, [chapeu, rosto, , tom, corte]) {
+  const [c, r] = grupos([CHAPEUS[chapeu], ENFEITES[rosto]])
+  tintas.cabelo.color.copy(cor(CABELOS[tom]))
+  cabeca.add(modelo('cabelo_' + corte, tintas), c, r)
+  return [c, r]
+}
+// Quem não montou nada ganha um cabelo que sai do próprio código
+export const bonecoDoId = id => { const n = [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7); return [0, 0, 0, (n >>> 7) % 5, (n >>> 4) % 3] }
+
 export { THREE, FONTE, cor, liso, modelo, textura } // a Banana Bomba usa os mesmos bonecos
 
 export function criarCena(canvas) {
@@ -814,32 +860,6 @@ export function criarCena(canvas) {
     g.lineWidth = 5
     g.beginPath(); g.arc(32, 28, 17, 0, Math.PI); g.moveTo(32, 46); g.lineTo(32, 58); g.moveTo(10, 8); g.lineTo(54, 56); g.stroke()
   })
-
-  // Chapéus e enfeites do vestiário; o primeiro de cada lista é "nenhum"
-  const cilindro = (r1, r2, a, material, y, lados = 24) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, a, lados), material)
-    m.position.y = y
-    return m
-  }
-  const G_CARTOLA = [cilindro(0.17, 0.16, 0.26, preto, 0.33), cilindro(0.28, 0.28, 0.025, preto, 0.21), cilindro(0.166, 0.166, 0.05, liso(0.85, 0.2, 0.2), 0.24)]
-  const vermelhao = liso(0.88, 0.2, 0.18), couro = liso(0.5, 0.29, 0.14), neve = liso(0.98, 0.97, 0.95)
-  const CHAPEUS = [
-    [], G_CARTOLA,
-    [forma(G.domo, vermelhao, [0.245, 0.2, 0.25], 0, 0.11, 0.02), forma(G.disco, vermelhao, [0.17, 0.02, 0.17], 0, 0.13, -0.2)],
-    [cilindro(0.2, 0.18, 0.1, latao, 0.24), ...Array.from({ length: 6 }, (_, i) => forma(new THREE.ConeGeometry(1, 1, 8), latao, [0.055, 0.12, 0.055], Math.sin(i * Math.PI / 3) * 0.175, 0.34, Math.cos(i * Math.PI / 3) * 0.175))],
-    [forma(new THREE.ConeGeometry(1, 1, 24), liso(0.3, 0.7, 0.95), [0.15, 0.36, 0.15], 0, 0.38, 0), forma(G.bola, liso(1, 0.45, 0.65), [0.05, 0.05, 0.05], 0, 0.57, 0)],
-    [cilindro(0.13, 0.17, 0.17, couro, 0.28), forma(G.disco, couro, [0.36, 0.02, 0.28], 0, 0.2, 0), cilindro(0.173, 0.175, 0.03, preto, 0.215)],
-    [forma(new THREE.ConeGeometry(1, 1, 24), vermelhao, [0.21, 0.36, 0.21], 0, 0.36, 0.02), forma(new THREE.TorusGeometry(1, 0.25, 8, 24).rotateX(Math.PI / 2), neve, [0.19, 0.19, 0.19], 0, 0.18, 0.02), forma(G.bola, neve, [0.06, 0.06, 0.06], 0, 0.55, 0.02)]
-  ]
-  const aro = (material, e) => [-1, 1].map(s => forma(G.argola, material, [e, e, e], s * 0.075, 0.04, -0.2))
-  const ENFEITES = [
-    [],
-    [...[-1, 1].map(s => forma(G.cubo, preto, [0.12, 0.075, 0.02], s * 0.075, 0.04, -0.205)), forma(G.cubo, preto, [0.06, 0.02, 0.02], 0, 0.06, -0.205)],
-    [-1, 1].map(s => { const m = forma(G.bola, preto, [0.065, 0.022, 0.02], s * 0.05, -0.045, -0.2); m.rotation.z = s * -0.3; return m }),
-    [...aro(latao, 0.05), forma(G.cubo, latao, [0.05, 0.01, 0.01], 0, 0.04, -0.21)],
-    [forma(G.bola, vermelhao, [0.045, 0.045, 0.045], 0, -0.015, -0.21)]
-  ]
-  const grupos = lista => lista.map(pecas => { const g = new THREE.Group(); g.add(...pecas.map(p => p.clone())); return g })
 
   function avatar(id, nome) {
     let a = avatares.get(id)

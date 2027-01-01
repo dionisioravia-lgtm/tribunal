@@ -26,11 +26,13 @@
   div { display:grid; gap:6px; padding:16px 20px 4px; align-content:start; }
   h2 { font-size:29px; font-weight:900; line-height:1.1; text-transform:uppercase; }
   main span { margin:12px 20px 20px; padding:11px 20px 8px; color:#fff; background:var(--cor); border:3px solid var(--tinta); border-radius:14px; box-shadow:3px 4px 0 var(--tinta); font-size:20px; font-weight:800; text-align:center; }
+  #personagem { padding:12px 24px 9px; color:var(--tinta); background:#ffd24a; border:4px solid var(--tinta); border-radius:16px; box-shadow:4px 5px 0 var(--tinta); font:inherit; font-size:21px; font-weight:800; cursor:pointer; } #personagem:focus-visible { outline:4px solid #fff; outline-offset:3px; }
   @media (prefers-reduced-motion:reduce) { main a { transition:none; } }
 </style>
 </head>
 <body>
 <h1>Festa dos Jogos</h1>
+<button type="button" id="personagem">🧑‍🎤 Meu personagem</button>
 <main>
   <a href="tribunal.html" style="--cor:#6d68ea">
     <img src="capa-tribunal.jpg" alt="">
@@ -62,6 +64,24 @@
     <div><h2>Ninho Caótico</h2><p>Todo mundo segura o mesmo ninho, e o ovo não pode cair! De 2 a 4 pessoas, no PC ou no celular.</p></div>
     <span>Jogar Ninho</span>
   </a>
+  <a href="boia.html" style="--cor:#1f9fc4">
+    <img src="capa-boia.jpg" alt="">
+    <div><h2>Boia Caótica</h2><p>Uma boia só, e o motor é o pum de vocês! Combinem a hora de soltar. De 1 a 4 pessoas, no PC ou no celular.</p></div>
+    <span>Jogar Boia</span>
+  </a>
+  <a href="cartas.html" style="--cor:#d9402f">
+    <img src="capa-cartas.jpg" alt="">
+    <div><h2>Cartas Caóticas</h2><p>Acabe suas cartas primeiro e faça os amigos comprarem! De 2 a 8 pessoas, no PC ou no celular.</p></div>
+    <span>Jogar Cartas</span>
+  </a>
 </main>
+<script type="module">
+  const b = document.getElementById('personagem'), texto = b.textContent
+  b.onclick = async () => { // o 3D só carrega quando a pessoa pede
+    b.disabled = true; b.textContent = 'Abrindo…'
+    try { await (await import('./vestiario.js?v=1')).abrirVestiario(); b.textContent = texto } catch (e) { console.error(e); b.textContent = 'Não abriu. Tentar de novo?' }
+    b.disabled = false
+  }
+</script>
 </body>
 </html>

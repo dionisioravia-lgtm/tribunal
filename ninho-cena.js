@@ -1,6 +1,6 @@
 // Mundo 3D do Ninho Caótico, visto de cima e meio de lado. Bonecos e peças vêm do kart-cena.js (os mesmos de todos os jogos).
-import { THREE } from './cena.js?v=11'
-import { peca, caixa, grupo, pintar, G, nomeTex, piloto, pronta, forma } from './kart-cena.js?v=4'
+import { THREE, corDoTerno } from './cena.js?v=12'
+import { peca, caixa, grupo, pintar, G, nomeTex, piloto, pronta, forma } from './kart-cena.js?v=5'
 import { ALTURA, NINHO, BRACO, tomateEm, rolantesEm, ventoEm, noPiso } from './ninho-fisica.js?v=2'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, Q = Math.PI / 2
@@ -132,16 +132,16 @@ export function criarPalco(canvas) {
   const pessoas = new Map(), base = new THREE.Matrix4(), lado = new THREE.Vector3(), costas = new THREE.Vector3(), ombro = new THREE.Vector3(), mao = new THREE.Vector3(), cima = new THREE.Vector3(0, 1, 0)
   function gente(lista) { // [{ id, nome }], sempre na mesma ordem para todos: a cor sai daí
     for (const [id, p] of pessoas) if (!lista.some(l => l.id === id)) { p.raiz.removeFromParent(); p.nome.material.map.dispose(); for (const b of p.bracos) { b.tubo.removeFromParent(); b.luva.removeFromParent() } pessoas.delete(id) }
-    lista.forEach(({ id, nome }, i) => {
-      const cor = ROUPAS[i % 4]
+    lista.forEach(({ id, nome, boneco }, i) => {
+      const cor = boneco?.[2] ? corDoTerno(boneco[2]) : ROUPAS[i % 4], jeito = String(boneco)
       let p = pessoas.get(id)
-      if (p && (p.cor !== cor || p.texto !== nome)) { gente(lista.filter(l => l.id !== id && pessoas.has(l.id) && lista.indexOf(l) < i)); p = null }
+      if (p && (p.cor !== cor || p.texto !== nome || p.jeito !== jeito)) { gente(lista.filter(l => l.id !== id && pessoas.has(l.id) && lista.indexOf(l) < i)); p = null }
       if (p) return
-      const raiz = grupo(cena), b = piloto(raiz, id, cor, 0.95, [0, 0, 0], false), placa = new THREE.Sprite(nomeTex(nome))
+      const raiz = grupo(cena), b = piloto(raiz, id, cor, 0.95, [0, 0, 0], false, boneco), placa = new THREE.Sprite(nomeTex(nome))
       placa.scale.set(1.9, 0.356, 1); placa.position.y = 2.35; raiz.add(placa)
       const tinta = new THREE.MeshLambertMaterial({ color: cor })
       const bracos = [-1, 1].map(s => ({ s, tubo: peca(cena, manga, tinta, [0.085, 1, 0.085], [0, 0, 0]), luva: pronta(cena, 'luva', null, [0, 0, 0], [s, 1, 1]) }))
-      pessoas.set(id, { raiz, b, nome: placa, texto: nome, cor, tinta, base: new THREE.Color(cor), bracos, x: 0, z: 0, y: 0, dir: 0, anda: 0, volume: 0, fala: 0, novo: true })
+      pessoas.set(id, { raiz, b, nome: placa, texto: nome, jeito, cor, tinta, base: new THREE.Color(cor), bracos, x: 0, z: 0, y: 0, dir: 0, anda: 0, volume: 0, fala: 0, novo: true })
     })
   }
 

@@ -1,5 +1,5 @@
 // A van da Banana Bomba. Os bonecos são os mesmos do Tribunal e da Cozinha (bonecos.bin).
-import { THREE, cor, liso, modelo, textura, FONTE, CABELOS } from './cena.js?v=10'
+import { THREE, cor, liso, modelo, textura, FONTE, enfeitarCabeca, bonecoDoId, corDoTerno } from './cena.js?v=12'
 import { CORES, MODULOS, BRAILE, MAX_ERROS } from './bomba-regras.js?v=2'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -495,15 +495,22 @@ export function criarOficina(canvas) {
     return g
   }
 
-  function avatar(id, nome, papel, lugar = 0) {
+  function tirar(id, a) {
+    corpoSem(a.placa)
+    for (const m of [...Object.values(a.tintas), a.manga]) m.dispose()
+    cena.remove(a.corpo)
+    avatares.delete(id)
+  }
+  function avatar(id, nome, papel, lugar = 0, jeito = bonecoDoId(id)) {
     let a = avatares.get(id)
+    if (a && a.jeito !== String(jeito)) { tirar(id, a); a = null } // trocou de roupa
     if (!a) {
       const n = [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7), tintaDe = () => new THREE.MeshLambertMaterial({ vertexColors: true })
       const tintas = { avental: tintaDe(), gravata: tintaDe(), cabelo: tintaDe() }, manga = new THREE.MeshLambertMaterial()
       const corpo = new THREE.Group(), boneco = new THREE.Group(), cabeca = new THREE.Group()
       cabeca.position.y = 1.58
-      cabeca.add(modelo('cabeca'), modelo('cabelo_' + (n >>> 4) % 3, tintas))
-      tintas.cabelo.color.copy(cor(CABELOS[(n >>> 7) % 5]))
+      cabeca.add(modelo('cabeca'))
+      const [chapeu, rosto] = enfeitarCabeca(cabeca, tintas, jeito)
       const olhos = [-0.075, 0.075].map(x => peca(cabeca, G.bola, olhoCor, [0.032, 0.032, 0.032], [x, 0.04, -0.18]))
       const boca = peca(cabeca, G.bola, bocaCor, [0.036, 0.002, 0.014], [0, -0.074, -0.186])
       const extras = acessorios()
@@ -519,7 +526,7 @@ export function criarOficina(canvas) {
       balao.renderOrder = 9
       corpo.add(boneco, balao)
       cena.add(corpo)
-      a = { corpo, boneco, cabeca, olhos, boca, maos, manual, extras, tintas, manga, balao, volume: 0, gesto: null, desde: 0, n, livre: PASSEIO[n % 8], fase: n % 7 }
+      a = { corpo, boneco, cabeca, olhos, boca, maos, manual, extras, tintas, manga, balao, volume: 0, gesto: null, desde: 0, n, jeito: String(jeito), chapeu, rosto, livre: jeito[2] ? corDoTerno(jeito[2]) : PASSEIO[n % 8], fase: n % 7 }
       avatares.set(id, a)
     }
     if (a.escrito !== nome) {
@@ -533,6 +540,8 @@ export function criarOficina(canvas) {
     a.papel = papel
     for (const p in a.extras) a.extras[p].visible = p === papel
     a.manual.visible = papel === 'mudo'
+    a.rosto.visible = !papel // venda, fita e abafador ficam no lugar
+    a.chapeu.visible = papel !== 'surdo'
     for (const o of a.olhos) o.visible = papel !== 'cego' // a venda cobre
     a.tintas.avental.color.copy(hex(ROUPA[papel] ?? a.livre))
     a.manga.color.copy(a.tintas.avental.color)
@@ -822,14 +831,9 @@ export function criarOficina(canvas) {
     fora, relogio, explosao,
     // Lista de quem aparece: [{ id, nome, papel }]. Eu não entro nela durante a partida.
     gente(lista) {
-      for (const [id, a] of avatares) if (!lista.some(p => p.id === id)) {
-        corpoSem(a.placa)
-        for (const m of [...Object.values(a.tintas), a.manga]) m.dispose()
-        cena.remove(a.corpo)
-        avatares.delete(id)
-      }
+      for (const [id, a] of avatares) if (!lista.some(p => p.id === id)) tirar(id, a)
       let livres = 0
-      for (const p of lista) avatar(p.id, p.nome, p.papel, p.papel ? 0 : livres++)
+      for (const p of lista) avatar(p.id, p.nome, p.papel, p.papel ? 0 : livres++, p.boneco)
     },
     // Entra na visão do papel (null = só assistindo). Sem nada, volta para a sala de espera.
     entrar(meuPapel) {

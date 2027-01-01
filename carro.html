@@ -166,7 +166,8 @@
 <script type="module">
 import { escolherAnfitriao } from './sala.js?v=1'
 import { CORRIDAS, PERCURSOS, VOLTAS, KART, CARRO, CARGAS, BOTOES, EQUIPES, equipeDe, criarPista, ponto, passo, largada, novoCarrinho, esbarrar, nivelDrift, vozPorDistancia, abafaPorDistancia, sortearItem } from './kart-fisica.js?v=2'
-import { criarPalco, PECAS, CORES, visualOk, sortearVisual } from './kart-cena.js?v=4'
+import { criarPalco, PECAS, CORES, visualOk, sortearVisual } from './kart-cena.js?v=5'
+import { meuBoneco, bonecoOk, botaoPersonagem } from './vestiario.js?v=1'
 const EQUIPE = 'carro' === 'carro' // true: um carro só, cada um com um botão. false: corrida, cada um no seu
 const PISTAS = EQUIPE ? PERCURSOS : CORRIDAS
 // Não há servidor: cada computador manda a voz direto para todos os outros. Acima de 8 começa a engasgar.
@@ -212,7 +213,8 @@ function ocupar(texto) {
 const pessoas = new Map() // peerId -> { nome, desde, anf, estado, stream, audio, ... }
 const desde = Date.now()
 let sala, canais, euId, meuNome, souAnf = false, anfitriao = null, tiveAnf = false, entrei = 0
-const oi = () => ({ nome: meuNome, desde, anf: souAnf, visual: meuVisual, estado: !temMicrofone ? 'sem' : mudo ? 'mudo' : 'ligado' })
+const oi = () => ({ nome: meuNome, boneco: meuBoneco(), desde, anf: souAnf, visual: meuVisual, estado: !temMicrofone ? 'sem' : mudo ? 'mudo' : 'ligado' })
+const bonecoDe = id => id === euId ? meuBoneco() : pessoas.get(id)?.boneco
 const contar = target => canais.oi.send(oi(), target ? { target } : undefined).catch(console.error)
 
 function eleger() {
@@ -621,7 +623,7 @@ function iniciar() {
   } else {
     meu = jogo.grid.includes(euId) ? largada(pista, jogo.grid.indexOf(euId)) : null
     for (const id of cena.ids()) if (!jogo.grid.includes(id)) cena.tirar(id)
-    jogo.grid.forEach((id, i) => { cena.kart(id, nomeDe(id) ?? '…', visualDe(id)); const k = largada(pista, i); poses.set(id, k); cena.pose(id, { ...k, nivel: 0 }, id === euId) })
+    jogo.grid.forEach((id, i) => { cena.kart(id, nomeDe(id) ?? '…', visualDe(id), bonecoDe(id)); const k = largada(pista, i); poses.set(id, k); cena.pose(id, { ...k, nivel: 0 }, id === euId) })
     cena.seguir(meu ? euId : jogo.grid[0])
   }
   const meus = meusBotoes()
@@ -643,7 +645,7 @@ function iniciar() {
 // Quem vira o volante senta na frente, à esquerda.
 function gentedoCarro() {
   const lista = jogo.fase === 'jogo' ? jogo.grid : todos().slice(0, LIMITE), dirige = id => ['volante', 'a'].includes(jogo.papeis[id]) ? 0 : 1
-  return [...lista].sort((a, b) => dirige(a) - dirige(b) || (a < b ? -1 : 1)).map(id => ({ id, nome: nomeDe(id) ?? '…' }))
+  return [...lista].sort((a, b) => dirige(a) - dirige(b) || (a < b ? -1 : 1)).map(id => ({ id, nome: nomeDe(id) ?? '…', boneco: bonecoDe(id) }))
 }
 function aplicar() {
   if (cheia) return
@@ -665,7 +667,7 @@ const medalha = i => ['🥇', '🥈', '🥉'][i] ?? `${i + 1}º`
 function pintarSala() {
   if (!canais || cheia) return
   const jogando = jogo.fase === 'jogo', gente = todos(), equipe = equipeDe(gente.length)
-  const chave = JSON.stringify([jogo.fase, jogo.pista, jogo.papeis, jogo.resultado, jogo.grid, souAnf, gente.map(nomeDe), gente.map(visualDe)])
+  const chave = JSON.stringify([jogo.fase, jogo.pista, jogo.papeis, jogo.resultado, jogo.grid, souAnf, gente.map(nomeDe), gente.map(visualDe), gente.map(bonecoDe)])
   if (chave === pintado) return
   pintado = chave
   $('lobby').hidden = jogo.fase !== 'sala'
@@ -674,7 +676,7 @@ function pintarSala() {
   if (EQUIPE) cena.carro(gentedoCarro())
   else {
     for (const id of cena.ids()) if (!gente.includes(id)) cena.tirar(id)
-    for (const id of gente) cena.kart(id, nomeDe(id), visualDe(id))
+    for (const id of gente) cena.kart(id, nomeDe(id), visualDe(id), bonecoDe(id))
     cena.ordem([euId])
   }
   const r = jogo.resultado
@@ -742,7 +744,7 @@ $('whats').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(`${E
 
 document.fonts.load('900 40px "Grandstander Variable"').catch(() => {}).then(() => {
   if (EQUIPE) cena.carro([{ id: 'a', nome: 'W' }, { id: 'b', nome: 'A' }, { id: 'c', nome: 'S' }, { id: 'd', nome: 'D' }])
-  else { cena.kart('eu', 'Você', meuVisual); cena.ordem(['eu']) }
+  else { cena.kart('eu', 'Você', meuVisual, meuBoneco()); cena.ordem(['eu']) }
   medirPainel()
   ocupar('')
 })
@@ -917,6 +919,9 @@ addEventListener('keydown', e => {
 
 // ---------- Entrar ----------
 $('entrada').onsubmit = e => { e.preventDefault(); entrar(codigo ?? novoCodigo(), !codigo) }
+const mudeiBoneco = () => { if (canais) { contar(); pintado = ''; pintarSala() } }
+$('menu').before(botaoPersonagem(mudeiBoneco))
+$('codigoSala').parentElement.append(botaoPersonagem(mudeiBoneco))
 $('usar').onclick = () => {
   const c = lerCodigo($('codigo').value)
   if (!c) { erroEntrada('O código da sala tem 6 letras e números.'); return $('codigo').focus() }
@@ -974,6 +979,7 @@ async function entrar(escolhido, criando) {
     p.anf = d?.anf === true
     p.estado = d?.estado
     p.visual = visualOk(d?.visual) ? d.visual : [0, 0, 0, 0, 0]
+    p.boneco = bonecoOk(d?.boneco) ? d.boneco : undefined
     aplicarVolume(p, peerId)
     desenharVolumes()
     eleger()

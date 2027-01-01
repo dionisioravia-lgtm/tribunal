@@ -159,7 +159,8 @@
 <script type="module">
 import { escolherAnfitriao } from './sala.js?v=1'
 import { FASES, novoJogo, passo } from './ninho-fisica.js?v=2'
-import { criarPalco, ROUPAS } from './ninho-cena.js?v=3'
+import { criarPalco, ROUPAS } from './ninho-cena.js?v=4'
+import { meuBoneco, bonecoOk, botaoPersonagem } from './vestiario.js?v=1'
 const LIMITE = 4, MINIMO = 2
 const $ = id => document.getElementById(id)
 const tela = $('tela')
@@ -202,7 +203,8 @@ function ocupar(texto) {
 const pessoas = new Map() // peerId -> { nome, desde, anf, estado, stream, audio, ... }
 const desde = Date.now()
 let sala, canais, euId, meuNome, souAnf = false, anfitriao = null, tiveAnf = false, entrei = 0
-const oi = () => ({ nome: meuNome, desde, anf: souAnf, estado: !temMicrofone ? 'sem' : mudo ? 'mudo' : 'ligado' })
+const oi = () => ({ nome: meuNome, boneco: meuBoneco(), desde, anf: souAnf, estado: !temMicrofone ? 'sem' : mudo ? 'mudo' : 'ligado' })
+const bonecoDe = id => id === euId ? meuBoneco() : pessoas.get(id)?.boneco
 const contar = target => canais.oi.send(oi(), target ? { target } : undefined).catch(console.error)
 
 function eleger() {
@@ -432,7 +434,7 @@ function aplicar() {
       conta = { ...ultimo, n: { vx: 0, vz: 0, ...ultimo.n }, o: { vx: 0, vz: 0, ...ultimo.o }, g: ultimo.g.filter(p => jogo.grid.includes(p.id)).map(p => ({ vx: 0, vz: 0, vy: 0, ...p })) }
       if (conta.venceu) venceuEm = Date.now()
     }
-    cena.gente(jogo.grid.map(id => ({ id, nome: nomeDe(id) ?? '…' })))
+    cena.gente(jogo.grid.map(id => ({ id, nome: nomeDe(id) ?? '…', boneco: bonecoDe(id) })))
   } else if (ultimo) {
     ultimo = conta = null
     soltarTudo()
@@ -442,14 +444,14 @@ function aplicar() {
 }
 function pintarSala() {
   if (!canais || cheia) return
-  const gente = todos(), chave = JSON.stringify([jogo.fase, jogo.pista, jogo.resultado, souAnf, anfitriao, gente.map(id => [id, nomeDe(id)])])
+  const gente = todos(), chave = JSON.stringify([jogo.fase, jogo.pista, jogo.resultado, souAnf, anfitriao, gente.map(id => [id, nomeDe(id), bonecoDe(id)])])
   if (chave === pintado) return
   pintado = chave
   $('lobby').hidden = jogo.fase !== 'sala'
   $('hud').hidden = jogo.fase !== 'jogo'
   $('pular').hidden = jogo.fase !== 'jogo' || !matchMedia('(pointer: coarse)').matches
   if (jogo.fase !== 'sala') return
-  mostrarNinho(gente.slice(0, LIMITE).map(id => ({ id, nome: nomeDe(id) })))
+  mostrarNinho(gente.slice(0, LIMITE).map(id => ({ id, nome: nomeDe(id), boneco: bonecoDe(id) })))
   const r = jogo.resultado
   $('resultado').hidden = !r
   $('resultado').className = r && !r.motivo ? 'ganhou' : ''
@@ -666,6 +668,9 @@ addEventListener('keydown', e => {
 
 // ---------- Entrar ----------
 $('entrada').onsubmit = e => { e.preventDefault(); entrar(codigo ?? novoCodigo(), !codigo) }
+const mudeiBoneco = () => { if (canais) { contar(); pintado = ''; pintarSala() } }
+$('menu').before(botaoPersonagem(mudeiBoneco))
+$('codigoSala').parentElement.append(botaoPersonagem(mudeiBoneco))
 $('usar').onclick = () => {
   const c = lerCodigo($('codigo').value)
   if (!c) { erroEntrada('O código da sala tem 6 letras e números.'); return $('codigo').focus() }
@@ -722,6 +727,7 @@ async function entrar(escolhido, criando) {
     p.desde = Number(d?.desde) || Infinity
     p.anf = d?.anf === true
     p.estado = d?.estado
+    p.boneco = bonecoOk(d?.boneco) ? d.boneco : undefined
     aplicarVolume(p, peerId)
     desenharVolumes()
     eleger()

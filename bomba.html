@@ -190,7 +190,8 @@
 <script type="module">
 import { escolherAnfitriao } from './sala.js?v=1'
 import { criarBomba, estadoInicial, agir, CORES, FRUTAS, MODULOS, BRAILE, FASES, GRUPOS, MAX_ERROS } from './bomba-regras.js?v=2'
-import { criarOficina, GESTOS, TEMPO_GESTO } from './bomba-cena.js?v=2'
+import { criarOficina, GESTOS, TEMPO_GESTO } from './bomba-cena.js?v=3'
+import { meuBoneco, bonecoOk, botaoPersonagem } from './vestiario.js?v=1'
 const $ = id => document.getElementById(id)
 const tela = $('tela')
 
@@ -232,7 +233,8 @@ function ocupar(texto) {
 const pessoas = new Map() // peerId -> { nome, desde, anf, estado, stream, audio, ... }
 const desde = Date.now()
 let sala, canais, euId, meuNome, souAnf = false, anfitriao = null, tiveAnf = false, entrei = 0
-const oi = () => ({ nome: meuNome, desde, anf: souAnf, estado: !temMicrofone ? 'sem' : mudo ? 'mudo' : 'ligado' })
+const oi = () => ({ nome: meuNome, boneco: meuBoneco(), desde, anf: souAnf, estado: !temMicrofone ? 'sem' : mudo ? 'mudo' : 'ligado' })
+const bonecoDe = id => id === euId ? meuBoneco() : pessoas.get(id)?.boneco
 const contar = target => canais.oi.send(oi(), target ? { target } : undefined).catch(console.error)
 
 function eleger() {
@@ -387,7 +389,7 @@ function pintarSala() {
   const chave = JSON.stringify([jogo.fase, jogo.nivel, jogo.papeis, jogo.resultado, souAnf, todos.map(nomeDe)])
   if (chave === pintado) return
   pintado = chave
-  cena.gente(todos.filter(id => !jogando || id !== euId).map(id => ({ id, nome: nomeDe(id), papel: jogando ? jogo.papeis[id] : undefined })).filter(p => !jogando || p.papel))
+  cena.gente(todos.filter(id => !jogando || id !== euId).map(id => ({ id, nome: nomeDe(id), boneco: bonecoDe(id), papel: jogando ? jogo.papeis[id] : undefined })).filter(p => !jogando || p.papel))
   for (const p in PAPEIS) document.body.classList.toggle(p, jogando && eu === p)
   $('lobby').hidden = jogo.fase !== 'sala'
   $('topo').hidden = !jogando
@@ -754,6 +756,9 @@ addEventListener('keydown', e => {
 
 // ---------- Entrar ----------
 $('entrada').onsubmit = e => { e.preventDefault(); entrar(codigo ?? novoCodigo(), !codigo) }
+const mudeiBoneco = () => { if (canais) { contar(); pintado = ''; pintarSala() } }
+$('menu').before(botaoPersonagem(mudeiBoneco))
+$('codigoSala').parentElement.append(botaoPersonagem(mudeiBoneco))
 $('usar').onclick = () => {
   const c = lerCodigo($('codigo').value)
   if (!c) { erroEntrada('O código da sala tem 6 letras e números.'); return $('codigo').focus() }
@@ -810,6 +815,7 @@ async function entrar(escolhido, criando) {
     p.desde = Number(d?.desde) || Infinity
     p.anf = d?.anf === true
     p.estado = d?.estado
+    p.boneco = bonecoOk(d?.boneco) ? d.boneco : undefined
     aplicarVolume(p, peerId)
     desenharVolumes()
     eleger()
