@@ -134,7 +134,7 @@
     <li>🦶 <kbd>F</kbd> ou botão do meio: chute. Pulando ou correndo vira <b>voadora</b>.</li>
     <li>🤕 <kbd>E</kbd> cabeçada. Soco logo depois dela sai <b>super</b>. Segurando alguém com as duas mãos, ela dói o dobro.</li>
     <li>🏃 <kbd>Espaço</kbd> pula. Continue segurando para <b>correr</b> (soco correndo bate mais forte).</li>
-    <li>🧗 Caindo? Segure os dois cliques para se <b>pendurar na beirada</b> e aperte <kbd>Espaço</kbd> para subir.</li>
+    <li>🧗 Caindo? Segure os dois cliques para se <b>pendurar na beirada</b> e aperte <kbd>Espaço</kbd> para subir. Pendurado por uma mão só, a outra <b>segura um amigo</b>!</li>
     <li>😵 Apanhou demais, desmaia. Aperte qualquer botão sem parar para acordar ou escapar de quem te agarrou.</li>
     <li>🏆 Jogue os outros para fora. Ganha quem fizer 3 pontos. Caiu? Dá pra jogar torta lá do céu!</li>
   </ul>
@@ -171,8 +171,8 @@
 
 <script type="module">
 import { escolherAnfitriao } from './sala.js?v=1'
-import { LIMITE, PONTOS, SUBITA, ARENAS, BOTAO, novaRodada, passo, robo } from './briga-fisica.js?v=2'
-import { criarPalco, CORES, retratos } from './briga-cena.js?v=3'
+import { LIMITE, PONTOS, SUBITA, ARENAS, BOTAO, novaRodada, passo, robo } from './briga-fisica.js?v=3'
+import { criarPalco, CORES, retratos } from './briga-cena.js?v=4'
 import { bonecoDoId } from './cena.js?v=15'
 import { meuBoneco, bonecoOk, botaoPersonagem } from './vestiario.js?v=3'
 const $ = id => document.getElementById(id)
@@ -398,7 +398,7 @@ const arr = n => Math.round(n * 100) / 100
 const CAMPOS = ['dir', 'dor', 'sono', 'gelo', 'folego', 'chute', 'cab', 'voa', 'alca', 'mole', 'torta'], POR = 6 + CAMPOS.length + 14
 // cada mão viaja em 5 números: soco, segura, o que tem nela (pessoa n, arma 100 + n, beirada 200 + n, nada -1) e o ponto da beirada
 const maoNum = (p, k) => { const g = p.pega[k]; return [p.soco[k], p.segura[k], g ? { p: 0, a: 100, m: 200 }[g[0]] + g[1] : -1, g?.[2] ?? 0, g?.[3] ?? 0] }
-const pegaDe = (n, x, z, j) => n >= 200 ? ARENAS[j.arena].pisos[n - 200] ? ['m', n - 200, x, z] : null : n >= 100 ? ['a', n - 100] : j.g[n] ? ['p', n] : null
+const pegaDe = (n, x, z, j) => n >= 200 ? ARENAS[j.arena].pisos[n - 200] ? ['m', n - 200, x, z] : null : n >= 100 ? ['a', n - 100] : j.g[n] ? ['p', n, x] : null
 const pacote = j => [[j.t, j.fim ?? -9].map(arr), j.g.flatMap(p => [...p.h, ...p.c, ...CAMPOS.map(c => p[c]), ...maoNum(p, 0), ...maoNum(p, 1), +p.chao, +p.fora, ...p.mira]).map(arr), j.ar.map(a => a ? [a.t, ...a.p, a.de, a.pavio, a.r].map(arr) : 0)]
 const numeros = a => Array.isArray(a) && a.every(Number.isFinite)
 function abrirPacote(d) {

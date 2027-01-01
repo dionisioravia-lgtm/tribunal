@@ -54,7 +54,7 @@ export function novaRodada(arena, ids, semente = 1) {
     arena, t: 0, s: semente, acaso: semente % 97, caixa: 4, bomba: SUBITA, fim: null, ar: [],
     g: ids.map((id, i) => {
       const a = i / n * Math.PI * 2 + 0.4, x = arena === 5 ? [-9, 9, 0, -7, 7, 1.5, -10, 10][i] : Math.cos(a) * r[0], z = Math.sin(a) * r[1], y = Math.max(0, chaoEm(f, x, z, 0)) + RH
-      return { id, h: [x, y, z], c: [x, y + ALTO, z], hv: [0, 0, 0], cv: [0, 0, 0], dir: Math.atan2(-x, -z), dor: 0, calma: 0, sono: 0, quedas: 0, mole: 0, folego: 1, chao: true, soco: [0, 0], segura: [0, 0], pausa: [0, 0], forte: [1, 1], bat: [new Set(), new Set()], pega: [null, null], alca: 0, apertou: 0, sobe: 0, subir: [0, 0], chute: 0, cab: 0, voa: 0, preso: 0, gelo: 0, espera: 0, fora: false, antes: 0, bateu: null, torta: 2, mira: [x, z], por: -1, porEm: -9 }
+      return { id, h: [x, y, z], c: [x, y + ALTO, z], hv: [0, 0, 0], cv: [0, 0, 0], dir: Math.atan2(-x, -z), dor: 0, calma: 0, sono: 0, quedas: 0, mole: 0, tonus: 1, folego: 1, chao: true, soco: [0, 0], segura: [0, 0], pausa: [0, 0], forte: [1, 1], bat: [new Set(), new Set()], pega: [null, null], alca: 0, apertou: 0, sobe: 0, subir: [0, 0], chute: 0, cab: 0, voa: 0, preso: 0, gelo: 0, espera: 0, fora: false, antes: 0, bateu: null, torta: 2, mira: [x, z], por: -1, porEm: -9 }
     })
   }
 }
@@ -66,7 +66,7 @@ const jogar = (p, v, parte = 0) => { for (let i = 0; i < 3; i++) { p.hv[i] += v[
 export const acordado = p => !p.fora && p.sono <= 0 && p.gelo <= 0
 
 // ---------- Mãos ----------
-// Cada mão (0 = esquerda, 1 = direita) segura uma coisa: ['a', arma] | ['p', pessoa] | ['m', piso, x, z] = pendurado na beirada
+// Cada mão (0 = esquerda, 1 = direita) segura uma coisa: ['a', arma] | ['p', pessoa, 1 = pela cabeça] | ['m', piso, x, z] = pendurado na beirada
 const LADO = [1, -1], BIT = [2, 4]
 function largarMao(j, i, k) { const g = j.g[i].pega[k]; j.g[i].pega[k] = null; if (g?.[0] === 'a' && j.ar[g[1]]) j.ar[g[1]].de = -1 }
 function largar(j, i) { largarMao(j, i, 0); largarMao(j, i, 1) }
@@ -95,7 +95,7 @@ function beirada(f, c, t) { // a beirada mais perto da cabeça de quem está cai
 function apanhar(j, i, quem, dor, v, mole, fatos, parte = 0) {
   const p = j.g[i]
   if (p.fora) return
-  jogar(p, v, parte)
+  jogar(p, p.sono > 0 && dor < 20 ? v.map(n => n * 0.3) : v, parte) // soco em quem dorme quase não empurra, senão não dá para pegar
   if (quem >= 0) { p.por = quem; p.porEm = j.t }
   if (p.sono > 0) return
   p.dor += dor; p.calma = 2.5; p.mole = Math.max(p.mole, mole); p.voa = 0
@@ -134,6 +134,7 @@ export function passo(j, mexe, dt) {
     const livre = acordado(p), firme = livre && !p.mole && !p.voa, meus = donos(j, i), erguido = meus.some(d => j.g[d].alca > 0.5)
     const pend = p.pega.filter(g => g?.[0] === 'm'), gente = p.pega.find(g => g?.[0] === 'p')
     const forca = Math.hypot(mx, mz)
+    p.tonus += prende((!livre ? 0 : p.mole > 0.25 ? 0.08 : p.mole ? 0.45 : 1) - p.tonus, -dt * 12, dt * 2.6) // força do corpo: some na pancada e volta aos poucos, cambaleando
     p.apertou = bot & 1 ? p.apertou + dt : 0
     const corre = (bot & 64 || p.apertou > 0.22) && forca > 0.2 && p.folego > 0 && !p.cansado && !pend.length
     p.folego = prende(p.folego + (pend.length ? pend.length > 1 ? -0.1 : -0.2 : corre ? -0.17 : gente && p.alca > 0.3 ? -0.1 : 0.24) * dt, 0, 1); if (p.folego <= 0.01) p.cansado = true; if (p.folego > 0.35) p.cansado = false
@@ -159,12 +160,12 @@ export function passo(j, mexe, dt) {
     if (p.sobe > 0) for (const v of [p.hv, p.cv]) { v[0] += (p.subir[0] * 3.6 - v[0]) * dt * 9; v[2] += (p.subir[1] * 3.6 - v[2]) * dt * 9 }
 
     if (livre && !preso) {
-      if (forca > 0.1 && !p.cab && !(p.soco[0] > 0.1 || p.soco[1] > 0.1)) p.dir += volta(Math.atan2(mx, mz) - p.dir) * Math.min(1, dt * (p.mole ? 2 : gente ? 6 : 12))
+      if (forca > 0.1 && !p.cab && !(p.soco[0] > 0.1 || p.soco[1] > 0.1)) p.dir += volta(Math.atan2(mx, mz) - p.dir) * Math.min(1, dt * (p.mole ? 2 : gente ? 5 : 9))
       const e = frente(p)
       // ---------- Andar ----------
-      const quer = erguido ? 0 : (corre ? 6.6 : 4.3) * (gente ? p.alca > 0.3 && acordado(j.g[gente[1]]) ? 0.45 : 0.72 : 1) * (meus.length ? 0.6 : 1) * (p.mole ? 0.35 : 1), giro = p.chao && f.giro ? f.giro : 0
-      const sx = giro * p.h[2], sz = -giro * p.h[0], puxa = p.sobe > 0 || erguido ? 0 : Math.min(1, dt * (p.voa ? 0 : p.chao ? f.gelo ? 2 : 11 : 3))
-      for (const v of [p.hv, p.cv]) { v[0] += (mx * quer + sx - v[0]) * puxa; v[2] += (mz * quer + sz - v[2]) * puxa }
+      const quer = erguido ? 0 : (corre ? 6.6 : 4.3) * (gente ? p.alca > 0.3 && acordado(j.g[gente[1]]) ? 0.45 : 0.72 : 1) * (meus.length ? 0.6 : 1) * (0.3 + 0.7 * p.tonus), giro = p.chao && f.giro ? f.giro : 0
+      const sx = giro * p.h[2], sz = -giro * p.h[0], puxa = p.sobe > 0 || erguido ? 0 : Math.min(1, dt * (p.voa ? 0 : p.chao ? f.gelo ? 2 : 9 : 2.5))
+      for (const [v, k] of [[p.hv, puxa], [p.cv, puxa * 0.6]]) { v[0] += (mx * quer + sx - v[0]) * k; v[2] += (mz * quer + sz - v[2]) * k } // o pé sai primeiro e a cabeça vem atrás
       // ---------- Golpes ----------
       if (firme && novo & 1 && p.chao && !erguido) { p.hv[1] = p.cv[1] = gente ? 6 : 7.9; p.chao = false; fatos.push(['pulou', i]) }
       for (const k of [0, 1]) {
@@ -173,6 +174,7 @@ export function passo(j, mexe, dt) {
         if (arma && (arma.t === 3 || bot & 16)) { arremessarArma(j, i, k, e, fatos); continue }
         if (bot & 16) continue // de braços erguidos a mão só agarra, sem socar
         p.soco[k] = 0.3; p.pausa[k] = arma ? ARMAS[arma.t].espera : 0.34; p.bat[k] = new Set([i]); p.forte[k] = p.cab > 0 ? 1.9 : corre ? 1.6 : 1; p.segura[k] = 0
+        if (p.chao) { p.cv[0] += e[0] * 1.5; p.cv[2] += e[2] * 1.5 } // o corpo vai junto com o braço
         fatos.push([arma ? 'girou' : 'soco', i])
       }
       if (firme && novo & 32 && !p.espera && !erguido && gasta(0.3)) {
@@ -210,13 +212,14 @@ export function passo(j, mexe, dt) {
     if (p.voa > 0) { p.voa -= dt; golpe(p.bateu, [p.h[0] + e[0] * 0.35, p.h[1], p.h[2] + e[2] * 0.35], 0.45, 20, [e[0] * 9.5, 3.4, e[2] * 9.5], 0.9, 0, 'poc'); if (p.voa <= 0) { p.voa = 0; p.mole = 0.55 } }
     // ---------- Agarrar: segurar o botão daquela mão ----------
     if (livre && !p.voa) for (const k of [0, 1]) {
-      if (p.pega[k] || p.pausa[k] && p.sobe > 0 || p.segura[k] < (bot & 16 ? 0.08 : 0.2) || p.soco[k] > 0) continue
-      if (!p.chao) { const b = !erguido && !gente && p.hv[1] < 3 && beirada(f, p.c, t); if (b) { p.pega[k] = b; p.mole = 0; if (!p.pega[1 - k]) fatos.push(['pendurou', i]); continue } }
-      if (p.mole || erguido || p.pega[1 - k]?.[0] === 'm') continue
-      const mao = [m[0] + e[0] * 0.7 + r[0] * LADO[k] * 0.2, m[1], m[2] + e[2] * 0.7 + r[2] * LADO[k] * 0.2], outro = p.pega[1 - k]
-      let perto = 1.1, alvo = null
-      if (!gente) j.ar.forEach((a, n) => { if (!a || a.de >= 0 || a.t === 9 || a.voou >= 0) return; const d = Math.min(dist(mao, a.p), dist([mao[0], p.h[1], mao[2]], a.p)); if (d < perto + 0.2) { perto = d; alvo = ['a', n] } })
-      if (!alvo) j.g.forEach((q, n) => { if (n === i || q.fora || outro?.[0] === 'p' && outro[1] !== n) return; const d = Math.min(dist(mao, q.h), dist(mao, q.c), dist([mao[0], p.h[1], mao[2]], q.h)); if (d < perto) { perto = d; alvo = ['p', n] } })
+      if (p.pega[k] || p.pausa[k] && p.sobe > 0 || p.segura[k] < (bot & 16 || p.pega[1 - k]?.[0] === 'm' ? 0.08 : 0.2) || p.soco[k] > 0) continue
+      const amigo = p.pega[1 - k]?.[0] === 'm' && j.g.some((q, n) => n !== i && !q.fora && Math.min(dist(p.h, q.h), dist(p.h, q.c)) < 1.6) // pendurado por uma mão, a outra salva quem está caindo perto
+      if (!p.chao && !amigo) { const b = !erguido && !gente && p.hv[1] < 3 && beirada(f, p.c, t); if (b) { p.pega[k] = b; p.mole = 0; if (!p.pega[1 - k]) fatos.push(['pendurou', i]); continue } }
+      if (p.mole || erguido) continue
+      const solto = p.pega[1 - k]?.[0] === 'm', mao = solto ? p.h : [m[0] + e[0] * 0.7 + r[0] * LADO[k] * 0.2, m[1], m[2] + e[2] * 0.7 + r[2] * LADO[k] * 0.2], outro = p.pega[1 - k]
+      let perto = solto ? 1.6 : 1.1, alvo = null
+      if (!gente && !solto) j.ar.forEach((a, n) => { if (!a || a.de >= 0 || a.t === 9 || a.voou >= 0) return; const d = Math.min(dist(mao, a.p), dist([mao[0], p.h[1], mao[2]], a.p)); if (d < perto + 0.2) { perto = d; alvo = ['a', n] } })
+      if (!alvo) j.g.forEach((q, n) => { if (n === i || q.fora || outro?.[0] === 'p' && outro[1] !== n) return; const dh = Math.min(dist(mao, q.h), dist([mao[0], p.h[1], mao[2]], q.h)), dc = Math.min(dist(mao, q.c), dist([mao[0], p.c[1], mao[2]], q.c)) - 0.35, d = Math.min(dh, dc); if (d < perto) { perto = d; alvo = ['p', n, dc < dh ? 1 : 0] } })
       if (!alvo) continue
       p.pega[k] = alvo
       if (alvo[0] === 'a') { const a = j.ar[alvo[1]]; a.de = i; if (a.t === 3 && !a.pavio) a.pavio = 4 } else { const q = j.g[alvo[1]]; q.preso = Math.min(1, Math.max(0.5, q.preso) + 0.25); q.por = i; q.porEm = t }
@@ -240,29 +243,29 @@ export function passo(j, mexe, dt) {
     // ---------- Ficar em pé: a cabeça é puxada para cima do bumbum ----------
     if (livre && !erguido && !ganchos.length) {
       const socando = Math.max(p.soco[0], p.soco[1]) > 0, torce = socando ? (p.soco[0] > p.soco[1] ? -0.07 : 0.07) : 0
-      const firmeza = p.mole > 0 ? 0.1 : p.voa ? 0 : meus.length ? 0.55 : 1, inclinado = p.cab > 0.2 ? -0.35 : socando ? 0.18 : p.alca > 0.3 && gente ? -0.12 : 0.06
+      const firmeza = p.voa ? 0 : p.tonus * (meus.length ? 0.5 : 1), vai = p.hv[0] * e[0] + p.hv[2] * e[2], inclinado = p.cab > 0.2 ? -0.35 : socando ? 0.18 : p.alca > 0.3 && gente ? -0.12 : 0.03 + prende(vai * 0.03, -0.05, 0.2)
       const alvo = [p.h[0] + e[0] * inclinado + r[0] * torce, p.h[1] + ALTO, p.h[2] + e[2] * inclinado + r[2] * torce]
-      for (let n = 0; n < 3; n++) { const k = ((alvo[n] - p.c[n]) * 190 - (p.cv[n] - p.hv[n]) * 17) * firmeza * dt; p.cv[n] += k * (n === 1 ? 1 : 0.75); if (n !== 1) p.hv[n] -= k * 0.25 }
+      for (let n = 0; n < 3; n++) { const k = ((alvo[n] - p.c[n]) * 165 - (p.cv[n] - p.hv[n]) * 9.5) * firmeza * dt; p.cv[n] += k * (n === 1 ? 1 : 0.75); if (n !== 1) p.hv[n] -= k * 0.25 }
       if (p.voa) { const d = [p.h[0] - e[0] * ALTO, p.h[1] + 0.12, p.h[2] - e[2] * ALTO]; for (let n = 0; n < 3; n++) p.cv[n] += ((d[n] - p.c[n]) * 120 - (p.cv[n] - p.hv[n]) * 12) * dt }
     }
-    // ---------- Segurando alguém: puxa para a frente do peito; de braços erguidos, vai para cima da cabeça ----------
+    // ---------- Segurando alguém: a mão puxa o ponto onde pegou (cabeça ou bumbum) e o resto vem pendurado. De braços erguidos, vai para cima da cabeça ----------
     for (const qi of new Set(p.pega.flatMap(g => g?.[0] === 'p' ? [g[1]] : []))) {
-      const q = j.g[qi], mq = meio(q), n2 = maosEm(p, qi), sobe = p.alca
-      if (q.fora || dist(m, mq) > 2.9) { for (const k of [0, 1]) if (p.pega[k]?.[0] === 'p' && p.pega[k][1] === qi) p.pega[k] = null; continue }
+      const q = j.g[qi], n2 = maosEm(p, qi), sobe = p.alca, k0 = p.pega[0]?.[0] === 'p' && p.pega[0][1] === qi ? 0 : 1, pelaCabeca = p.pega[k0][2] === 1
+      if (q.fora || dist(m, meio(q)) > 2.9) { for (const k of [0, 1]) if (p.pega[k]?.[0] === 'p' && p.pega[k][1] === qi) p.pega[k] = null; continue }
       if (perdeu(j, i, qi)) continue
-      const longe = 0.95 - 0.85 * sobe, lado = n2 === 1 ? LADO[p.pega[0]?.[1] === qi && p.pega[0][0] === 'p' ? 0 : 1] * 0.25 * (1 - sobe) : 0
-      const alvo = [p.c[0] + e[0] * longe + r[0] * lado, m[1] + 1.2 * sobe, p.c[2] + e[2] * longe + r[2] * lado], mola = n2 > 1 ? 130 : 85
+      const [o, v, o2, v2] = pelaCabeca ? [q.c, q.cv, q.h, q.hv] : [q.h, q.hv, q.c, q.cv], peso = 1 - 0.5 * sobe, longe = 0.85 - 0.75 * sobe, lado = n2 === 1 ? LADO[k0] * 0.25 * (1 - sobe) : 0
+      const alvo = ganchos.length ? [p.h[0] - e[0] * 0.2, p.h[1] - 0.4, p.h[2] - e[2] * 0.2] : [p.c[0] + e[0] * longe + r[0] * lado, (pelaCabeca ? p.c[1] - 0.06 : p.h[1] + 0.3) * (1 - sobe) + (m[1] + 1.2) * sobe, p.c[2] + e[2] * longe + r[2] * lado]
+      const mola = n2 > 1 ? 105 : 65, freio = n2 > 1 ? 13 : 9
       for (let n = 0; n < 3; n++) {
-        if (n === 1 && sobe < 0.05) continue
-        const k = prende(((alvo[n] - mq[n]) * mola - ((q.hv[n] + q.cv[n]) / 2 - p.hv[n]) * (n2 > 1 ? 17 : 12)) * dt, -2, 2)
-        q.hv[n] += k; q.cv[n] += k
-        if (n !== 1) { p.hv[n] -= k * 0.18; p.cv[n] -= k * 0.18 }
+        const k = prende(((alvo[n] - o[n] * peso - o2[n] * (1 - peso)) * mola - (v[n] * peso + v2[n] * (1 - peso) - p.hv[n]) * freio) * dt, -2, 2)
+        v[n] += k * 2 * peso; v2[n] += k * 2 * (1 - peso)
+        const volta = p.chao ? n === 1 ? 0 : 0.3 : 1 // pé no chão aguenta o tranco; no ar os dois se puxam por igual
+        p.hv[n] -= k * volta; p.cv[n] -= k * volta
       }
-      if (sobe > 0.05) { const k = G * dt * Math.min(1, sobe * 2) / donos(j, qi).filter(d => j.g[d].alca > 0.05).length; q.hv[1] += k; q.cv[1] += k }
-      if (sobe > 0.5) { const s = (q.c[0] - q.h[0]) * r[0] + (q.c[2] - q.h[2]) * r[2] < 0 ? -1 : 1; for (let n = 0; n < 3; n++) { const k = ((r[n] * s * ALTO - (q.c[n] - q.h[n])) * 50 - (q.cv[n] - q.hv[n]) * 7) * dt; q.cv[n] += k; q.hv[n] -= k } }
+      if (sobe > 0.05) { const k = G * dt * Math.min(1, sobe * 2) / donos(j, qi).filter(d => j.g[d].alca > 0.05).length; q.hv[1] += k; q.cv[1] += k; if (!p.chao) { p.hv[1] -= k; p.cv[1] -= k } }
+      if (sobe > 0.5) { const s = (q.c[0] - q.h[0]) * r[0] + (q.c[2] - q.h[2]) * r[2] < 0 ? -1 : 1; for (let n = 0; n < 3; n++) { const k = ((r[n] * s * ALTO - (q.c[n] - q.h[n])) * 30 - (q.cv[n] - q.hv[n]) * 3.5) * dt; q.cv[n] += k; q.hv[n] -= k } }
     }
   })
-
   // ---------- Corpo no mundo ----------
   j.g.forEach((p, i) => {
     if (p.fora) return
@@ -283,7 +286,7 @@ export function passo(j, mexe, dt) {
         const dentro = q.disco ? Math.hypot(dx, dz) <= q.disco : Math.abs(dx) <= q.l / 2 && Math.abs(dz) <= q.p / 2
         if (dentro && o[1] - r < topo && o[1] > topo - 0.55) {
           o[1] = topo + r
-          if (v[1] < 0) { if (v[1] < -7 && !acordado(p)) fatos.push(['caiu', i]); v[1] = acordado(p) && !p.mole ? 0 : -v[1] * 0.25 }
+          if (v[1] < 0) { if (v[1] < -7 && !acordado(p)) fatos.push(['caiu', i]); if (v[1] < -11 && acordado(p)) p.mole = Math.max(p.mole, 0.45); v[1] = acordado(p) && !p.mole ? 0 : -v[1] * 0.25 }
           const desliza = f.gelo || p.gelo > 0 ? 0.35 : acordado(p) && !p.mole && !cabeca ? 0 : 5.5, sx = f.giro ? f.giro * o[2] : 0, sz = f.giro ? -f.giro * o[0] : 0
           v[0] += (sx - v[0]) * Math.min(1, desliza * dt); v[2] += (sz - v[2]) * Math.min(1, desliza * dt)
           if (ang) { v[0] -= Math.sin(ang) * (acordado(p) ? 17 : 13) * dt; o[1] += o[0] * (Math.tan(ang) - Math.tan(antesAng)) }
