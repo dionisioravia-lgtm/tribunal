@@ -6,10 +6,11 @@ import { abrirPalco, espalhar, calmo } from './palco.js?v=1'
 
 const Q = Math.PI / 2
 export const CORES = ['#e23b30', '#2f6fe0', '#38a84f', '#ffc21f', '#8b4fd0', '#ff7a2b', '#f06aa8', '#22b3b3']
-const Y = new THREE.Vector3(0, 1, 0), MANGA = new THREE.CylinderGeometry(1, 1, 1, 12), TAM = 1.3, PISO = 0.55 // o terno começa a 0,55 do chão do modelo
+export const MANGA = new THREE.CylinderGeometry(1, 1, 1, 12)
+const Y = new THREE.Vector3(0, 1, 0), TAM = 1.3, PISO = 0.55 // o terno começa a 0,55 do chão do modelo
 
 // O mesmo boneco de todos os jogos, virado para +z, com corpo e cabeça soltos. Devolve os grupos que se mexem.
-function fazerBoneco(pai, corRoupa, jeito) {
+export function fazerBoneco(pai, corRoupa, jeito) {
   const tinta = c => { const m = new THREE.MeshLambertMaterial({ vertexColors: true }); if (c) m.color.set(c); return m }, tintas = { avental: tinta(corRoupa), gravata: tinta('#ffcb2e'), cabelo: tinta() }
   const corpo = grupo(pai), cabeca = grupo(pai), dentro = grupo(corpo, [0, -RH - PISO * TAM, 0]), rosto = grupo(cabeca)
   for (const g of [dentro, rosto]) { g.rotation.y = Math.PI; g.scale.setScalar(TAM) } // os modelos olham para -z
@@ -26,7 +27,7 @@ function fazerBoneco(pai, corRoupa, jeito) {
   membros.push({ s: 1, braco: 0, tubo: peca(pai, MANGA, pintar('#35323e'), [1, 1, 1], [0, 0, 0]), pata: pe, p: new THREE.Vector3(), v: new THREE.Vector3(), novo: true })
   return { corpo, cabeca, abertos, fechados, boca, membros, tintas: [...Object.values(tintas), manga] }
 }
-const roupaDe = l => l.boneco?.[2] ? corDoTerno(l.boneco[2]) : CORES[l.cor % 8]
+export const roupaDe = l => l.boneco?.[2] ? corDoTerno(l.boneco[2]) : CORES[l.cor % 8]
 function fazerArma(t) {
   const g = grupo(), P = pintar
   if (t === 0) { peca(g, G.disco, P('#3a3a44'), [0.42, 0.1, 0.42], [0, 0, 0.72]); peca(g, G.disco, P('#5a5a68'), [0.35, 0.11, 0.35], [0, 0.01, 0.72]); peca(g, MANGA, P('#d9402f'), [0.055, 0.6, 0.055], [0, 0, 0.08], [Q, 0, 0]) }
