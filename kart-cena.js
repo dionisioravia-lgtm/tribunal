@@ -72,9 +72,9 @@ const nomeTex = nome => new THREE.SpriteMaterial({ toneMapped: false, map: textu
   g.fillStyle = '#fff6ec'; g.fillText(nome, 256, 50, 490)
 }) })
 
-// Boneco sentado, sem pernas, com as luvas para a frente.
+// Boneco sem pernas, com as luvas para a frente (o Ninho Caótico faz os próprios braços).
 let pisoTerno
-function piloto(pai, id, corRoupa, escala, [x, y, z]) {
+function piloto(pai, id, corRoupa, escala, [x, y, z], luvas = true) {
   const n = [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7), tinta = () => new THREE.MeshLambertMaterial({ vertexColors: true })
   const tintas = { avental: tinta(), gravata: tinta(), cabelo: tinta() }, b = grupo(pai)
   tintas.avental.color.set(corRoupa)
@@ -88,9 +88,11 @@ function piloto(pai, id, corRoupa, escala, [x, y, z]) {
   for (const s of [-1, 1]) peca(cabeca, G.bola, pintar('#151517'), [0.032, 0.032, 0.032], [s * 0.075, 0.04, -0.18])
   const boca = peca(cabeca, G.bola, pintar('#6b2620'), [0.036, 0.004, 0.014], [0, -0.074, -0.186])
   b.add(modelo('terno', tintas))
-  for (const s of [-1, 1]) { peca(b, G.bola, pintar('#fbf6ec'), [0.085, 0.08, 0.085], [s * 0.2, 0.93, -0.5]); peca(b, G.disco, tintas.avental, [0.07, 0.12, 0.07], [s * 0.23, 0.92, -0.39], [Q, 0, 0]).material = pintar(corRoupa) }
+  if (luvas) for (const s of [-1, 1]) { peca(b, G.bola, pintar('#fbf6ec'), [0.085, 0.08, 0.085], [s * 0.2, 0.93, -0.5]); peca(b, G.disco, tintas.avental, [0.07, 0.12, 0.07], [s * 0.23, 0.92, -0.39], [Q, 0, 0]).material = pintar(corRoupa) }
   return { id, b, cabeca, boca, volume: 0, tintas }
 }
+
+export { peca, caixa, grupo, pintar, aceso, G, nomeTex, piloto }
 
 function rodas(pai, tipo, corAro, [bitola, frente, tras], base = 1) {
   const [r, l] = [[0.3, 0.26], [0.43, 0.32], [0.32, 0.2]][tipo]
