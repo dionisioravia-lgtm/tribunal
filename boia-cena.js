@@ -1,6 +1,6 @@
 // O rio 3D da Boia Caótica, visto de cima e meio de lado. Bonecos e peças vêm do kart-cena.js (os mesmos de todos os jogos).
-import { THREE, corDoTerno, textura, FONTE } from './cena.js?v=13'
-import { peca, grupo, pintar, aceso, G, nomeTex, piloto, pronta, forma } from './kart-cena.js?v=6'
+import { THREE, corDoTerno, textura, FONTE } from './cena.js?v=15'
+import { peca, grupo, pintar, aceso, G, nomeTex, piloto, pronta, forma } from './kart-cena.js?v=7'
 import { rioDe, lugar, ondeNoRio, coisaEm, ventoAgora, anguloDaBarra, VOO, assento, RAIO } from './boia-fisica.js?v=1'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, Q = Math.PI / 2, MARGEM = 0.38

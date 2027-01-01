@@ -1,5 +1,5 @@
 // A van da Banana Bomba. Os bonecos são os mesmos do Tribunal e da Cozinha (bonecos.bin).
-import { THREE, cor, liso, modelo, textura, FONTE, enfeitarCabeca, bonecoDoId, corDoTerno } from './cena.js?v=13'
+import { THREE, cor, liso, modelo, textura, FONTE, enfeitarCabeca, bonecoDoId, corDoTerno, corpoDe } from './cena.js?v=15'
 import { CORES, MODULOS, BRAILE, MAX_ERROS } from './bomba-regras.js?v=2'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -495,7 +495,7 @@ export function criarOficina(canvas) {
       const boca = peca(cabeca, G.bola, bocaCor, [0.036, 0.002, 0.014], [0, -0.074, -0.186])
       const extras = acessorios()
       cabeca.add(...Object.values(extras))
-      boneco.add(modelo('terno', tintas), cabeca)
+      boneco.add(corpoDe(jeito, tintas), cabeca)
       const maos = [-1, 1].map(s => { const m = criarMao(s, manga); m.pai.scale.setScalar(2.3); boneco.add(m.pai); return m })
       const manual = livro()
       manual.position.set(0, 1.02, -0.42)

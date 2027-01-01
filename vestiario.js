@@ -1,19 +1,21 @@
-// O personagem da pessoa, igual em todos os jogos: [chapéu, rosto, roupa (0 = a do jogo), cor do cabelo, corte].
+// O personagem da pessoa, igual em todos os jogos: [chapéu, rosto, cor da roupa (0 = a do jogo), cor do cabelo, corte, tipo de roupa].
 // Fica guardado no navegador, na mesma chave que o vestiário do Tribunal usa.
-import { THREE, cor, modelo, juntarModelos, bonecoOk, enfeitarCabeca, corDoTerno, TERNOS, CABELOS } from './cena.js?v=13'
+import { THREE, cor, modelo, juntarModelos, bonecoOk, enfeitarCabeca, corDoTerno, corpoDe, TERNOS, CABELOS, NOMES_TRAJES } from './cena.js?v=15'
 export { bonecoOk }
 
 const PECAS = [
   ['Chapéu', ['🚫 Nenhum', '🎩 Cartola', '🧢 Boné', '👑 Coroa', '🥳 Festa', '🤠 Vaqueiro', '🎅 Gorro']],
   ['Rosto', ['🚫 Nada', '🕶️ Óculos escuros', '🥸 Bigode', '👓 Óculos', '🔴 Nariz de palhaço']],
-  ['Roupa', ['🎲 A do jogo', ...TERNOS]], ['Cor do cabelo', CABELOS], ['Corte de cabelo', ['1 Corte 1', '2 Corte 2', '3 Corte 3']]
+  ['Cor da roupa', ['🎲 A do jogo', ...TERNOS]], ['Cor do cabelo', CABELOS], ['Corte de cabelo', ['1 Corte 1', '2 Corte 2', '3 Corte 3']], ['Roupa', NOMES_TRAJES]
 ]
-const sortear = (de = 0) => PECAS.map(([, l], i) => i < de ? 0 : Math.floor(Math.random() * l.length))
+const ORDEM = [0, 1, 5, 2, 3, 4] // a ordem na tela
+const sortear = (de = 0) => PECAS.map(([, l], i) => i < de || de && i === 5 ? 0 : Math.floor(Math.random() * l.length))
 let meu
 export function meuBoneco() {
   if (meu) return meu
   try { meu = JSON.parse(localStorage.getItem('visual')) } catch {}
   if (!bonecoOk(meu)) { meu = sortear(3); guardar() }
+  meu[5] ??= 0
   return meu
 }
 function guardar() { try { localStorage.setItem('visual', JSON.stringify(meu)) } catch {} } // navegador sem memória: vale só até fechar
@@ -60,13 +62,14 @@ export async function abrirVestiario(aoMudar) {
     cabeca.add(modelo('cabeca'))
     enfeitarCabeca(cabeca, tintas, meu)
     for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 10), olho); o.position.set(s * 0.075, 0.04, -0.18); cabeca.add(o) }
-    boneco.add(cabeca, modelo('terno', tintas), modelo('braco_oi', tintas), modelo('braco_solto', tintas))
+    boneco.add(cabeca, corpoDe(meu, tintas), modelo('braco_oi', tintas), modelo('braco_solto', tintas))
     boneco.children.at(-1).scale.x = -1
     cena.add(boneco)
   }
-  const pintar = () => lista.querySelectorAll('.opcoes').forEach((d, q) => [...d.children].forEach((b, i) => b.setAttribute('aria-pressed', meu[q] === i)))
+  const pintar = () => lista.querySelectorAll('.opcoes').forEach((d, k) => [...d.children].forEach((b, i) => b.setAttribute('aria-pressed', meu[ORDEM[k]] === i)))
   const mudar = novo => { meu = novo; guardar(); montar(); pintar() }
-  lista.append(...PECAS.flatMap(([titulo, itens], q) => {
+  lista.append(...ORDEM.flatMap(q => {
+    const [titulo, itens] = PECAS[q]
     const h = document.createElement('h3'), d = document.createElement('div')
     h.textContent = titulo
     d.className = 'opcoes'

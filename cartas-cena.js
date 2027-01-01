@@ -1,6 +1,6 @@
 // A mesa 3D das Cartas Caóticas. Os bonecos são os mesmos dos outros jogos (kart-cena.js).
-import { THREE, FONTE, corDoTerno } from './cena.js?v=13'
-import { peca, caixa, grupo, pintar, aceso, G, nomeTex, piloto, CORES as ROUPAS } from './kart-cena.js?v=6'
+import { THREE, FONTE, corDoTerno } from './cena.js?v=15'
+import { peca, caixa, grupo, pintar, aceso, G, nomeTex, piloto, CORES as ROUPAS } from './kart-cena.js?v=7'
 import { corDe, valorDe, PULA, INVERTE, MAIS2, CORINGA, MAIS4 } from './cartas-regras.js?v=1'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, Q = Math.PI / 2

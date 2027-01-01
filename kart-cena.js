@@ -1,6 +1,6 @@
 // Mundo 3D da Corrida Caótica e do Carro Caótico. Os bonecos são os mesmos dos outros jogos (bonecos.bin).
 // As peças (pecas.bin) são modeladas no Blender pelo modelos.py.
-import { THREE, cor, modelo, juntarModelos, textura, FONTE, enfeitarCabeca, bonecoDoId, corDoTerno } from './cena.js?v=13'
+import { THREE, cor, modelo, juntarModelos, textura, FONTE, enfeitarCabeca, bonecoDoId, corDoTerno, corpoDe } from './cena.js?v=15'
 import { obstaculoEm, ponto, fechado, sopro, giroBarra, KART } from './kart-fisica.js?v=2'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, Q = Math.PI / 2
@@ -94,7 +94,7 @@ function piloto(pai, id, corRoupa, escala, [x, y, z], luvas = 'volante', jeito =
   enfeitarCabeca(cabeca, tintas, jeito)
   for (const s of [-1, 1]) peca(cabeca, G.bola, pintar('#151517'), [0.032, 0.032, 0.032], [s * 0.075, 0.04, -0.18])
   const boca = peca(cabeca, G.bola, pintar('#6b2620'), [0.036, 0.004, 0.014], [0, -0.074, -0.186])
-  b.add(modelo('terno', tintas))
+  b.add(corpoDe(jeito, tintas))
   if (luvas) for (const s of [-1, 1]) pronta(b, 'braco_' + luvas, corRoupa, [0, 0, 0], [s, 1, 1])
   return { id, b, cabeca, boca, volume: 0, tintas }
 }

@@ -3,85 +3,1231 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Festa dos Jogos</title>
-<meta property="og:title" content="Festa dos Jogos: bora jogar?">
-<meta property="og:description" content="Escolhe o jogo, põe seu nome e chama a galera. Não precisa instalar nada.">
-<script>
-  // Convites antigos do Tribunal eram a página inicial com o código: continuam funcionando.
-  if (location.hash.length > 1) location.replace('tribunal.html' + location.hash)
-</script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/grandstander@5/index.css">
+<title>Tribunal</title>
+<meta property="og:title" content="Tribunal: te chamaram pra um julgamento">
+<meta property="og:description" content="Põe seu nome e entra. Não precisa instalar nada.">
 <style>
-  :root { --tinta:#542b1a; --creme:#fff7e0; }
+  /* Cores do menu do Kitchen Chaos */
+  :root { --creme:#fff7e0; --tinta:#542b1a; --laranja:#f58040; --vermelho:#d94033; --verde:#4db366; --menta:#59a68c; --roxo:#8c80bf; --azul:#668cbf; --telha:#b37366; --madeira:#99734d; --pilula:rgba(56,33,23,.88); --ouro:#ffd959; }
   * { box-sizing:border-box; }
-  body { margin:0; min-height:100dvh; display:grid; align-content:center; justify-items:center; gap:26px; padding:28px 18px; color:var(--tinta); font:700 18px/1.35 "Grandstander Variable","Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif; background:#f58040 repeating-conic-gradient(#f58040 0 25%, #f78b4d 0 50%) 0 0/90px 90px; }
-  h1, h2, p { margin:0; }
-  h1 { color:#fff; font-size:clamp(38px,9vw,68px); font-weight:900; line-height:1; text-align:center; text-transform:uppercase; text-shadow:4px 4px 0 var(--tinta); }
-  main { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr)); gap:26px; width:min(1180px,100%); }
-  main a { display:grid; grid-template-rows:auto 1fr auto; color:inherit; text-decoration:none; background:var(--creme); border:4px solid var(--tinta); border-radius:22px; box-shadow:6px 8px 0 rgba(58,23,18,.55); overflow:hidden; transition:translate .12s; }
-  main a:hover { translate:0 -5px; }
-  main a:active { translate:3px 4px; }
-  main a:focus-visible { outline:4px solid #fff; outline-offset:3px; }
-  img { display:block; width:100%; aspect-ratio:16/10; object-fit:cover; border-bottom:4px solid var(--tinta); }
-  div { display:grid; gap:6px; padding:16px 20px 4px; align-content:start; }
-  h2 { font-size:29px; font-weight:900; line-height:1.1; text-transform:uppercase; }
-  main span { margin:12px 20px 20px; padding:11px 20px 8px; color:#fff; background:var(--cor); border:3px solid var(--tinta); border-radius:14px; box-shadow:3px 4px 0 var(--tinta); font-size:20px; font-weight:800; text-align:center; }
-  #personagem { padding:12px 24px 9px; color:var(--tinta); background:#ffd24a; border:4px solid var(--tinta); border-radius:16px; box-shadow:4px 5px 0 var(--tinta); font:inherit; font-size:21px; font-weight:800; cursor:pointer; } #personagem:focus-visible { outline:4px solid #fff; outline-offset:3px; }
-  @media (prefers-reduced-motion:reduce) { main a { transition:none; } }
+  [hidden] { display:none !important; }
+  body { margin:0; height:100dvh; overflow:hidden; background:#26140d; color:var(--tinta); font:800 17px/1.35 "Segoe UI","Arial Rounded MT Bold",system-ui,sans-serif; }
+  #tela { position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; filter:saturate(1.08) contrast(.96); }
+  /* cantos da tela quentes e escurecidos */
+  body::before { content:""; position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(farthest-corner,transparent 58%,rgba(56,26,8,.42)); }
+  #entrada, #jogo { z-index:1; }
+  h1, h2, #carimbo, #sala { font-family:"Segoe UI Black","Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif; font-weight:900; margin:0; }
+  h1, h2, #sala { color:var(--laranja); -webkit-text-stroke:7px var(--tinta); paint-order:stroke fill; stroke-linejoin:round; }
+  p { margin:0; }
+  input, select { width:100%; min-height:48px; padding:8px 12px; font:inherit; color:var(--tinta); background:#fff; border:2px solid #d9b38c; border-radius:10px; }
+  input:focus, select:focus { border-color:var(--laranja); }
+  button { --cor:var(--laranja); font:inherit; min-height:46px; padding:9px 20px; border:0; border-radius:14px; background:var(--cor); color:#fff; text-shadow:0 1px 2px rgba(84,43,26,.65); box-shadow:0 4px 2px rgba(102,38,13,.35); cursor:pointer; }
+  button:hover { background:color-mix(in srgb,var(--cor),#fff 15%); }
+  button:active { background:color-mix(in srgb,var(--cor),#000 15%); translate:0 2px; box-shadow:0 2px 1px rgba(102,38,13,.35); }
+  button:disabled { background:#b39e8c; cursor:default; translate:none; }
+  :focus-visible { outline:3px solid #fff; outline-offset:2px; box-shadow:0 0 0 7px var(--tinta); }
+
+  #entrada, dialog { width:min(500px,calc(100vw - 24px)); padding:22px 30px 28px; color:var(--tinta); background:var(--creme); border:0; border-top:10px solid var(--laranja); border-radius:26px; box-shadow:0 6px 24px rgba(0,0,0,.35); }
+  #entrada { position:fixed; left:50%; top:50%; translate:-50% -50%; max-height:calc(100dvh - 16px); overflow:auto; display:grid; gap:12px; }
+  #entrada h1 { font-size:clamp(46px,13vw,64px); line-height:1.1; text-align:center; text-transform:uppercase; -webkit-text-stroke-width:10px; }
+  #chamada { text-align:center; }
+  #erro { color:var(--vermelho); text-align:center; }
+  #entrar { min-height:54px; font-size:21px; }
+  #outra { display:grid; gap:8px; padding-top:14px; margin-top:4px; border-top:2px solid #e8d3b5; }
+  #outra div { display:flex; gap:10px; }
+  #codigo { text-transform:uppercase; letter-spacing:.12em; }
+  #codigo::placeholder { letter-spacing:0; text-transform:none; color:#8a6f5f; }
+  #usar, #whats { --cor:var(--menta); }
+  #nova { --cor:var(--madeira); }
+  dialog::backdrop { background:rgba(38,20,13,.55); }
+  dialog form { display:grid; gap:12px; }
+  dialog h2 { font-size:32px; text-align:center; }
+  #testar, #som { --cor:var(--azul); }
+  meter { width:100%; height:22px; }
+
+  #jogo { position:fixed; inset:0; pointer-events:none; }
+  #jogo button, #caso { pointer-events:auto; }
+  #placar { position:absolute; top:12px; left:50%; translate:-50% 0; width:max-content; max-width:min(480px,calc(100vw - 24px)); padding:8px 22px 10px; text-align:center; color:#fff; background:var(--pilula); border-radius:18px; box-shadow:0 3px 8px rgba(0,0,0,.25); }
+  #placar h2 { font-size:28px; line-height:1.2; color:#fff; -webkit-text-stroke:5px rgba(0,0,0,.85); }
+  #papel { color:var(--ouro); }
+  #problema { margin-top:8px; padding-top:8px; border-top:2px solid rgba(255,255,255,.2); display:grid; justify-items:center; gap:8px; }
+  #problema p { color:#ffb3a1; }
+  /* cartão de pedido */
+  #caso { position:fixed; left:14px; top:14px; width:280px; padding:10px 14px 12px; background:rgba(255,247,224,.97); border-top:6px solid #ed5c4d; border-radius:12px; box-shadow:0 3px 8px rgba(0,0,0,.25); }
+  #caso summary { font-size:19px; cursor:pointer; }
+  #caso p, #caso ul { font-size:15px; font-weight:700; }
+  #caso ul { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:5px; }
+  #caso li { padding-left:10px; border-left:5px solid #3f73c9; }
+  #caso li.promotor { border-color:var(--vermelho); }
+  #caso li.fora { text-decoration:line-through; opacity:.55; }
+  #reu { display:flex; gap:10px; align-items:center; margin-top:6px; }
+  #reu img { width:56px; height:56px; border-radius:10px; }
+  #convite p { padding:4px 18px 8px; text-align:center; background:var(--creme); border-top:6px solid var(--laranja); border-radius:14px; box-shadow:0 3px 8px rgba(0,0,0,.25); }
+  #convite strong { font-size:32px; line-height:1.2; letter-spacing:.08em; user-select:all; pointer-events:auto; }
+  #baixo { position:absolute; inset:auto 0 0; padding:12px; display:grid; justify-items:center; gap:10px; }
+  #baixo > div { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+  #baixo #convite { position:fixed; right:14px; top:14px; display:grid; }
+  #comecar { --cor:var(--verde); }
+  #mudo, #notas { --cor:var(--roxo); }
+  #mudo[aria-pressed=true] { --cor:var(--vermelho); }
+  #sair { --cor:var(--telha); }
+  #dica { padding:5px 16px; border-radius:16px; color:#fff; background:rgba(31,20,15,.78); font-size:15px; text-align:center; }
+  #pessoas { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; justify-content:center; gap:7px; }
+  #pessoas li { padding:3px 14px; border-radius:14px; background:rgba(255,247,224,.94); border:3px solid transparent; font-size:15px; box-shadow:0 3px 6px rgba(0,0,0,.2); }
+  #pessoas li.falando { border-color:#35c455; }
+  #pessoas small { color:#7a5341; }
+  #carimbo { position:absolute; top:42%; left:50%; translate:-50% -50%; width:max-content; max-width:94vw; padding:16px 34px 20px; text-align:center; font-size:clamp(34px,8vw,84px); line-height:1.05; color:var(--laranja); -webkit-text-stroke:12px var(--tinta); paint-order:stroke fill; stroke-linejoin:round; background:var(--creme); border-top:12px solid currentColor; border-radius:26px; box-shadow:0 8px 28px rgba(0,0,0,.4); rotate:-4deg; }
+  #carimbo small { display:block; margin-top:8px; font:800 18px/1.35 "Segoe UI",system-ui,sans-serif; color:var(--tinta); -webkit-text-stroke:0; }
+  #carimbo.culpado { color:var(--vermelho); }
+  #carimbo.inocente { color:var(--verde); }
+  #mira { position:fixed; left:50%; top:50%; width:10px; height:10px; margin:-5px; border-radius:50%; background:#fff; border:2px solid var(--tinta); }
+  #mira.ativa { background:var(--ouro); scale:1.7; }
+  #alvo { position:fixed; left:50%; top:calc(50% + 22px); translate:-50% 0; width:max-content; max-width:90vw; padding:4px 14px; border-radius:12px; color:#fff; background:var(--pilula); font-size:16px; text-align:center; }
+  #alvo:empty { display:none; }
+  #ferramentas button { --cor:#7a5341; min-height:40px; padding:5px 13px; font-size:15px; opacity:.85; }
+  #ferramentas button[aria-pressed=true] { --cor:var(--laranja); opacity:1; outline:3px solid var(--ouro); }
+  #recados { position:fixed; right:14px; top:14px; width:min(300px,calc(100vw - 28px)); display:grid; gap:8px; }
+  #recados div { padding:9px 14px 11px; background:rgba(255,247,224,.97); border-top:6px solid var(--roxo); border-radius:12px; box-shadow:0 3px 8px rgba(0,0,0,.25); font-size:15px; overflow-wrap:anywhere; }
+  #recados .jornal { border-color:var(--vermelho); }
+  #recados strong { display:block; color:var(--laranja); }
+  #recados img { display:block; width:100%; margin-top:6px; border-radius:8px; }
+  dialog { max-height:calc(100dvh - 16px); overflow:auto; }
+  textarea { width:100%; min-height:90px; padding:8px 12px; font:inherit; color:var(--tinta); background:#fff; border:2px solid #d9b38c; border-radius:10px; resize:vertical; }
+  #mao { display:grid; gap:8px; }
+  #mao button { --cor:#fff; color:var(--tinta); text-shadow:none; text-align:left; border:2px solid #d9b38c; }
+  #mao button:disabled { background:#efe3cd; }
+  .linha { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  #desenho { width:100%; aspect-ratio:8/5; background:#fff; border:2px solid #d9b38c; border-radius:10px; touch-action:none; cursor:crosshair; }
+  #tintas button { width:40px; min-height:40px; padding:0; border-radius:50%; }
+  #tintas button[aria-pressed=true] { outline:4px solid var(--ouro); }
+  #fotoVer { width:72px; height:72px; border-radius:12px; object-fit:cover; }
+  @media (max-width:1060px) {
+    #placar h2 { font-size:23px; }
+    #carimbo { top:36%; }
+    #caso { width:230px; }
+    #recados { width:230px; }
+    #placar { max-width:calc(100vw - 510px); padding:6px 14px 8px; font-size:15px; }
+    #jogo button { padding:7px 13px; min-height:40px; font-size:15px; }
+  }
+  /* Mouse preso no jogo: some tudo que tem tecla */
+  .preso #botoes button:not(#comecar, #mudo[aria-pressed=true]), .preso #whats, .preso.sessao #pessoas, .sessao #fase { display:none; }
+  @media (max-width:760px) {
+    #placar { max-width:calc(100vw - 24px); width:calc(100vw - 24px); }
+    #caso { position:static; width:min(420px,100%); }
+    #baixo #convite { position:static; display:flex; align-items:center; }
+    #recados { top:128px; right:12px; left:12px; width:auto; }
+    #baixo { gap:7px; padding:8px; }
+    .sessao #pessoas { display:none; }
+    #baixo #ferramentas { flex-wrap:nowrap; justify-content:safe center; max-width:100%; overflow-x:auto; pointer-events:auto; padding:4px; }
+    #ferramentas button { flex:none; }
+  }
+  @media (max-width:560px) {
+    #entrada, dialog { padding:16px 20px 22px; }
+    #jogo button { padding:8px 14px; font-size:16px; }
+  }
 </style>
 </head>
 <body>
-<h1>Festa dos Jogos</h1>
-<button type="button" id="personagem">🧑‍🎤 Meu personagem</button>
-<main>
-  <a href="tribunal.html" style="--cor:#6d68ea">
-    <img src="capa-tribunal.jpg" alt="">
-    <div><h2>Tribunal Caótico</h2><p>Juiz, advogado e promotor discutindo casos absurdos. A partir de 3 pessoas, no PC ou no celular.</p></div>
-    <span>Jogar Tribunal Caótico</span>
-  </a>
-  <a href="cozinha.html" style="--cor:#d9402f">
-    <img src="capa-cozinha.jpg" alt="">
-    <div><h2>Cozinha Caótica</h2><p>Monte os lanches e jogue comida nos amigos. Você só ouve quem está perto! De 1 a 8 pessoas, só no PC.</p></div>
-    <span>Jogar Cozinha</span>
-  </a>
-  <a href="bomba.html" style="--cor:#2e9a48">
-    <img src="capa-bomba.jpg" alt="">
-    <div><h2>Bomba Caótica</h2><p>Um não vê, um não ouve, um não fala. Desarmem a bomba juntos! A partir de 3 pessoas, no PC ou no celular.</p></div>
-    <span>Jogar Bomba Caótica</span>
-  </a>
-  <a href="corrida.html" style="--cor:#2f6fe0">
-    <img src="capa-corrida.jpg" alt="">
-    <div><h2>Corrida Caótica</h2><p>Monte seu carrinho, faça drift e jogue tomate nos amigos. Você só ouve quem está perto! De 1 a 8 pessoas, no PC ou no celular.</p></div>
-    <span>Jogar Corrida</span>
-  </a>
-  <a href="carro.html" style="--cor:#e8741f">
-    <img src="capa-carro.jpg" alt="">
-    <div><h2>Carro Caótico</h2><p>Um carro só e cada um aperta um botão. Cheguem no fim sem cair! De 2 a 4 pessoas, no PC ou no celular.</p></div>
-    <span>Jogar Carro</span>
-  </a>
-  <a href="ninho.html" style="--cor:#8b4fd0">
-    <img src="capa-ninho.jpg" alt="">
-    <div><h2>Ninho Caótico</h2><p>Todo mundo segura o mesmo ninho, e o ovo não pode cair! De 2 a 4 pessoas, no PC ou no celular.</p></div>
-    <span>Jogar Ninho</span>
-  </a>
-  <a href="boia.html" style="--cor:#1f9fc4">
-    <img src="capa-boia.jpg" alt="">
-    <div><h2>Boia Caótica</h2><p>Uma boia só, e o motor é o pum de vocês! Combinem a hora de soltar. De 1 a 4 pessoas, no PC ou no celular.</p></div>
-    <span>Jogar Boia</span>
-  </a>
-  <a href="cartas.html" style="--cor:#d9402f">
-    <img src="capa-cartas.jpg" alt="">
-    <div><h2>Cartas Caóticas</h2><p>Acabe suas cartas primeiro e faça os amigos comprarem! De 2 a 8 pessoas, no PC ou no celular.</p></div>
-    <span>Jogar Cartas</span>
-  </a>
-</main>
+<canvas id="tela" aria-label="Sala do tribunal em 3D"></canvas>
+
+<form id="entrada">
+  <h1>Tribunal</h1>
+  <p id="chamada" role="status"></p>
+  <label for="nome">Seu nome</label>
+  <input id="nome" maxlength="24" required autocomplete="nickname">
+  <button class="principal" id="entrar" disabled>Montando o tribunal…</button>
+  <p id="erro" role="alert" hidden></p>
+  <div id="outra">
+    <label for="codigo">Já tem uma sala? Digite o código</label>
+    <div>
+      <input id="codigo" placeholder="Código ou link" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button type="button" id="usar" disabled>Entrar</button>
+    </div>
+  </div>
+  <button type="button" id="nova" hidden>Criar outra sala</button>
+</form>
+
+<dialog id="config" aria-labelledby="configTitulo">
+  <form method="dialog">
+    <h2 id="configTitulo">Som e microfone</h2>
+    <label for="dispositivo">Microfone</label>
+    <select id="dispositivo"></select>
+    <label for="nivel">Fale algo: a barra tem que mexer</label>
+    <meter id="nivel" min="0" max="1" value="0"></meter>
+    <button type="button" id="testar">Tocar som de teste</button>
+    <button class="principal">Pronto</button>
+  </form>
+</dialog>
+
+<dialog id="denuncia" aria-labelledby="denunciaTitulo">
+  <form method="dialog">
+    <h2 id="denunciaTitulo">Quem é o réu?</h2>
+    <p>Você está mudo até terminar, mas ouve tudo. Invente à vontade!</p>
+    <label for="reuNome">Nome do acusado</label>
+    <input id="reuNome" maxlength="40" required autocomplete="off">
+    <label for="reuCrime">O crime</label>
+    <textarea id="reuCrime" maxlength="160" required></textarea>
+    <div class="linha"><img id="fotoVer" alt="" hidden><label for="foto">Rosto do acusado (opcional)</label></div>
+    <input id="foto" type="file" accept="image/*">
+    <button type="button" id="ideia">Me dá uma ideia</button>
+    <button class="principal">Acusar!</button>
+  </form>
+</dialog>
+
+<dialog id="documento" aria-labelledby="documentoTitulo">
+  <form method="dialog">
+    <h2 id="documentoTitulo">Suas provas</h2>
+    <p id="documentoAviso"></p>
+    <div id="mao"></div>
+    <button type="button" id="pedirTestemunha">Chamar minha testemunha</button>
+    <button>Fechar</button>
+  </form>
+</dialog>
+
+<dialog id="arte" aria-labelledby="arteTitulo">
+  <form method="dialog">
+    <h2 id="arteTitulo"></h2>
+    <input id="manchete" maxlength="80" placeholder="Manchete" aria-label="Manchete" autocomplete="off">
+    <canvas id="desenho" width="320" height="200" aria-label="Área de desenho"></canvas>
+    <div class="linha" id="tintas"></div>
+    <button class="principal" id="publicar"></button>
+    <button type="button" class="fechar">Cancelar</button>
+  </form>
+</dialog>
+
+<dialog id="recado" aria-labelledby="recadoTitulo">
+  <form method="dialog">
+    <h2 id="recadoTitulo">Recado</h2>
+    <input id="recadoTexto" maxlength="140" required aria-label="Recado" autocomplete="off">
+    <button class="principal">Mandar</button>
+    <button type="button" class="fechar">Cancelar</button>
+  </form>
+</dialog>
+
+<dialog id="bloco" aria-labelledby="blocoTitulo">
+  <form method="dialog">
+    <h2 id="blocoTitulo">Bloco de notas</h2>
+    <textarea id="anotacoes" rows="9" aria-label="Anotações, só você vê"></textarea>
+    <button class="principal">Fechar</button>
+  </form>
+</dialog>
+
+<dialog id="baralho" aria-labelledby="baralhoTitulo">
+  <form method="dialog">
+    <h2 id="baralhoTitulo">Suas cartas</h2>
+    <p>Escreva provas inventadas por você, uma por linha (até 20). Elas entram no sorteio junto com as do jogo.</p>
+    <textarea id="minhasCartas" rows="8" aria-label="Suas cartas, uma por linha"></textarea>
+    <button class="principal">Salvar</button>
+  </form>
+</dialog>
+
+<section id="jogo" hidden>
+  <div id="mira"></div>
+  <p id="alvo"></p>
+  <div id="recados" role="log"></div>
+  <div id="placar">
+    <h2 id="fase"></h2>
+    <p id="papel"></p>
+    <p id="aviso" role="status"></p>
+    <div id="problema" role="alert" hidden><p></p><button></button></div>
+  </div>
+  <div id="carimbo" role="alert" hidden></div>
+  <div id="baixo">
+    <details id="caso" hidden>
+      <summary id="titulo"></summary>
+      <div id="reu"><img id="reuFoto" alt="" hidden><p id="acusacao"></p></div>
+      <ul id="provas"></ul>
+    </details>
+    <div id="convite">
+      <p>Sala <strong id="sala"></strong></p>
+      <button class="principal" id="copiar">Copiar convite (C)</button>
+      <button id="whats">Mandar no WhatsApp</button>
+    </div>
+    <p id="dica"></p>
+    <ul id="pessoas"></ul>
+    <div id="ferramentas"></div>
+    <div id="botoes">
+      <button class="principal" id="comecar"></button>
+      <button id="cartas">Suas cartas</button>
+      <button id="cancelar" hidden>Encerrar sessão</button>
+      <button id="notas">Notas (N)</button>
+      <button id="mudo" aria-pressed="false"></button>
+      <button id="som">Som</button>
+      <button id="sair">Sair</button>
+    </div>
+  </div>
+</section>
+
 <script type="module">
-  const b = document.getElementById('personagem'), texto = b.textContent
-  b.onclick = async () => { // o 3D só carrega quando a pessoa pede
-    b.disabled = true; b.textContent = 'Abrindo…'
-    try { await (await import('./vestiario.js?v=2')).abrirVestiario(); b.textContent = texto } catch (e) { console.error(e); b.textContent = 'Não abriu. Tentar de novo?' }
-    b.disabled = false
+import { PAPEIS, FASES, LADOS, REUS, CRIMES, MINIMO, VAZIO, agir, saiu, umDe, arteOk } from './regras.js'
+const $ = id => document.getElementById(id)
+
+// O código fica depois do #: não é enviado para quem hospeda a página.
+// Código curto, sem 0/O e 1/I/L para não confundir. Convite antigo (longo) vira sempre o mesmo curto.
+const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+function lerCodigo(texto) {
+  const c = texto.split('#').pop().trim()
+  if (/^[0-9a-f]{16}$/.test(c)) return c.match(/../g).slice(0, 6).map(h => LETRAS[parseInt(h, 16) % LETRAS.length]).join('')
+  const curto = c.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  return curto.length === 6 ? curto : null
+}
+const novoCodigo = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => LETRAS[b % LETRAS.length]).join('')
+
+let codigo = lerCodigo(location.hash), viaCodigo = false
+const convidado = !!codigo
+const textoEntrar = convidado ? 'Entrar na sala' : 'Criar sala'
+addEventListener('hashchange', () => location.reload())
+
+$('chamada').textContent = convidado
+  ? 'Te chamaram pra um julgamento. Põe seu nome e entra.'
+  : 'Cria a sala, manda o convite e julga seus amigos.'
+$('outra').hidden = convidado
+$('nova').hidden = !convidado
+$('nova').onclick = () => { location.href = location.pathname }
+$('nome').value = localStorage.getItem('nome') ?? ''
+
+const toque = matchMedia('(pointer: coarse)').matches
+for (const id of ['copiar', 'notas']) if (toque) $(id).textContent = $(id).textContent.replace(/ \(.\)/, '')
+const TONTO = 4000, ESPERA_GOLPE = 1200
+const pessoas = new Map() // peerId -> { li, nome, desde, audio, analisador }
+const posicoes = new Map() // separado de pessoas: a posição pode chegar antes da voz
+let cena, audioCtx, sala, microfone, meuNome, euId, canais
+let temMicrofone = false, mudo = false, tontoAte = 0, ultimoGolpe = 0
+const desde = Date.now()
+let jogo = { ...VAZIO, rev: 0, fase: 'lobby', cartas: {} }
+
+const meuPapel = () => jogo.papeis[euId]
+const presentes = () => [...pessoas.keys()]
+// Quem está há mais tempo na sala conduz a partida; se sair, o próximo assume com o mesmo estado.
+const conduzo = () => presentes().every(id => id === euId || desde < pessoas.get(id).desde || (desde === pessoas.get(id).desde && euId < id))
+
+// Problemas ficam na tela até serem resolvidos, cada um com o botão que resolve.
+const problemas = { som: null, mic: null, conexao: null }
+const RESOLVER = {
+  som: ['Ativar som', () => reviverSom()],
+  mic: ['Tentar de novo', () => ligarMicrofone()],
+  mudoFisico: ['Escolher microfone', () => abrirConfig()],
+  conexao: ['Entendi', () => problema('conexao', null)]
+}
+function problema(tipo, texto, acao = tipo) {
+  problemas[tipo] = texto && { texto, acao }
+  const atual = problemas.som ?? problemas.mic ?? problemas.conexao
+  $('problema').hidden = !atual
+  if (!atual) return
+  const [rotulo, resolver] = RESOLVER[atual.acao]
+  $('problema').querySelector('p').textContent = atual.texto
+  $('problema').querySelector('button').textContent = rotulo
+  $('problema').querySelector('button').onclick = resolver
+}
+
+// ---------- Pessoas e voz ----------
+const faixaViva = t => t?.kind === 'audio' && t.readyState === 'live' && !t.muted
+const comSom = stream => !!stream?.getAudioTracks().some(faixaViva)
+
+function ouvir(id, p, stream) {
+  if (p.stream === stream) return
+  p.stream = stream
+  p.fonte?.disconnect()
+  p.fonte = null
+  p.analisador = audioCtx.createAnalyser()
+  if (stream.getAudioTracks().length) { // stream vazio daria erro aqui; vigiarVozes acha a voz depois
+    p.fonte = audioCtx.createMediaStreamSource(stream)
+    p.fonte.connect(p.analisador)
   }
+  if (id === euId) return
+  if (!p.audio) {
+    p.audio = new Audio()
+    // Celular pausa o som ao tirar o fone ou atender ligação.
+    p.audio.onpause = () => { if (pessoas.has(id)) tocar(p.audio) }
+  }
+  p.audio.srcObject = stream
+  tocar(p.audio)
+}
+
+function mostrar(id, stream, dados) {
+  let p = pessoas.get(id)
+  if (!p) {
+    const li = document.createElement('li')
+    li.innerHTML = '<span></span> <small></small>'
+    $('pessoas').append(li)
+    p = { li, desde: id === euId ? desde : Number(dados?.desde) || Infinity }
+    pessoas.set(id, p)
+  }
+  // Atualização de nome/mudo repete o stream antigo: não trocar uma voz que está chegando por ele.
+  if (id === euId || !comSom(p.stream) || comSom(stream)) ouvir(id, p, stream)
+  p.nome = String(dados?.nome ?? '').trim().slice(0, 24) || 'Sem nome'
+  p.estado = { sem: 'só ouvindo', mudo: 'mudo' }[dados?.estado] ?? ''
+  if (id !== euId) {
+    cena.avatar(id, p.nome)
+    if (posicoes.has(id)) cena.mover(id, posicoes.get(id))
+  }
+  desenhar()
+}
+
+function remover(id) {
+  posicoes.delete(id)
+  const p = pessoas.get(id)
+  if (!p) return
+  p.audio?.pause()
+  p.fonte?.disconnect()
+  p.li.remove()
+  pessoas.delete(id)
+  cena.remover(id)
+  const mudanca = conduzo() && saiu(jogo, id, p.nome)
+  if (mudanca) mudar(mudanca)
+  desenhar()
+}
+
+const meusDados = () => ({ nome: meuNome, desde, estado: !temMicrofone ? 'sem' : mudo ? 'mudo' : 'ligado' })
+
+// Nome e mudo viajam junto com o áudio; reenviar só atualiza os dados.
+function enviarVoz(target, tentativa = 1) {
+  const enviado = microfone
+  sala.addStream(enviado, { ...(target && { target }), metadata: meusDados() }).catch(e => {
+    console.error(e)
+    if (tentativa < 3) setTimeout(() => { if (microfone === enviado) enviarVoz(target, tentativa + 1) }, 1500)
+    else problema('conexao', 'Seu som não chegou em alguém. Saia e entre de novo na sala.')
+  })
+}
+
+function tocar(audio) {
+  return audio.play().catch(e => {
+    if (e.name === 'NotAllowedError') problema('som', 'O navegador bloqueou o som das outras pessoas.')
+  })
+}
+
+function reviverSom() {
+  audioCtx?.resume().catch(() => {})
+  problema('som', null)
+  for (const { audio } of pessoas.values()) if (audio?.paused) tocar(audio)
+}
+
+// Se a voz de alguém não chegou ou parou de chegar, pede para a pessoa mandar de novo.
+const falhas = new Map()
+function vigiarVozes() {
+  setInterval(() => {
+    for (const [id, { connection }] of Object.entries(sala.getPeers())) {
+      const p = pessoas.get(id)
+      // Quando os dois ligam o som juntos, a biblioteca pode entregar um stream já descartado;
+      // a voz de verdade chega por outra faixa da mesma ligação.
+      if (p && !comSom(p.stream)) {
+        const faixa = connection?.getReceivers().map(r => r.track).find(faixaViva)
+        if (faixa) ouvir(id, p, new MediaStream([faixa]))
+      }
+      const ruim = !p || (p.estado !== 'só ouvindo' && !comSom(p.stream))
+      const vezes = ruim ? (falhas.get(id) ?? 0) + 1 : 0
+      falhas.set(id, vezes)
+      if (vezes >= 8 && vezes <= 28 && vezes % 4 === 0) canais.voz.send(1, { target: id }).catch(console.error)
+      if (vezes === 28) problema('conexao', `O som de ${p?.nome ?? 'alguém'} não está chegando. Peça para sair e entrar de novo.`)
+    }
+  }, 1000)
+}
+
+// ---------- Microfone ----------
+const MOTIVOS = {
+  NotAllowedError: 'O microfone está bloqueado. Clique no ícone ao lado do endereço do site e permita o microfone.',
+  NotFoundError: 'Não achei nenhum microfone. Conecte um fone com microfone.',
+  NotReadableError: 'Outro programa está segurando o microfone. Feche o programa (Discord, Zoom) e tente de novo.',
+  SemSuporte: 'Este navegador não libera o microfone. Abra o link no Chrome ou no Safari.'
+}
+
+async function pedirMicrofone(dispositivo) {
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'SemSuporte' })
+  const filtros = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+  const opcoes = [filtros, true]
+  if (dispositivo) opcoes.unshift({ ...filtros, deviceId: { exact: dispositivo } })
+  let erro
+  for (const audio of opcoes) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio })
+    } catch (e) {
+      erro = e
+      if (e.name === 'NotAllowedError') break // insistir só abriria o pedido de novo
+    }
+  }
+  throw erro
+}
+
+let pedidoMic = 0
+async function ligarMicrofone(dispositivo = localStorage.getItem('microfone')) {
+  const pedido = ++pedidoMic
+  let novo
+  try {
+    novo = await pedirMicrofone(dispositivo)
+  } catch (e) {
+    console.warn('microfone:', e.name)
+    if (pedido === pedidoMic && !temMicrofone) problema('mic', MOTIVOS[e.name] ?? 'O microfone não ligou.')
+    return
+  }
+  if (pedido !== pedidoMic) return novo.getTracks().forEach(t => t.stop())
+  const antigo = microfone
+  microfone = novo
+  temMicrofone = true
+  ouviMeuSom = false
+  semSomDesde = Date.now()
+  problema('mic', null)
+  novo.getAudioTracks()[0].onended = () => { // fone desconectado
+    if (microfone !== novo) return
+    temMicrofone = false
+    atualizarVoz()
+    ligarMicrofone()
+  }
+  aplicarMicrofone()
+  if (canais) {
+    sala.removeStream(antigo)
+    atualizarVoz()
+  }
+  antigo.getTracks().forEach(t => t.stop())
+  listarMicrofones()
+}
+
+function atualizarVoz() {
+  if (!canais) return
+  mostrar(euId, microfone, meusDados())
+  enviarVoz()
+}
+
+function aplicarMicrofone() {
+  const ligado = !mudo && !calado()
+  microfone.getAudioTracks().forEach(t => { t.enabled = ligado })
+}
+
+async function listarMicrofones() {
+  const lista = (await navigator.mediaDevices?.enumerateDevices?.() ?? []).filter(d => d.kind === 'audioinput' && d.deviceId)
+  $('dispositivo').replaceChildren(...lista.map((d, i) => new Option(d.label || `Microfone ${i + 1}`, d.deviceId)))
+  if (!lista.length) $('dispositivo').append(new Option('Nenhum microfone liberado', ''))
+  $('dispositivo').disabled = !lista.length
+  const atual = temMicrofone && microfone.getAudioTracks()[0]?.getSettings().deviceId
+  if (atual) $('dispositivo').value = atual
+}
+
+function abrirConfig() {
+  listarMicrofones()
+  abrir($('config'))
+}
+
+function vigiarMicrofone() {
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+    if (!temMicrofone && problemas.mic) ligarMicrofone()
+    listarMicrofones()
+  })
+  // Liberou nas configurações do navegador: liga sozinho, sem recarregar.
+  navigator.permissions?.query({ name: 'microphone' })
+    .then(p => { p.onchange = () => { if (p.state === 'granted' && !temMicrofone) ligarMicrofone() } })
+    .catch(() => {})
+}
+
+let ouviMeuSom = false, semSomDesde = 0
+function conferirMeuSom(volume) {
+  $('nivel').value = Math.min(1, volume * 8)
+  if (!temMicrofone || mudo || calado()) return void (semSomDesde = Date.now())
+  if (volume > 0.00001) {
+    if (!ouviMeuSom && problemas.mic) problema('mic', null)
+    ouviMeuSom = true
+  } else if (!ouviMeuSom && !problemas.mic && Date.now() - semSomDesde > 8000) {
+    problema('mic', 'Seu microfone ligou, mas não sai som dele. Veja se está mudo no fone ou escolha outro.', 'mudoFisico')
+  }
+}
+
+function medirVozes() {
+  const amostras = new Float32Array(2048)
+  setInterval(() => {
+    for (const [id, { li, analisador }] of pessoas) {
+      analisador.getFloatTimeDomainData(amostras)
+      const volume = Math.sqrt(amostras.reduce((s, x) => s + x * x, 0) / amostras.length)
+      li.classList.toggle('falando', volume > 0.015)
+      cena.volume(id, volume)
+      if (id === euId) conferirMeuSom(volume)
+    }
+  }, 80)
+}
+
+// ---------- Partida ----------
+// shortcut: confia nos jogadores (dá para trapacear pelo console); usar servidor se o jogo abrir para estranhos.
+// shortcut: o estado vai inteiro a cada mudança, com os desenhos (até uns 60 KB); mandar só a diferença se pesar.
+function transmitir(target) {
+  canais.estado.send(jogo, target ? { target } : undefined).catch(console.error)
+}
+
+function mudar(novo) {
+  aplicar({ ...jogo, ...novo, rev: jogo.rev + 1 })
+  transmitir()
+}
+
+const tonto = () => Date.now() < tontoAte
+const impedido = () => tonto() || jogo.presos[euId] || jogo.passaros[euId]
+// O promotor escreve calado; tonto ou passarinho também não fala.
+const calado = () => tonto() || jogo.passaros[euId] || (jogo.fase === 'denuncia' && meuPapel() === 'promotor')
+const nomeDe = id => pessoas.get(id)?.nome ?? 'alguém'
+
+let assento = '', carimboAte = 0
+function aplicar(novo) {
+  const antes = jogo
+  jogo = novo
+  const p = meuPapel(), mudouFase = antes.fase !== jogo.fase
+  if (mudouFase) for (const d of document.querySelectorAll('dialog[open]')) d.close()
+  if (jogo.fase === 'lobby' || !p) {
+    assento = ''
+    cena.levantar()
+  } else {
+    const lugar = p === 'testemunha' && jogo.testemunha ? 'tribuna' : p
+    const indice = Object.keys(jogo.papeis).filter(id => jogo.papeis[id] === p).indexOf(euId)
+    if (assento !== lugar + indice) {
+      assento = lugar + indice
+      cena.sentar(p, indice, lugar)
+    }
+  }
+  if (mudouFase) {
+    naMao = 0
+    if (jogo.fase === 'denuncia') {
+      $('caso').open = innerWidth > 1060
+      if (p === 'promotor') abrirDenuncia()
+      if (p === 'testemunha') recado('Seu personagem', jogo.personagem + '. Entre no papel quando te chamarem!')
+    }
+    if (jogo.fase === 'veredito') {
+      carimboAte = Date.now() + 7000
+      setTimeout(desenhar, 7050)
+    }
+    if (jogo.fase !== 'lobby') bater()
+  } else if (jogo.fase === 'julgamento') {
+    if (jogo.evidencias.length > antes.evidencias.length) {
+      const e = jogo.evidencias.at(-1)
+      recado('Nova prova da ' + LADOS[e.lado], e.texto)
+      nota(520, 780, 0.18)
+    } else if (jogo.evidencias.at(-1)?.fora !== antes.evidencias.at(-1)?.fora) bater()
+    if (jogo.noticias.length > antes.noticias.length) {
+      const n = jogo.noticias.at(-1)
+      recado('Plantão urgente!', n.titulo, n.arte, 'jornal')
+      for (const i of [0, 1, 2]) nota(620, 640, 0.1, i * 0.14)
+    }
+    if (jogo.vez !== antes.vez) jogo.vez ? bater() : sino()
+    if (jogo.testemunha !== antes.testemunha) bater()
+    if (jogo.pedido && jogo.pedido !== antes.pedido && p === 'juiz') recado('Pedido ao juiz', `A ${LADOS[jogo.pedido]} quer chamar a testemunha.`)
+  }
+  aplicarMicrofone()
+  desenhar()
+}
+
+function receberEstado(d) {
+  if (!(d?.rev > jogo.rev) || (d.fase !== 'lobby' && !Object.hasOwn(FASES, d.fase))) return
+  aplicar({ ...VAZIO, cartas: {}, ...d })
+}
+
+function pedir(tipo, valor) {
+  if (conduzo()) atender({ tipo, valor }, euId)
+  else canais.pedido.send({ tipo, valor }).catch(console.error)
+}
+
+function atender(pedido, de) {
+  if (!conduzo()) return
+  const mudanca = agir(jogo, pedido, de, presentes())
+  if (mudanca) mudar(mudanca)
+}
+
+// ---------- Sons ----------
+function nota(de, ate, duracao, atraso = 0, tipo = 'triangle', forca = 0.35) {
+  const t = audioCtx.currentTime + atraso
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain()
+  o.type = tipo
+  o.frequency.setValueAtTime(de, t)
+  o.frequency.exponentialRampToValueAtTime(ate, t + duracao * 0.6)
+  g.gain.setValueAtTime(forca, t)
+  g.gain.exponentialRampToValueAtTime(0.001, t + duracao)
+  o.connect(g).connect(audioCtx.destination)
+  o.start(t)
+  o.stop(t + duracao + 0.01)
+}
+function bater() {
+  cena.martelar()
+  for (const atraso of [0, 0.22]) nota(320, 70, 0.16, atraso, 'triangle', 0.7)
+}
+const sino = () => nota(1900, 1880, 0.9, 0, 'sine')
+const latir = () => { for (const a of [0, 0.2]) nota(520, 210, 0.13, a, 'sawtooth', 0.2) }
+
+// ---------- Avisos ----------
+function recado(titulo, texto, arte, classe = '') {
+  const d = document.createElement('div'), s = document.createElement('strong')
+  s.textContent = titulo
+  d.className = classe
+  d.append(s, texto)
+  if (arteOk(arte)) {
+    const i = new Image()
+    i.src = arte
+    i.alt = ''
+    d.append(i)
+  }
+  $('recados').append(d)
+  if ($('recados').children.length > 3) $('recados').firstChild.remove()
+  setTimeout(() => d.remove(), 9000)
+}
+
+// ---------- Ferramentas (rodinha do mouse) ----------
+const FERRAMENTAS = {
+  mao: 'Mão', palavra: 'Martelo: dar a palavra', chamar: 'Martelo: testemunha', sentenca: 'Martelo: sentença',
+  algemas: 'Algemas', bastao: 'Bastão', varinha: 'Varinha', recado: 'Recado', bolinha: 'Bolinha de papel', aviao: 'Aviãozinho'
+}
+const DO_PAPEL = { juiz: ['palavra', 'chamar', 'sentenca'], oficial: ['algemas', 'bastao', 'varinha'], reu: ['recado'], autor: ['recado'] }
+const MODELO = { palavra: 'martelo', chamar: 'martelo', sentenca: 'martelo', mao: '', recado: '' }
+let naMao = 0, mirando = null, ferramentaMostrada = ''
+const ferramentas = () => [...(DO_PAPEL[meuPapel()] ?? ['mao']), 'bolinha', 'aviao']
+const ferramenta = () => ferramentas()[naMao] ?? ferramentas()[0]
+
+function trocarFerramenta(i) {
+  const n = ferramentas().length
+  naMao = (i + n) % n
+  desenhar()
+}
+
+function acao(d, target) {
+  canais.acao.send(d, target && { target }).catch(console.error)
+}
+
+function jogarPapel(aviao) {
+  if (impedido() || Date.now() - ultimoGolpe < 250) return
+  ultimoGolpe = Date.now()
+  const [o, d] = cena.arremesso(aviao)
+  cena.balancar()
+  cena.atirar(null, o, d, aviao)
+  acao({ t: 'atirar', o, d, aviao })
+}
+
+function usar(alvo) {
+  if (impedido() || document.querySelector('dialog[open]')) return
+  const f = ferramenta(), p = meuPapel()
+  if (alvo?.tipo === 'objeto') {
+    cena.apertar(alvo)
+    cena.balancar()
+    return usarObjeto(alvo)
+  }
+  if (f === 'bolinha' || f === 'aviao') return jogarPapel(f === 'aviao')
+  cena.balancar()
+  if (p === 'juiz' && alvo?.tipo === 'telao') return pedir('descartar')
+  if (alvo?.tipo !== 'pessoa') return
+  if (p === 'juiz' || f === 'bastao') {
+    if (Date.now() - ultimoGolpe < ESPERA_GOLPE) return
+    ultimoGolpe = Date.now()
+    acao({ t: 'tontear', alvo: alvo.id })
+    return golpear(alvo.id, euId)
+  }
+  if (f === 'algemas') pedir('algemar', alvo.id)
+  if (f === 'varinha') { pedir('passaro', alvo.id); nota(700, 1800, 0.35, 0, 'sine') }
+  if (f === 'recado') abrirRecado(alvo.id)
+}
+
+function usarObjeto({ acao: qual, valor }) {
+  const f = ferramenta()
+  if (qual === 'botao') {
+    if (f === 'chamar') return pedir('testemunha', valor)
+    if (f === 'palavra') return pedir('vez', valor)
+    return recado('Martelo', 'Escolha "dar a palavra" ou "testemunha" ' + (toque ? 'na barra de baixo.' : 'na rodinha do mouse.'))
+  }
+  if (qual === 'sentenca') return f === 'sentenca' ? pedir('sentenca', valor) : recado('Martelo', 'Para condenar ou absolver, escolha "sentença" ' + (toque ? 'na barra de baixo.' : 'na rodinha do mouse.'))
+  if (qual === 'documento') return abrirDocumento()
+  if (qual === 'sino') return jogo.vez === meuPapel() ? pedir('sino') : sino()
+  if (qual === 'voto') { nota(300, 420, 0.15); return pedir('voto', valor) }
+  if (qual === 'quadro') return abrirArte('quadro')
+  if (qual === 'maquina') return abrirArte('noticia')
+  if (qual === 'cao') { cena.carinho(); latir(); acao({ t: 'cao' }) }
+}
+
+function golpear(alvo, de) {
+  if (!jogo.papeis[alvo] || !['juiz', 'oficial'].includes(jogo.papeis[de])) return
+  if (jogo.papeis[de] === 'juiz') bater()
+  else nota(190, 60, 0.2, 0, 'square', 0.3)
+  if (alvo !== euId) return cena.tontear(alvo, TONTO / 1000)
+  tontoAte = Date.now() + TONTO
+  cena.tontear(euId)
+  for (const d of document.querySelectorAll('dialog[open]')) if (d.id !== 'denuncia') d.close()
+  aplicarMicrofone()
+  desenhar()
+  setTimeout(() => { aplicarMicrofone(); desenhar() }, TONTO + 20)
+}
+
+const trio = v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) < 50)
+function receberAcao(d, de) {
+  if (d?.t === 'atirar' && trio(d.o) && trio(d.d)) cena.atirar(de, d.o, d.d, !!d.aviao)
+  if (d?.t === 'tontear') golpear(d.alvo, de)
+  if (d?.t === 'emote' && [1, 2, 3, 4].includes(d.n)) { cena.emote(de, d.n); if (d.n === 3) nota(120, 60, 0.12, 0, 'triangle', 0.4) }
+  if (d?.t === 'mao' && typeof d.f === 'string') cena.ferramenta(de, d.f)
+  if (d?.t === 'erguer') cena.erguer(de, d.sim && arteOk(jogo.quadros[de]) ? jogo.quadros[de] : null)
+  if (d?.t === 'cao') { cena.carinho(); latir() }
+  if (d?.t === 'recado' && ['reu', 'autor'].includes(jogo.papeis[de])) {
+    const texto = String(d.texto ?? '').slice(0, 140)
+    recado('Recado de ' + nomeDe(de), texto)
+    $('anotacoes').value += `${nomeDe(de)}: ${texto}\n`
+  }
+}
+
+function gesticular(n) {
+  if (impedido()) return
+  acao({ t: 'emote', n })
+  cena.balancar()
+  if (n === 3) nota(120, 60, 0.12, 0, 'triangle', 0.4)
+}
+
+let erguido = false
+function erguer(sim) {
+  if (erguido === sim || (sim && (!jogo.quadros[euId] || impedido()))) return
+  erguido = sim
+  acao({ t: 'erguer', sim })
+  desenhar()
+}
+
+// ---------- Janelas ----------
+function abrir(d) {
+  document.exitPointerLock?.()
+  if (!d.open) d.showModal()
+}
+for (const d of document.querySelectorAll('dialog')) {
+  d.addEventListener('close', () => { if (canais) cena.prender() })
+  d.querySelector('.fechar')?.addEventListener('click', () => d.close())
+}
+
+let foto = ''
+function abrirDenuncia() {
+  foto = ''
+  $('foto').value = ''
+  $('fotoVer').hidden = true
+  $('reuNome').value = $('reuCrime').value = ''
+  abrir($('denuncia'))
+}
+$('denuncia').addEventListener('cancel', e => e.preventDefault())
+$('ideia').onclick = () => { $('reuNome').value = umDe(REUS); $('reuCrime').value = umDe(CRIMES) }
+$('foto').onchange = async e => {
+  const i = await createImageBitmap(e.target.files[0]).catch(() => null)
+  if (!i) return
+  const c = document.createElement('canvas'), lado = Math.min(i.width, i.height)
+  c.width = c.height = 180
+  c.getContext('2d').drawImage(i, (i.width - lado) / 2, (i.height - lado) / 2, lado, lado, 0, 0, 180, 180)
+  $('fotoVer').src = foto = c.toDataURL('image/jpeg', 0.75)
+  $('fotoVer').hidden = false
+}
+$('denuncia').querySelector('form').onsubmit = e => {
+  if (!$('reuNome').value.trim() || !$('reuCrime').value.trim()) return e.preventDefault()
+  pedir('denunciar', { nome: $('reuNome').value, crime: $('reuCrime').value, foto })
+}
+
+function abrirDocumento() {
+  desenharMao()
+  abrir($('documento'))
+}
+function desenharMao() {
+  const p = meuPapel(), vez = jogo.vez === p
+  $('documentoAviso').textContent = vez ? 'Clique em uma carta para apresentar.' : 'Espere o juiz te dar a palavra (luz verde na sua mesa).'
+  const carta = (texto, tipo, i) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.textContent = texto
+    b.disabled = !vez
+    b.onclick = () => { pedir(tipo, i); $('documento').close() }
+    return b
+  }
+  const usada = i => jogo.evidencias.some(e => e.lado === p && e.noticia === i)
+  $('mao').replaceChildren(...(jogo.maos[p] ?? []).map((c, i) => carta(c, 'prova', i)),
+    ...jogo.noticias.map((n, i) => usada(i) ? null : carta('Jornal: ' + n.titulo, 'usarNoticia', i)).filter(Boolean))
+  $('pedirTestemunha').disabled = !vez || !Object.values(jogo.papeis).includes('testemunha')
+}
+$('pedirTestemunha').onclick = () => { pedir('pedirTestemunha'); $('documento').close() }
+
+// Desenho da lousa do júri e do jornal
+const pincel = $('desenho').getContext('2d')
+let arteDe = 'quadro', tinta = '#542b1a'
+function limparDesenho() {
+  pincel.fillStyle = '#fff'
+  pincel.fillRect(0, 0, 320, 200)
+}
+for (const c of ['#542b1a', '#d94033', '#3f73c9', '#4db366', '#ffb52e', '#ffffff']) {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.style.setProperty('--cor', c)
+  b.setAttribute('aria-label', 'Cor ' + c)
+  b.setAttribute('aria-pressed', c === tinta)
+  b.onclick = () => { tinta = c; for (const x of $('tintas').children) x.setAttribute('aria-pressed', x === b) }
+  $('tintas').append(b)
+}
+{
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.textContent = 'Limpar'
+  b.style.cssText = 'width:auto; padding:0 16px; border-radius:14px'
+  b.onclick = limparDesenho
+  $('tintas').append(b)
+}
+$('desenho').onpointerdown = $('desenho').onpointermove = e => {
+  if (!(e.buttons & 1)) return
+  if (e.type === 'pointerdown') $('desenho').setPointerCapture(e.pointerId)
+  const r = $('desenho').getBoundingClientRect()
+  const x = (e.clientX - r.left) / r.width * 320, y = (e.clientY - r.top) / r.height * 200
+  pincel.strokeStyle = tinta
+  pincel.lineWidth = tinta === '#ffffff' ? 18 : 6
+  pincel.lineCap = 'round'
+  pincel.beginPath()
+  pincel.moveTo(...(e.type === 'pointerdown' ? [x, y] : ultimoPonto))
+  pincel.lineTo(x, y)
+  pincel.stroke()
+  ultimoPonto = [x, y]
+}
+let ultimoPonto = [0, 0]
+function abrirArte(qual) {
+  if (qual === 'noticia' && jogo.noticias.length >= 3) return recado('Jornal', 'Você já publicou as 3 notícias deste julgamento.')
+  arteDe = qual
+  $('arteTitulo').textContent = qual === 'noticia' ? `Notícia ${jogo.noticias.length + 1} de 3` : 'Sua lousa'
+  $('publicar').textContent = qual === 'noticia' ? 'Publicar' : 'Salvar (Enter)'
+  $('manchete').hidden = qual !== 'noticia'
+  $('manchete').value = ''
+  limparDesenho()
+  abrir($('arte'))
+}
+$('arte').querySelector('form').onsubmit = e => {
+  const arte = $('desenho').toDataURL('image/jpeg', 0.7)
+  if (arteDe === 'quadro') { pedir('quadro', arte); return recado('Lousa', toque ? 'Salva. Toque em Erguer lousa para mostrar.' : 'Salva. Segure Shift para erguer.') }
+  if (!$('manchete').value.trim()) { e.preventDefault(); return $('manchete').focus() }
+  pedir('noticia', { titulo: $('manchete').value, arte })
+}
+
+let recadoPara
+function abrirRecado(id) {
+  recadoPara = id
+  $('recadoTitulo').textContent = 'Recado para ' + nomeDe(id)
+  $('recadoTexto').value = ''
+  abrir($('recado'))
+}
+$('recado').querySelector('form').onsubmit = () => {
+  const texto = $('recadoTexto').value.trim()
+  if (texto && pessoas.has(recadoPara)) acao({ t: 'recado', texto }, recadoPara)
+}
+
+const minhasCartas = () => (localStorage.getItem('cartas') ?? '').split('\n').map(c => c.trim()).filter(Boolean).slice(0, 20)
+$('cartas').onclick = () => { $('minhasCartas').value = minhasCartas().join('\n'); abrir($('baralho')) }
+$('baralho').querySelector('form').onsubmit = () => {
+  localStorage.setItem('cartas', $('minhasCartas').value)
+  pedir('cartas', minhasCartas())
+}
+
+// ---------- Textos da tela ----------
+function instrucao() {
+  const p = meuPapel(), eu = jogo.presos[euId] ? 'algema' : jogo.passaros[euId] ? 'passaro' : ''
+  if (jogo.fase === 'lobby') {
+    if (jogo.nota) return jogo.nota
+    if (pessoas.size < 2) return convidado || viaCodigo ? 'Procurando a galera… Se demorar, confira o código.' : 'Só você por enquanto. Manda o convite!'
+    return pessoas.size < MINIMO ? 'Falta mais uma pessoa: o julgamento precisa de 3.' : 'Quando a galera chegar, comece o julgamento.'
+  }
+  if (tonto()) return 'Você levou uma pancada! Calma que já passa…'
+  if (eu === 'passaro') return 'Você virou um passarinho. Só o oficial te traz de volta.'
+  if (eu === 'algema') return 'Você está algemado: pode falar, mas não mexe em nada.'
+  if (!p) return 'Você entrou no meio: assiste este e joga o próximo.'
+  if (jogo.fase === 'denuncia') return p === 'promotor' ? 'Escreva a acusação.' : 'O promotor está inventando o réu e o crime…'
+  if (jogo.fase === 'veredito') return 'A sessão está encerrada.'
+  const vez = jogo.vez ? `A ${LADOS[jogo.vez]} está com a palavra.` : 'O juiz ainda não deu a palavra.'
+  if (p === 'juiz') return jogo.pedido ? `A ${LADOS[jogo.pedido]} quer a testemunha: use o martelo de testemunha.` : jogo.vez ? vez : 'Bata no botão vermelho (promotoria) ou azul (defesa) para dar a palavra.'
+  if (LADOS[p]) return jogo.vez === p ? 'Sua vez! Abra o documento para apresentar provas. O sino encerra.' : vez
+  if (p === 'testemunha') return jogo.testemunha ? `Você está depondo para a ${LADOS[jogo.testemunha]}: ${jogo.personagem}.` : `Seu personagem: ${jogo.personagem}.`
+  return {
+    jurado: 'Aperte culpado ou inocente. Dá para mudar, e o juiz vê. Clique na lousa para desenhar.',
+    jornalista: `Clique na máquina de escrever: ${3 - jogo.noticias.length} de 3 notícias sobrando.`,
+    oficial: 'Mantenha a ordem: algemas, bastão e varinha na rodinha.',
+    reu: 'Mire em alguém e clique para mandar um recado secreto.', autor: 'Mire em alguém e clique para mandar um recado secreto.'
+  }[p]
+}
+
+function textoAlvo() {
+  if (!mirando || impedido()) return ''
+  const f = ferramenta(), p = meuPapel(), { tipo, acao, valor, id } = mirando
+  if (tipo === 'objeto') {
+    if (acao === 'botao') return f === 'chamar' ? (jogo.testemunha === valor ? 'Dispensar a testemunha' : `Testemunha para a ${LADOS[valor]}`) : jogo.vez === valor ? `Tirar a palavra da ${LADOS[valor]}` : `Dar a palavra à ${LADOS[valor]}`
+    return { sentenca: valor === 'culpado' ? 'Gaiola: CULPADO' : 'Algema quebrada: INOCENTE', documento: 'Suas provas', sino: 'Sino: encerrar sua vez', voto: valor === 'culpado' ? 'Votar culpado' : 'Votar inocente', quadro: 'Desenhar na lousa', maquina: 'Escrever notícia', cao: 'Fazer carinho' }[acao]
+  }
+  if (tipo === 'telao') return p === 'juiz' && jogo.evidencias.length && f !== 'bolinha' && f !== 'aviao' ? (jogo.evidencias.at(-1).fora ? 'Aceitar a prova de volta' : 'Descartar esta prova') : ''
+  if (f === 'bolinha' || f === 'aviao') return 'Jogar em ' + nomeDe(id)
+  if (jogo.fase === 'lobby' || !p) return ''
+  if (p === 'juiz' || f === 'bastao') return `Calar ${nomeDe(id)}`
+  return { algemas: jogo.presos[id] ? 'Soltar ' : 'Algemar ', varinha: jogo.passaros[id] ? 'Desfazer feitiço de ' : 'Virar passarinho: ', recado: 'Mandar recado para ' }[f]?.concat(nomeDe(id)) ?? ''
+}
+function desenharMira() {
+  const texto = textoAlvo()
+  $('alvo').textContent = texto
+  $('mira').classList.toggle('ativa', !!texto)
+}
+
+let preso = false
+function desenhar() {
+  const p = meuPapel(), lobby = jogo.fase === 'lobby', fim = jogo.fase === 'veredito'
+  $('fase').textContent = lobby ? 'Sala de espera' : FASES[jogo.fase]
+  $('papel').textContent = p ? `Você é: ${PAPEIS[p]}` : ''
+  $('aviso').textContent = instrucao()
+
+  $('caso').hidden = !jogo.acusado
+  if (jogo.acusado) {
+    $('titulo').textContent = jogo.acusado.nome
+    $('acusacao').textContent = jogo.acusado.crime
+    $('reuFoto').hidden = !arteOk(jogo.acusado.foto)
+    if (!$('reuFoto').hidden) $('reuFoto').src = jogo.acusado.foto
+    $('provas').replaceChildren(...jogo.evidencias.slice(-6).map(e => {
+      const li = document.createElement('li')
+      li.textContent = e.texto
+      li.className = (e.lado === 'promotor' ? 'promotor' : '') + (e.fora ? ' fora' : '')
+      return li
+    }))
+  }
+  const prova = jogo.evidencias.at(-1)
+  cena.telao(jogo.acusado
+    ? { ...jogo.acusado, foto: arteOk(jogo.acusado.foto) ? jogo.acusado.foto : '', sentenca: jogo.sentenca, prova: prova && { ...prova, arte: arteOk(jogo.noticias[prova.noticia]?.arte) ? jogo.noticias[prova.noticia].arte : '' } }
+    : jogo.fase === 'denuncia' ? { titulo: 'SILÊNCIO!', sub: 'O promotor está escrevendo a acusação' } : null)
+  cena.sirenes(jogo.vez)
+
+  $('jogo').classList.toggle('sessao', !lobby)
+  $('convite').hidden = $('cartas').hidden = !lobby
+  $('dica').hidden = !lobby && (toque || preso)
+  $('dica').textContent = toque
+    ? 'Dedo na esquerda anda, dedo na direita olha. Toque nas coisas para usar.'
+    : !preso ? 'Clique na tela para olhar com o mouse.' : 'WASD anda. Clique usa, rodinha troca, botão direito joga papel. 1 a 4 fazem gestos. M microfone, N notas, Esc solta o mouse.'
+  $('comecar').hidden = !lobby && !fim
+  $('comecar').disabled = pessoas.size < MINIMO
+  $('comecar').textContent = (fim ? 'Próximo julgamento' : 'Começar julgamento') + (toque ? '' : ' (Enter)')
+  $('cancelar').hidden = p !== 'juiz' || lobby || fim
+
+  const lista = ferramentas(), modelo = MODELO[ferramenta()] ?? ferramenta()
+  $('ferramentas').replaceChildren(...lista.map((f, i) => {
+    const b = document.createElement('button')
+    b.textContent = FERRAMENTAS[f]
+    b.setAttribute('aria-pressed', f === ferramenta())
+    b.onclick = () => trocarFerramenta(i)
+    return b
+  }))
+  if (p === 'jurado' && jogo.quadros[euId] && toque) {
+    const b = document.createElement('button')
+    b.textContent = erguido ? 'Baixar lousa' : 'Erguer lousa'
+    b.onclick = () => erguer(!erguido)
+    $('ferramentas').append(b)
+  }
+  cena.ferramenta(null, modelo)
+  if (modelo !== ferramentaMostrada) {
+    ferramentaMostrada = modelo
+    acao({ t: 'mao', f: modelo })
+  }
+  if ($('documento').open) desenharMao()
+
+  const carimbo = $('carimbo')
+  carimbo.hidden = true
+  carimbo.className = ''
+  if (fim && Date.now() < carimboAte) {
+    const votos = Object.values(jogo.votos), culpado = votos.filter(v => v === 'culpado').length
+    const detalhe = document.createElement('small')
+    detalhe.textContent = `${jogo.acusado.nome}: ${jogo.sentenca === 'culpado' ? 'já para a gaiola!' : 'livre, leve e solto!'}${votos.length ? ` O júri votou ${culpado} culpado x ${votos.length - culpado} inocente.` : ''}`
+    carimbo.replaceChildren(jogo.sentenca === 'culpado' ? 'CULPADO' : 'INOCENTE', detalhe)
+    carimbo.className = jogo.sentenca
+    carimbo.hidden = false
+  } else if (tonto()) {
+    carimbo.textContent = 'Ordem no tribunal!'
+    carimbo.hidden = false
+  }
+
+  const jurados = Object.keys(jogo.papeis).filter(id => jogo.papeis[id] === 'jurado')
+  for (let i = 0; i < 4; i++) cena.bandeira(i, jogo.votos[jurados[i]])
+  for (const [id, x] of pessoas) {
+    x.li.querySelector('span').textContent = id === euId ? `${x.nome} (você)` : x.nome
+    x.li.querySelector('small').textContent = [PAPEIS[jogo.papeis[id]], x.estado].filter(Boolean).join(', ')
+    cena.papel(id, jogo.papeis[id])
+    cena.situacao(id, { preso: jogo.presos[id], passaro: jogo.passaros[id], depondo: jogo.papeis[id] === 'testemunha' && jogo.testemunha })
+  }
+  $('mudo').textContent = (!temMicrofone ? 'Ativar microfone' : mudo ? 'Ligar microfone' : 'Desligar microfone') + (toque ? '' : ' (M)')
+  $('mudo').setAttribute('aria-pressed', mudo || !temMicrofone)
+  desenharMira()
+}
+
+let ultimaPosicao = ''
+const minhaPosicao = () => [cena.eu.x, cena.eu.z, cena.eu.yaw, cena.eu.pitch].map(n => Math.round(n * 100) / 100)
+
+function ciclo() {
+  setInterval(() => {
+    const posicao = minhaPosicao()
+    if (pessoas.size > 1 && String(posicao) !== ultimaPosicao) {
+      ultimaPosicao = String(posicao)
+      canais.posicao.send(posicao).catch(console.error)
+    }
+  }, 100)
+  // Minhas cartas chegam a quem conduz, mesmo se ele trocar.
+  setInterval(() => {
+    if (jogo.fase === 'lobby' && !jogo.cartas[euId] && minhasCartas().length) pedir('cartas', minhasCartas())
+  }, 2000)
+}
+
+// ---------- Entrar ----------
+function erroEntrada(texto) {
+  $('erro').textContent = texto
+  $('erro').hidden = !texto
+}
+
+function ocupar(texto) {
+  $('entrar').disabled = $('usar').disabled = !!texto
+  $('entrar').textContent = texto || textoEntrar
+}
+
+$('entrada').onsubmit = e => {
+  e.preventDefault()
+  entrar(codigo ?? novoCodigo())
+}
+$('usar').onclick = () => {
+  const c = lerCodigo($('codigo').value)
+  if (!c) {
+    erroEntrada('O código da sala tem 6 letras e números.')
+    return $('codigo').focus()
+  }
+  if (!$('nome').value.trim()) { erroEntrada('Falta o seu nome.'); return $('nome').focus() }
+  viaCodigo = true
+  entrar(c)
+}
+$('codigo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('usar').click() } }
+
+async function entrar(escolhido) {
+  meuNome = $('nome').value.trim()
+  if (!meuNome) return $('nome').focus()
+  localStorage.setItem('nome', meuNome)
+  erroEntrada('')
+  ocupar('Clique em Permitir o microfone…')
+  audioCtx ??= new AudioContext()
+  audioCtx.resume().catch(() => {})
+  microfone ??= audioCtx.createMediaStreamDestination().stream
+  // Quem demora para permitir entra ouvindo, e a voz liga assim que permitir.
+  if (!temMicrofone) await Promise.race([ligarMicrofone(), new Promise(ok => setTimeout(ok, 10000))])
+  ocupar('Entrando…')
+  try {
+    const { joinRoom } = await import('https://esm.run/trystero@0.27.0').catch(() => import('https://esm.sh/trystero@0.27.0'))
+    // shortcut: sem servidor TURN, redes muito fechadas não conectam; pôr turnConfig se isso acontecer.
+    // shortcut: todos ligam com todos, bom até umas 8 pessoas; acima disso, usar servidor de voz.
+    sala ??= joinRoom({ appId: 'tribunal-3d-call', password: escolhido, identity: 'none' }, escolhido)
+    euId = (await sala.getSelf()).peerId
+  } catch (erro) {
+    console.error(erro)
+    await sala?.leave().catch(() => {})
+    sala = null
+    erroEntrada('Não deu para entrar. Confira sua internet e tente de novo.')
+    return ocupar('')
+  }
+  codigo = escolhido
+  history.replaceState(null, '', '#' + codigo)
+  $('sala').textContent = codigo
+
+  canais = Object.fromEntries(['estado', 'pedido', 'posicao', 'acao', 'voz'].map(n => [n, sala.makeAction(n)]))
+  $('entrada').hidden = true
+  $('jogo').hidden = false
+  Object.assign(cena.fora, {
+    mirar: alvo => { mirando = alvo; desenharMira() },
+    usar,
+    jogar: () => jogarPapel(ferramenta() === 'aviao'),
+    trava: (sim, solto) => { preso = sim; $('jogo').classList.toggle('preso', sim && !solto); desenhar() }
+  })
+  cena.entrar()
+  cena.prender()
+  mostrar(euId, microfone, meusDados())
+
+  canais.estado.onMessage(receberEstado)
+  canais.voz.onMessage((_, { peerId }) => {
+    sala.removeStream(microfone, { target: peerId })
+    enviarVoz(peerId)
+  })
+  canais.pedido.onMessage((d, { peerId }) => atender(d ?? {}, peerId))
+  canais.acao.onMessage((d, { peerId }) => receberAcao(d, peerId))
+  canais.posicao.onMessage((d, { peerId }) => {
+    if (!Array.isArray(d) || d.length !== 4 || !d.every(Number.isFinite)) return
+    posicoes.set(peerId, d)
+    cena.mover(peerId, d)
+  })
+  sala.onPeerStream((stream, { peerId, metadata }) => {
+    const novo = !pessoas.has(peerId)
+    mostrar(peerId, stream, metadata)
+    if (novo) { // reenvia para quem chegou
+      ultimaPosicao = ''
+      acao({ t: 'mao', f: ferramentaMostrada }, peerId)
+    }
+  }, { replay: true })
+  sala.onPeerJoin(({ peerId }) => {
+    enviarVoz(peerId)
+    if (jogo.rev) transmitir(peerId)
+    acao({ t: 'mao', f: ferramentaMostrada }, peerId)
+  }, { replay: true })
+  sala.onPeerLeave(({ peerId }) => remover(peerId))
+  sala.onError(erro => {
+    console.error(erro)
+    if (erro.code === 'peer-connect-failed') problema('conexao', 'A rede de alguém bloqueou a ligação. Essa pessoa deve trocar de rede: do Wi-Fi para o 4G, ou o contrário.')
+  })
+  medirVozes()
+  vigiarVozes()
+  vigiarMicrofone()
+  ciclo()
+  // Celular com a tela apagada corta a voz.
+  const manterTela = () => navigator.wakeLock?.request('screen').catch(() => {})
+  manterTela()
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { manterTela(); reviverSom() }
+  })
+}
+
+$('comecar').onclick = () => pedir('comecar')
+$('cancelar').onclick = () => pedir('cancelar')
+$('notas').onclick = () => abrir($('bloco'))
+
+function trocarMudo() {
+  if (!temMicrofone) return ligarMicrofone()
+  mudo = !mudo
+  aplicarMicrofone()
+  atualizarVoz()
+}
+$('mudo').onclick = trocarMudo
+$('som').onclick = abrirConfig
+$('testar').onclick = bater
+$('dispositivo').onchange = e => {
+  localStorage.setItem('microfone', e.target.value)
+  ligarMicrofone(e.target.value)
+}
+
+addEventListener('keydown', e => {
+  if (e.key === 'Shift') return canais && erguer(true)
+  if (!canais || document.querySelector('dialog[open]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.code === 'KeyM') trocarMudo()
+  if (e.code === 'KeyN') { e.preventDefault(); abrir($('bloco')) }
+  if (e.code === 'KeyE') usar(mirando)
+  if (e.code === 'KeyC' && jogo.fase === 'lobby') $('copiar').click()
+  if (/^Digit[1-4]$/.test(e.code)) gesticular(+e.code.at(-1))
+  if (e.code === 'Enter' && e.target.tagName !== 'BUTTON' && !$('comecar').hidden && !$('comecar').disabled) pedir('comecar')
+})
+addEventListener('keyup', e => { if (e.key === 'Shift') erguer(false) })
+let ultimaRoda = 0
+$('tela').addEventListener('wheel', e => {
+  e.preventDefault()
+  if (!canais || !e.deltaY || e.timeStamp - ultimaRoda < 90) return // touchpad manda dezenas de eventos por gesto
+  ultimaRoda = e.timeStamp
+  trocarFerramenta(naMao + Math.sign(e.deltaY))
+}, { passive: false })
+
+$('sair').onclick = async () => {
+  await sala.leave()
+  location.reload()
+}
+addEventListener('pagehide', () => sala?.leave())
+
+$('copiar').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(location.href)
+    $('copiar').textContent = 'Copiado!'
+    setTimeout(() => { $('copiar').textContent = 'Copiar convite' + (toque ? '' : ' (C)') }, 2500)
+  } catch {
+    prompt('Copie o convite:', location.href)
+  }
+}
+$('whats').onclick = () =>
+  open('https://wa.me/?text=' + encodeURIComponent(`Você foi intimado! Entra no Tribunal: ${location.href}`), '_blank', 'noopener')
+
+document.addEventListener('click', reviverSom)
+
+try {
+  cena = (await import('./cena.js')).criarCena($('tela'))
+  ocupar('')
+} catch (erro) {
+  console.error(erro)
+  $('entrar').textContent = 'Não carregou'
+  erroEntrada('O 3D não abriu. Confira a internet e recarregue, ou tente no Chrome.')
+}
 </script>
 </body>
 </html>

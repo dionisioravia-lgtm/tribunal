@@ -1,6 +1,6 @@
 // Mundo 3D do Ninho Caótico, visto de cima e meio de lado. Bonecos e peças vêm do kart-cena.js (os mesmos de todos os jogos).
-import { THREE, corDoTerno } from './cena.js?v=13'
-import { peca, caixa, grupo, pintar, G, nomeTex, piloto, pronta, forma } from './kart-cena.js?v=6'
+import { THREE, corDoTerno } from './cena.js?v=15'
+import { peca, caixa, grupo, pintar, G, nomeTex, piloto, pronta, forma } from './kart-cena.js?v=7'
 import { ALTURA, NINHO, BRACO, tomateEm, rolantesEm, ventoEm, noPiso } from './ninho-fisica.js?v=2'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, Q = Math.PI / 2

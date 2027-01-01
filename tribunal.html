@@ -1475,17 +1475,19 @@ $('escolha').addEventListener('close', () => { if (jogo.fase === 'escolha') abri
 const PECAS = [
   ['Chapéu', ['🚫 Nenhum', '🎩 Cartola', '🧢 Boné', '👑 Coroa', '🥳 Festa', '🤠 Vaqueiro', '🎅 Gorro']],
   ['Rosto', ['🚫 Nada', '🕶️ Óculos escuros', '🥸 Bigode', '👓 Óculos', '🔴 Nariz de palhaço']],
-  ['Terno', ['⚖️ O do papel']], ['Cor do cabelo', []], ['Corte', ['1 Corte 1', '2 Corte 2', '3 Corte 3']]
+  ['Cor da roupa', ['⚖️ A do papel']], ['Cor do cabelo', []], ['Corte', ['1 Corte 1', '2 Corte 2', '3 Corte 3']]
 ]
-const tamanhos = () => [7, 5, cores.TERNOS.length + 1, cores.CABELOS.length, 3]
-const visualOk = v => Array.isArray(v) && v.length === 5 && v.every((n, i) => Number.isInteger(n) && n >= 0 && n < tamanhos()[i])
+const tamanhos = () => [7, 5, cores.TERNOS.length + 1, cores.CABELOS.length, 3, cores.TRAJES.length]
+const visualOk = v => Array.isArray(v) && (v.length === 5 || v.length === 6) && v.every((n, i) => Number.isInteger(n) && n >= 0 && n < tamanhos()[i])
 let meuVisual
 function carregarVisual() {
   try { meuVisual ??= JSON.parse(localStorage.getItem('visual')) } catch {} // o mesmo personagem dos outros jogos
-  if (!visualOk(meuVisual)) meuVisual = tamanhos().map((n, i) => i < 3 ? 0 : Math.floor(Math.random() * Math.min(n, 5)))
+  if (!visualOk(meuVisual)) meuVisual = tamanhos().map((n, i) => i < 3 || i === 5 ? 0 : Math.floor(Math.random() * Math.min(n, 5)))
+  meuVisual[5] ??= 0
 }
 function desenharVestiario() {
-  $('pecas').replaceChildren(...PECAS.flatMap(([titulo, itens], q) => {
+  $('pecas').replaceChildren(...[0, 1, 5, 2, 3, 4].flatMap(q => {
+    const [titulo, itens] = q === 5 ? ['Roupa', cores.NOMES_TRAJES] : PECAS[q]
     const h = document.createElement('h3'), d = document.createElement('div')
     h.textContent = titulo
     d.className = 'opcoes'
@@ -1944,7 +1946,7 @@ document.addEventListener('click', reviverSom)
 try {
   // A letra precisa chegar antes: ela é desenhada nas texturas. Sem ela, segue com a do aparelho.
   await Promise.race([document.fonts.load('900 20px "Grandstander Variable"').catch(() => {}), new Promise(ok => setTimeout(ok, 3000))])
-  cores = await import('./cena.js?v=14')
+  cores = await import('./cena.js?v=15')
   cena = cores.criarCena($('tela'))
   carregarVisual()
   ocupar('')
