@@ -195,7 +195,15 @@
   #pessoas small { color:#7c4a3e; }
   #carimbo { position:absolute; top:40%; left:50%; translate:-50% -50%; width:max-content; max-width:94vw; padding:20px 40px 14px; text-align:center; font-size:clamp(36px,9vw,96px); line-height:1.05; color:var(--vermelho); background:#fff; border:10px solid currentColor; border-radius:24px; box-shadow:7px 9px 0 var(--tinta); rotate:-6deg; }
   #carimbo small { display:block; margin-top:8px; font-size:18px; line-height:1.3; letter-spacing:0; text-transform:none; color:var(--tinta); }
-  #carimbo.inocente { color:#2c9c48; }
+  #carimbo.inocente, #carimbo.sim { color:#2c9c48; }
+  #carimbo.final { top:20%; padding:12px 30px 8px; font-size:clamp(32px,7vw,68px); rotate:-3deg; }
+  #carimbo.promotor { color:#ee6c14; } #carimbo.advogado { color:#4a55c4; }
+  #carimbo.grito { animation:grito .28s ease-out; }
+  @keyframes grito { from { scale:2.6; opacity:0; } }
+  @media (prefers-reduced-motion:reduce) { #carimbo.grito { animation:none; } }
+  #decidir { width:max-content; max-width:94vw; padding:12px 16px; background:#f3f1ee; border:4px solid var(--tinta); border-radius:18px; }
+  #decidir p { width:100%; text-align:center; }
+  #aceitar { --cor:#23803a; } #negar { --cor:var(--vermelho); }
   #mira { position:fixed; left:50%; top:50%; width:10px; height:10px; margin:-5px; border-radius:50%; background:#fff; border:2px solid var(--tinta); }
   #mira.ativa { background:var(--ouro); scale:1.7; }
   #alvo { position:fixed; left:50%; top:calc(50% + 22px); translate:-50% 0; width:max-content; max-width:90vw; padding:6px 14px 3px; border-radius:12px; color:#fff; background:var(--tinta); font-size:16px; text-align:center; }
@@ -211,6 +219,8 @@
   #emotes button { --cor:rgba(58,23,18,.8); pointer-events:auto; display:flex; align-items:center; gap:7px; min-height:44px; padding:4px 10px; box-shadow:none; transform-origin:left; transition:scale .12s; }
   #emotes span { font-size:24px; line-height:1; }
   #emotes b { display:none; font-size:17px; }
+  #emotes #protestar { --cor:var(--vermelho); margin-top:8px; font-weight:900; }
+  #emotes #protestar:disabled { background:#a08d86; }
   #emotes .usando { --cor:var(--laranja); color:var(--tinta); scale:1.3; }
   #emotes .usando b { display:inline; }
   /* tempo até poder jogar outro papel */
@@ -265,7 +275,8 @@
     #fita kbd { display:none; }
     #jogo:not(.sessao) #placar { max-width:calc(100vw - 16px); }
     #baixo #convite { position:static; justify-items:center; }
-    #emotes { left:8px; top:140px; translate:0; display:flex; }
+    #emotes { left:8px; top:140px; translate:0; display:flex; flex-wrap:wrap; }
+    #emotes #protestar { margin-top:0; }
     #emotes button { padding:4px 9px; }
     #emotes .usando { scale:1; }
     #recados { top:194px; right:12px; left:12px; width:auto; }
@@ -469,6 +480,7 @@
   <div id="destaque" role="status" hidden></div>
   <div id="carimbo" role="alert" hidden></div>
   <div id="baixo">
+    <div id="decidir" hidden><p role="status"></p><button id="aceitar">Aceitar</button><button id="negar">Negar</button></div>
     <div id="convite">
       <p>Sala <strong id="sala"></strong></p>
       <button id="copiar">Copiar convite (C)</button>
@@ -493,7 +505,7 @@
 </section>
 
 <script type="module">
-import { PAPEIS, podeEscolher, liberaCom, FASES, LADOS, REUS, CRIMES, MINIMO, MAX_PROVAS, VAZIO, agir, saiu, umDe, arteOk, partes, usadas } from './regras.js?v=8'
+import { PAPEIS, podeEscolher, liberaCom, FASES, LADOS, REUS, CRIMES, MINIMO, MAX_PROVAS, CASTIGOS, MAX_CASTIGOS, DURA_CASTIGO, ESPERA_CASTIGO, MAX_PROTESTOS, VAZIO, agir, saiu, umDe, arteOk, partes, usadas } from './regras.js?v=9'
 const $ = id => document.getElementById(id)
 
 // O código fica depois do #: não é enviado para quem hospeda a página.
@@ -566,8 +578,7 @@ function ouvir(id, p, stream) {
   p.analisador = audioCtx.createAnalyser()
   if (stream.getAudioTracks().length) { // stream vazio daria erro aqui; vigiarVozes acha a voz depois
     p.fonte = audioCtx.createMediaStreamSource(stream)
-    p.fonte.connect(p.analisador)
-    if (p.ganho) p.fonte.connect(p.ganho)
+    ligarFonte(p)
   }
   if (id === euId) return
   if (!p.audio) {
@@ -585,21 +596,58 @@ try { volumes = JSON.parse(localStorage.getItem('volumes')) ?? {} } catch {}
 const TODOS = '*'
 const volumeDe = nome => Number.isFinite(volumes[nome]) ? Math.min(3, Math.max(0, volumes[nome])) : 1
 let limite
+// Castigo do juiz: cada um muda a voz do castigado no próprio aparelho. Duas leituras atrasadas se revezam para não picotar.
+const TONS = { fina: 1.75, monstro: 0.62 }
+const TOM = `registerProcessor('tom', class extends AudioWorkletProcessor {
+  constructor(o) { super(); this.fator = o.processorOptions.fator; this.b = new Float32Array(8192); this.w = 0; this.f = 0; this.port.onmessage = () => { this.fim = true } }
+  process([[entra]], [[sai]]) {
+    const N = 2048, { b } = this, le = d => { const p = this.w - 1 - d, i = Math.floor(p), r = p - i; return b[i & 8191] * (1 - r) + b[(i + 1) & 8191] * r }
+    for (let i = 0; i < sai.length; i++) {
+      b[this.w & 8191] = entra ? entra[i] : 0
+      const g = Math.sin(Math.PI * this.f) ** 2
+      sai[i] = le(this.f * N) * g + le((this.f + 0.5) % 1 * N) * (1 - g)
+      this.f = (this.f + (1 - this.fator) / N + 1) % 1
+      this.w++
+    }
+    return !this.fim
+  }
+})`
+let tomPronto = false
+function prepararTom() { // sem isso (navegador velho) o castigo só não muda a voz
+  audioCtx.audioWorklet?.addModule(URL.createObjectURL(new Blob([TOM], { type: 'text/javascript' }))).then(() => { tomPronto = true }).catch(console.error)
+}
+function ligarFonte(p) {
+  if (!p.fonte) return
+  p.fonte.disconnect()
+  p.fonte.connect(p.analisador)
+  if (p.ganho) p.fonte.connect(p.efeito ?? p.ganho)
+}
+function mudarTom(p, tom) {
+  if (p.tom === tom) return
+  p.tom = tom
+  p.efeito?.port.postMessage(0)
+  p.efeito?.disconnect()
+  p.efeito = tom ? new AudioWorkletNode(audioCtx, 'tom', { outputChannelCount: [1], processorOptions: { fator: tom } }) : null
+  p.efeito?.connect(p.ganho)
+  ligarFonte(p)
+}
 function aplicarVolume(p) {
   if (!p.audio) return
   const v = silenciados.has(TODOS) || silenciados.has(p.nome) ? 0 : volumeDe(TODOS) * volumeDe(p.nome)
+  const castigado = punido(), tom = tomPronto && castigado && pessoas.get(castigado) === p ? TONS[jogo.castigo.tipo] : undefined, direto = v === 1 && !tom
   // <audio> não passa de 100% e o iPhone ignora o volume dele: fora do 100%, quem toca é o ganho.
-  if (v !== 1 && !p.ganho) {
+  if (!direto && !p.ganho) {
     if (!limite) { // segura o estouro de quem já fala alto
       limite = new DynamicsCompressorNode(audioCtx, { threshold: -6, knee: 6, ratio: 20, attack: 0.003, release: 0.2 })
       limite.connect(audioCtx.destination)
     }
     p.ganho = audioCtx.createGain()
     p.ganho.connect(limite)
-    p.fonte?.connect(p.ganho)
+    ligarFonte(p)
   }
-  if (p.ganho) p.ganho.gain.value = v === 1 ? 0 : v
-  p.audio.muted = v !== 1
+  mudarTom(p, tom)
+  if (p.ganho) p.ganho.gain.value = direto ? 0 : v
+  p.audio.muted = !direto
 }
 // Painel com um cartão por jogador. Silenciar vale só até sair da sala, para ninguém ficar mudo sem querer amanhã.
 const silenciados = new Set()
@@ -677,6 +725,8 @@ function remover(id) {
   if (!p) return
   p.audio?.pause()
   p.fonte?.disconnect()
+  p.efeito?.port.postMessage(0)
+  p.efeito?.disconnect()
   p.ganho?.disconnect()
   p.li.remove()
   pessoas.delete(id)
@@ -865,13 +915,66 @@ function mudar(novo) {
 }
 
 const tonto = () => Date.now() < tontoAte
-const impedido = () => tonto() || jogo.presos[euId] || jogo.passaros[euId]
+const impedido = () => tonto() || jogo.presos[euId] || jogo.passaros[euId] || Date.now() < filmeAte
+let filmeAte = 0, castigoAte = 0, letreiro = { ate: 0 }
+const punido = () => jogo.fase === 'julgamento' && Date.now() < castigoAte ? jogo.castigo?.alvo : null
+const donoDo = papel => Object.keys(jogo.papeis).find(id => jogo.papeis[id] === papel)
 // O promotor escreve calado; tonto ou passarinho também não fala.
 const calado = () => tonto() || jogo.passaros[euId] || (jogo.fase === 'denuncia' && meuPapel() === 'promotor')
 const nomeDe = id => pessoas.get(id)?.nome ?? (id === BONECO ? jogo.acusado?.nome : null) ?? 'alguém'
 const BONECO = '#reu' // sem jogador no papel, o réu é um boneco ao lado da defesa
 
-let assento = '', carimboAte = 0
+function gritar(texto, sub, classe) {
+  letreiro = { texto, sub, classe, ate: Date.now() + 1900 }
+  setTimeout(desenhar, 1950)
+}
+function atualizarCastigo() {
+  const alvo = punido()
+  cena.castigar(alvo, jogo.castigo?.tipo)
+  for (const p of pessoas.values()) aplicarVolume(p)
+}
+function castigar() {
+  const { tipo, alvo } = jogo.castigo
+  castigoAte = Date.now() + DURA_CASTIGO
+  atualizarCastigo()
+  recado('Castigo do juiz!', `${alvo === euId ? 'Você' : nomeDe(alvo)} ficou com ${CASTIGOS[tipo]} por ${DURA_CASTIGO / 1000} segundos.`)
+  if (tipo === 'fina') for (const i of [0, 1, 2]) nota(900 + i * 300, 1500 + i * 300, 0.16, i * 0.12, 'sine')
+  else if (tipo === 'monstro') for (const i of [0, 1]) nota(130, 45, 0.5, i * 0.3, 'sawtooth', 0.4)
+  else nota(160, 900, 0.7, 0, 'triangle', 0.4)
+  setTimeout(() => { atualizarCastigo(); desenhar() }, DURA_CASTIGO + 50)
+}
+// Por que o juiz não pode castigar agora ('' = pode)
+function travaCastigo() {
+  if (jogo.castigo?.n >= MAX_CASTIGOS) return `Seus ${MAX_CASTIGOS} castigos acabaram`
+  const falta = jogo.castigo ? Math.ceil((castigoAte + ESPERA_CASTIGO - Date.now()) / 1000) : 0
+  return falta > 0 ? `Próximo castigo em ${falta} s` : ''
+}
+function protestou() {
+  const lado = jogo.protesto, id = donoDo(lado)
+  gritar('PROTESTO!', LADOS[lado], lado + ' grito')
+  cena.tremer()
+  cena.emote(id === euId ? null : id, 2)
+  nota(180, 740, 0.4, 0, 'sawtooth', 0.3)
+  for (const i of [0, 1]) nota(110, 55, 0.3, 0.05 + i * 0.16, 'square', 0.35)
+}
+// A câmera de todo mundo vai para o réu: gaiola ou confete
+function filmarSentenca() {
+  const culpado = jogo.sentenca === 'culpado', dono = donoDo('reu'), id = !dono ? BONECO : dono === euId ? ESPELHO : dono
+  if (id === ESPELHO) { // ninguém vê o próprio boneco: entra um igual só para a cena
+    cena.avatar(ESPELHO, meuNome)
+    cena.visual(ESPELHO, meuVisual)
+    cena.papel(ESPELHO, 'reu')
+  }
+  cena.sentenca(id, culpado)
+  filmeAte = Date.now() + 6500
+  if (culpado) {
+    nota(1400, 180, 0.9, 0.55, 'sine', 0.25) // assobio da queda
+    for (const [de, ate] of [[420, 400], [633, 610], [1010, 980]]) nota(de, ate, 0.9, 1.25, 'square', 0.14)
+    nota(90, 40, 0.4, 1.25, 'triangle', 0.8)
+  } else [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => nota(f, f, i === 7 ? 0.7 : 0.16, 0.7 + [0, 0.13, 0.26, 0.39, 0.58, 0.77, 0.9, 1.05][i], 'square', 0.16))
+}
+
+let assento = '', carimboAte = 0, carimboDe = 0
 function aplicar(novo) {
   const antes = jogo
   jogo = novo
@@ -901,11 +1004,15 @@ function aplicar(novo) {
     }
     if (jogo.fase === 'veredito') {
       carimboAte = Date.now() + 7000
+      carimboDe = Date.now() + 1300 // espera a gaiola cair
+      setTimeout(desenhar, 1350)
       const rodada = carimboAte
       setTimeout(desenhar, 7050)
       setTimeout(() => { if (carimboAte === rodada && jogo.fase === 'veredito' && conduzo()) pedir('comecar') }, 9000) // o menu de papéis abre sozinho
     }
     if (jogo.fase !== 'lobby') bater()
+    atualizarCastigo()
+    if (antes.fase === 'veredito') { cena.sentenca(null); cena.remover(ESPELHO); filmeAte = 0 }
   } else if (jogo.fase === 'julgamento') {
     if (jogo.evidencias.length > antes.evidencias.length) {
       const e = jogo.evidencias.at(-1)
@@ -918,11 +1025,18 @@ function aplicar(novo) {
       for (const i of [0, 1, 2]) nota(620, 640, 0.1, i * 0.14)
     }
     if (jogo.vez !== antes.vez) jogo.vez ? bater() : sino()
+    if (jogo.protesto && !antes.protesto) protestou()
+    if (!jogo.protesto && antes.protesto) {
+      gritar(jogo.aceito ? 'ACEITO!' : 'NEGADO!', jogo.aceito ? `A ${LADOS[antes.protesto]} ganhou a palavra.` : 'Pode sentar!', jogo.aceito ? 'sim grito' : 'grito')
+      bater()
+    }
     if (jogo.testemunha !== antes.testemunha) bater()
     if (jogo.pedido && jogo.pedido !== antes.pedido && p === 'juiz') recado('Pedido ao juiz', `A ${LADOS[jogo.pedido]} quer chamar a testemunha.`)
   }
+  if (jogo.castigo && jogo.castigo.n !== antes.castigo?.n && jogo.fase === 'julgamento') castigar()
   aplicarMicrofone()
   desenhar()
+  if (mudouFase && jogo.fase === 'veredito') { filmarSentenca(); desenhar() }
 }
 
 function receberEstado(d) {
@@ -981,16 +1095,18 @@ function recado(titulo, texto, arte, classe = '') {
 // ---------- Ferramentas (rodinha do mouse) ----------
 const FERRAMENTAS = {
   mao: 'Mão', palavra: 'Martelo: dar a palavra', chamar: 'Martelo: testemunha', sentenca: 'Martelo: sentença',
+  fina: 'Castigo: voz fininha', monstro: 'Castigo: voz de monstro', cabecao: 'Castigo: cabeção',
   algemas: 'Algemas', bastao: 'Bastão', varinha: 'Varinha', recado: 'Recado', bolinha: 'Bolinha de papel', aviao: 'Aviãozinho'
 }
 const USO = {
   mao: 'Clique nas coisas com plaquinha para usar.', palavra: 'Clique no botão vermelho ou azul para deixar aquele lado falar.',
   chamar: 'Clique no botão vermelho ou azul para chamar a testemunha daquele lado.', sentenca: 'Clique na gaiola (culpado) ou na algema quebrada (inocente) para terminar.',
+  fina: 'Clique em alguém para deixar com voz fininha.', monstro: 'Clique em alguém para deixar com voz de monstro.', cabecao: 'Clique em alguém para deixar com um cabeção.',
   algemas: 'Clique em alguém: ele fala, mas não mexe em nada.', bastao: 'Clique em alguém para calar por 4 segundos.', varinha: 'Clique em alguém para virar um passarinho mudo.',
   recado: 'Clique em alguém para mandar um recado secreto.', bolinha: 'Clique para jogar onde está mirando. Um a cada 3 segundos.', aviao: 'Clique para jogar onde está mirando. Um a cada 3 segundos.'
 }
-const DO_PAPEL = { juiz: ['palavra', 'chamar', 'sentenca'], oficial: ['algemas', 'bastao', 'varinha'], reu: ['recado'], autor: ['recado'] }
-const MODELO = { palavra: 'martelo-palavra', chamar: 'martelo-chamar', sentenca: 'martelo-sentenca', mao: '', recado: '' }
+const DO_PAPEL = { juiz: ['palavra', 'chamar', 'sentenca', ...Object.keys(CASTIGOS)], oficial: ['algemas', 'bastao', 'varinha'], reu: ['recado'], autor: ['recado'] }
+const MODELO = { palavra: 'martelo-palavra', chamar: 'martelo-chamar', sentenca: 'martelo-sentenca', fina: 'martelo-fina', monstro: 'martelo-monstro', cabecao: 'martelo-cabecao', mao: '', recado: '' }
 let naMao = 0, mirando = null, ferramentaMostrada = ''
 const ferramentas = () => [...(DO_PAPEL[meuPapel()] ?? ['mao']), 'bolinha', 'aviao']
 const ferramenta = () => ferramentas()[naMao] ?? ferramentas()[0]
@@ -1035,6 +1151,7 @@ function usar(alvo) {
   if (f === 'bolinha' || f === 'aviao') return jogarPapel(f === 'aviao')
   cena.balancar()
   if (alvo?.tipo !== 'pessoa') return
+  if (CASTIGOS[f]) return travaCastigo() ? nota(200, 150, 0.15, 0, 'square', 0.15) : pedir('castigar', { tipo: f, alvo: alvo.id })
   if (p === 'juiz' || f === 'bastao') {
     if (Date.now() - ultimoGolpe < ESPERA_GOLPE) return
     ultimoGolpe = Date.now()
@@ -1108,6 +1225,14 @@ $('emotes').append(...EMOTES.map(([emoji, nome], i) => {
   b.onclick = () => gesticular(i + 1)
   return b
 }))
+const botaoProtesto = document.createElement('button')
+botaoProtesto.id = 'protestar'
+botaoProtesto.onclick = protestar
+$('emotes').append(botaoProtesto)
+function protestar() { if (!impedido() && !botaoProtesto.hidden && !botaoProtesto.disabled) pedir('protestar') }
+$('aceitar').onclick = () => pedir('decidir', true)
+$('negar').onclick = () => pedir('decidir', false)
+if (!toque) { $('aceitar').textContent += ' (Z)'; $('negar').textContent += ' (X)' }
 let emoteSome
 function acenderEmote(n) {
   for (const [i, b] of [...$('emotes').children].entries()) b.classList.toggle('usando', i === n - 1)
@@ -1259,6 +1384,7 @@ $('fita').onclick = abrirQuadro
 const PASTA = ['Pasta amarela', 'abre suas 9 cartas. Clique em uma para mostrar a prova a todos. São no máximo 5.']
 const SINO = ['Sino', 'encerra a sua vez quando você terminar de falar.']
 const PEDIR = ['Foto da testemunha, dentro da pasta', 'pede ao juiz para chamar a sua testemunha.']
+const PROTESTO = ['PROTESTO!' + (toque ? '' : ' (tecla P)'), `interrompe tudo. Se o juiz aceitar, a palavra é sua. São ${MAX_PROTESTOS} por julgamento.`]
 const RECADO = ['Clicar em uma pessoa', 'manda um recado que só ela lê.']
 const GUIA = {
   juiz: ['Manda no tribunal e decide quem ganha.', [
@@ -1266,9 +1392,11 @@ const GUIA = {
     ['Martelo "testemunha" + botão vermelho ou azul', 'chama a testemunha daquele lado.'],
     ['Martelo "sentença" + gaiola ou algema quebrada', 'termina o julgamento: gaiola é culpado, algema quebrada é inocente.'],
     ['Martelada em uma pessoa', 'cala ela por 4 segundos.'],
+    ['Martelos de castigo + uma pessoa', `voz fininha, voz de monstro ou cabeção por ${DURA_CASTIGO / 1000} segundos. São ${MAX_CASTIGOS} por julgamento, com ${ESPERA_CASTIGO / 1000} segundos de espera entre um e outro.`],
+    ['PROTESTO!', 'aceite ou negue quando um advogado ou o promotor protestar.'],
     ['Quadro do caso', 'clique em uma prova para descartar.']]],
-  promotor: ['Inventa o crime e prova que o réu é culpado.', [['Folha da acusação', 'no começo, você escreve quem é o réu e o que ele fez.'], PASTA, PEDIR, SINO]],
-  advogado: ['Defende o réu, por mais absurdo que seja o crime.', [PASTA, PEDIR, SINO, ['Quadro do caso', 'mostra a acusação e as provas do outro lado.']]],
+  promotor: ['Inventa o crime e prova que o réu é culpado.', [['Folha da acusação', 'no começo, você escreve quem é o réu e o que ele fez.'], PASTA, PEDIR, PROTESTO, SINO]],
+  advogado: ['Defende o réu, por mais absurdo que seja o crime.', [PASTA, PEDIR, PROTESTO, SINO, ['Quadro do caso', 'mostra a acusação e as provas do outro lado.']]],
   testemunha: ['Vira um personagem e conta o que "viu".', [['Seu personagem', 'cada lado tem um. Quando o juiz chamar, você vai para o centro e interpreta.'], ['Falar', 'invente a história pelo microfone. Os dois lados podem perguntar.']]],
   jurado: ['Assiste e vota em culpado ou inocente.', [['Botão vermelho', 'vota culpado.'], ['Botão verde', 'vota inocente. Dá para mudar o voto até a sentença.'], ['Lousa', 'clique para desenhar. Depois ' + (toque ? 'toque em Erguer lousa' : 'segure Shift') + ' para todos verem.']]],
   jornalista: ['Publica notícias que viram prova.', [['Máquina de escrever', 'escreve uma manchete com desenho. São 3 por julgamento.'], ['Notícia publicada', 'todos veem, e os dois lados podem usar como prova.']]],
@@ -1481,9 +1609,11 @@ function instrucao() {
   if (tonto()) return 'Você levou uma pancada! Calma que já passa…'
   if (eu === 'passaro') return 'Você virou um passarinho. Só o oficial te traz de volta.'
   if (eu === 'algema') return 'Você está algemado: pode falar, mas não mexe em nada.'
+  if (euId && punido() === euId) return `Castigo! Você está com ${CASTIGOS[jogo.castigo.tipo]}.`
   if (!p) return 'Você entrou no meio: assiste este e joga o próximo.'
   if (jogo.fase === 'denuncia') return p === 'promotor' ? 'Escreva a acusação.' : 'O promotor está inventando o réu e o crime…'
   if (jogo.fase === 'veredito') return 'Acabou! O menu de papéis já vai abrir.'
+  if (jogo.protesto) return p === 'juiz' ? `A ${LADOS[jogo.protesto]} protestou! Aceite ou negue.` : `A ${LADOS[jogo.protesto]} protestou! O juiz vai decidir.`
   const vez = jogo.vez ? `A ${LADOS[jogo.vez]} está com a palavra.` : 'O juiz ainda não deu a palavra.'
   if (p === 'juiz') return jogo.pedido ? `A ${LADOS[jogo.pedido]} quer a testemunha: use o martelo de testemunha.` : jogo.vez ? vez : 'Dê a palavra: botão vermelho é a promotoria, azul é a defesa.'
   if (LADOS[p]) return jogo.vez === p ? 'Sua vez! Abra a pasta amarela para apresentar provas. O sino encerra.' : vez
@@ -1505,6 +1635,7 @@ function textoAlvo() {
   }
   if (f === 'bolinha' || f === 'aviao') return Date.now() - ultimoPapel < ESPERA_PAPEL ? 'Pegando outro papel…' : 'Jogar em ' + nomeDe(id)
   if (jogo.fase === 'lobby' || !p) return ''
+  if (CASTIGOS[f]) return id === BONECO ? '' : travaCastigo() || `${nomeDe(id)}: ${CASTIGOS[f]}!`
   if (p === 'juiz' || f === 'bastao') return `Calar ${nomeDe(id)}`
   return { algemas: jogo.presos[id] ? 'Soltar ' : 'Algemar ', varinha: jogo.passaros[id] ? 'Desfazer feitiço de ' : 'Virar passarinho: ', recado: 'Mandar recado para ' }[f]?.concat(nomeDe(id)) ?? ''
 }
@@ -1512,6 +1643,11 @@ function desenharMira() {
   const texto = textoAlvo()
   $('alvo').textContent = texto
   $('mira').classList.toggle('ativa', !!texto)
+}
+
+function desenharUso() {
+  const f = ferramenta()
+  $('uso').textContent = USO[f] + (CASTIGOS[f] ? ' ' + (travaCastigo() || `Restam ${MAX_CASTIGOS - (jogo.castigo?.n ?? 0)} de ${MAX_CASTIGOS}`) + '.' : '')
 }
 
 let preso = false
@@ -1561,7 +1697,14 @@ function desenhar() {
     $('ferramentas').append(b)
   }
   $('uso').hidden = !p || fim
-  $('uso').textContent = USO[ferramenta()]
+  desenharUso()
+  botaoProtesto.hidden = !LADOS[p] || jogo.fase !== 'julgamento'
+  const sobram = MAX_PROTESTOS - (jogo.protestos[p] ?? 0)
+  botaoProtesto.disabled = !sobram || !!jogo.protesto
+  botaoProtesto.textContent = `PROTESTO! ${sobram}x${toque ? '' : ' (P)'}`
+  $('decidir').hidden = p !== 'juiz' || !jogo.protesto
+  if (jogo.protesto) $('decidir').querySelector('p').textContent = `Protesto da ${LADOS[jogo.protesto]}!`
+  $('mira').hidden = fim
   cena.ferramenta(null, modelo)
   if (modelo !== ferramentaMostrada) {
     ferramentaMostrada = modelo
@@ -1573,15 +1716,21 @@ function desenhar() {
   const carimbo = $('carimbo')
   carimbo.hidden = true
   carimbo.className = ''
-  if (fim && Date.now() < carimboAte) {
+  if (fim && Date.now() < carimboDe) {} else if (fim && Date.now() < carimboAte) {
     const votos = Object.values(jogo.votos), culpado = votos.filter(v => v === 'culpado').length
     const detalhe = document.createElement('small')
     detalhe.textContent = `${jogo.acusado.nome}: ${jogo.sentenca === 'culpado' ? 'já para a gaiola!' : 'livre, leve e solto!'}${votos.length ? ` O júri votou ${culpado} culpado x ${votos.length - culpado} inocente.` : ''}`
     carimbo.replaceChildren(jogo.sentenca === 'culpado' ? 'CULPADO' : 'INOCENTE', detalhe)
-    carimbo.className = jogo.sentenca
+    carimbo.className = jogo.sentenca + ' final grito'
     carimbo.hidden = false
   } else if (tonto()) {
     carimbo.textContent = 'Ordem no tribunal!'
+    carimbo.hidden = false
+  } else if (Date.now() < letreiro.ate && jogo.fase === 'julgamento') {
+    const sub = document.createElement('small')
+    sub.textContent = letreiro.sub
+    carimbo.replaceChildren(letreiro.texto, sub)
+    carimbo.className = letreiro.classe
     carimbo.hidden = false
   }
 
@@ -1609,6 +1758,7 @@ function ciclo() {
       canais.posicao.send(posicao).catch(console.error)
     }
   }, 100)
+  setInterval(() => { if (CASTIGOS[ferramenta()]) { desenharUso(); desenharMira() } }, 500) // contagem da espera do juiz
   // Minhas cartas chegam a quem conduz, mesmo se ele trocar.
   setInterval(() => {
     if (jogo.fase === 'lobby' && !jogo.cartas[euId] && minhasCartas().length) pedir('cartas', minhasCartas())
@@ -1650,6 +1800,7 @@ async function entrar(escolhido) {
   ocupar('Clique em Permitir o microfone…')
   audioCtx ??= new AudioContext()
   audioCtx.resume().catch(() => {})
+  if (!tomPronto) prepararTom()
   microfone ??= audioCtx.createMediaStreamDestination().stream
   // Quem demora para permitir entra ouvindo, e a voz liga assim que permitir.
   if (!temMicrofone) await Promise.race([ligarMicrofone(), new Promise(ok => setTimeout(ok, 10000))])
@@ -1755,6 +1906,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyV') abrirConfig()
   if (e.code === 'KeyN') { e.preventDefault(); abrir($('bloco')) }
   if (e.code === 'KeyE') usar(mirando)
+  if (e.code === 'KeyP') protestar()
+  if (!$('decidir').hidden && (e.code === 'KeyZ' || e.code === 'KeyX')) pedir('decidir', e.code === 'KeyZ')
   if (e.code === 'KeyC' && jogo.fase === 'lobby') $('copiar').click()
   if (/^Digit[1-4]$/.test(e.code)) gesticular(+e.code.at(-1))
   if (e.code === 'Enter' && e.target.tagName !== 'BUTTON' && !$('comecar').hidden && !$('comecar').disabled) pedir('comecar')
@@ -1791,7 +1944,7 @@ document.addEventListener('click', reviverSom)
 try {
   // A letra precisa chegar antes: ela é desenhada nas texturas. Sem ela, segue com a do aparelho.
   await Promise.race([document.fonts.load('900 20px "Grandstander Variable"').catch(() => {}), new Promise(ok => setTimeout(ok, 3000))])
-  cores = await import('./cena.js?v=13')
+  cores = await import('./cena.js?v=14')
   cena = cores.criarCena($('tela'))
   carregarVisual()
   ocupar('')

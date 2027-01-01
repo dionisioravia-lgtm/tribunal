@@ -11,6 +11,8 @@ export const FASES = { escolha: 'Escolha dos papéis', denuncia: 'A acusação',
 export const LADOS = { promotor: 'Promotoria', advogado: 'Defesa' }
 const CARTAS_POR_LADO = 9, MAX_NOTICIAS = 3
 export const MAX_PROVAS = 5
+export const CASTIGOS = { fina: 'voz fininha', monstro: 'voz de monstro', cabecao: 'cabeção' }
+export const MAX_CASTIGOS = 3, DURA_CASTIGO = 30000, ESPERA_CASTIGO = 45000, MAX_PROTESTOS = 2
 
 export const REUS = ['Dona Neide do 302', 'Seu Osvaldo da padaria', 'Um pombo de gravata', 'O primo do Kleber', 'Papai Noel de shopping', 'A tia do bolo de pote', 'Um ET chamado Wesley', 'O síndico Valdemar', 'Bigode, o gato', 'O estagiário', 'A fada do dente', 'Juninho Bala Tensa', 'O mascote do posto', 'Vovó Creuza', 'Um palhaço aposentado']
 export const CRIMES = [
@@ -77,7 +79,7 @@ export const usadas = (jogo, lado) => jogo.evidencias.filter(e => e.lado === lad
 
 export const VAZIO = {
   escolhas: {}, papeis: {}, acusado: null, maos: {}, personagens: {}, vez: null, testemunha: null, pedido: null, evidencias: [], noticias: [],
-  votos: {}, quadros: {}, presos: {}, passaros: {}, sentenca: null, nota: ''
+  votos: {}, quadros: {}, presos: {}, passaros: {}, castigo: null, protesto: null, protestos: {}, aceito: false, sentenca: null, nota: ''
 }
 
 const virar = (mapa, id) => {
@@ -86,7 +88,7 @@ const virar = (mapa, id) => {
 }
 
 // Devolve o que muda no jogo, ou null se a pessoa não pode fazer isso agora.
-export function agir(jogo, { tipo, valor } = {}, de, presentes, sorte = Math.random) {
+export function agir(jogo, { tipo, valor } = {}, de, presentes, sorte = Math.random, agora = Date.now()) {
   const papel = jogo.papeis[de], correndo = jogo.fase === 'julgamento'
   const parado = jogo.presos[de] || jogo.passaros[de]
   const temVez = correndo && jogo.vez === papel && !!LADOS[papel]
@@ -133,7 +135,17 @@ export function agir(jogo, { tipo, valor } = {}, de, presentes, sorte = Math.ran
     if (tipo === 'descartar' && Object.hasOwn(jogo.evidencias, valor)) {
       return { evidencias: jogo.evidencias.map((e, i) => i === valor ? { ...e, fora: !e.fora } : e) }
     }
-    if (tipo === 'sentenca' && ['culpado', 'inocente'].includes(valor)) return { fase: 'veredito', sentenca: valor, vez: null, testemunha: null, presos: {}, passaros: {} }
+    if (tipo === 'castigar' && Object.hasOwn(CASTIGOS, valor?.tipo ?? '') && valor.alvo !== de && jogo.papeis[valor.alvo] && presentes.includes(valor.alvo)) {
+      const n = jogo.castigo?.n ?? 0
+      // Math.abs: se outra pessoa assumir a partida com o relógio errado, a espera não trava
+      if (n >= MAX_CASTIGOS || (n && Math.abs(agora - jogo.castigo.quando) < DURA_CASTIGO + ESPERA_CASTIGO)) return null
+      return { castigo: { n: n + 1, tipo: valor.tipo, alvo: valor.alvo, quando: agora } }
+    }
+    if (tipo === 'decidir' && jogo.protesto) return { protesto: null, aceito: valor === true, vez: valor === true ? jogo.protesto : jogo.vez }
+    if (tipo === 'sentenca' && ['culpado', 'inocente'].includes(valor)) return { fase: 'veredito', sentenca: valor, vez: null, testemunha: null, protesto: null, presos: {}, passaros: {} }
+  }
+  if (tipo === 'protestar' && LADOS[papel] && !jogo.protesto && (jogo.protestos[papel] ?? 0) < MAX_PROTESTOS) {
+    return { protesto: papel, protestos: { ...jogo.protestos, [papel]: (jogo.protestos[papel] ?? 0) + 1 } }
   }
   if (temVez) {
     if (tipo === 'sino') return { vez: null }

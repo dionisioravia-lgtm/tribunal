@@ -6,6 +6,7 @@ const FONTE = '"Grandstander Variable","Segoe UI Black","Arial Rounded MT Bold",
 const AZUL = [0.25, 0.55, 0.95], VERMELHO = [0.93, 0.33, 0.3], VERDE = [0.35, 0.78, 0.4], AMARELO = [1, 0.75, 0.2]
 const ROXO = [0.68, 0.42, 0.9], CIANO = [0.2, 0.78, 0.78], ROSA = [0.95, 0.55, 0.75], MARROM = [0.6, 0.45, 0.28]
 const TITULO = { juiz: 'Juiz', promotor: 'Promotor', advogado: 'Advogado', reu: 'Réu' }
+const CARA_CASTIGO = { fina: '🐭', monstro: '👹', cabecao: '🎈' }
 // Roupa de cada papel: [terno ou toga, gravata]
 const ROUPAS = {
   juiz: [[0.15, 0.13, 0.17], [0.62, 0.14, 0.16]],
@@ -191,7 +192,7 @@ const ENFEITES = [
   [...aro(lataoV, 0.05), pecinha(GV.cubo, lataoV, [0.05, 0.01, 0.01], 0, 0.04, -0.21)],
   [pecinha(GV.bola, vermelhao, [0.045, 0.045, 0.045], 0, -0.015, -0.21)]
 ]
-const grupos = lista => lista.map(pecas => { const g = new THREE.Group(); g.add(...pecas.map(p => p.clone())); return g })
+const grupos = lista => lista.map(pecas => { const g = new THREE.Group(); if (pecas.length) g.add(...pecas.map(p => p.clone())); return g })
 // O personagem que a pessoa montou (vestiario.js): [chapéu, rosto, roupa (0 = a do jogo), cor do cabelo, corte]
 export const bonecoOk = v => Array.isArray(v) && v.length === 5 && v.every((n, i) => Number.isInteger(n) && n >= 0 && n < [CHAPEUS.length, ENFEITES.length, TERNOS.length + 1, CABELOS.length, 3][i])
 export const corDoTerno = roupa => '#' + cor(TERNOS[roupa - 1]).getHexString()
@@ -668,6 +669,54 @@ export function criarCena(canvas) {
   const caraMat = new THREE.MeshBasicMaterial({ map: caraTex, toneMapped: false })
   const ferro = liso(0.42, 0.4, 0.42), ferroEscuro = liso(0.24, 0.22, 0.25)
 
+  // --- Cena da sentença: a gaiola cai no réu, ou chove confete ---
+  const gaiola = new THREE.Group()
+  gaiola.visible = false
+  gaiola.add(forma(G.disco, ferroEscuro, [0.6, 0.08, 0.6], 0, 0.04, 0), forma(G.disco, ferroEscuro, [0.6, 0.1, 0.6], 0, 2.35, 0), forma(G.domo, ferroEscuro, [0.5, 0.22, 0.5], 0, 2.4, 0),
+    forma(G.argola, latao, [0.11, 0.11, 0.11], 0, 2.7, 0),
+    ...Array.from({ length: 12 }, (_, i) => forma(G.disco, aco, [0.024, 2.3, 0.024], Math.sin(i * Math.PI / 6) * 0.55, 1.2, Math.cos(i * Math.PI / 6) * 0.55)))
+  cena.add(gaiola)
+  const confete = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.07, 0.11), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }), 220)
+  confete.frustumCulled = confete.visible = false
+  const pedacos = Array.from({ length: confete.count }, (_, i) => {
+    confete.setColorAt(i, cor([AZUL, VERMELHO, VERDE, AMARELO, ROXO, ROSA][i % 6]))
+    const a = Math.random() * 7, r = 0.5 + Math.random() * 1.8
+    return [Math.sin(a) * r, 3 + Math.random() * 3, Math.cos(a) * r, Math.random() * 6, 0.8 + Math.random() * 0.8]
+  })
+  cena.add(confete)
+  const DURA_FILME = 6.5, papelzinho = new THREE.Object3D()
+  let filme = null
+  const filmando = t => !!filme && t - filme.ini < DURA_FILME
+  function rodarFilme(t) {
+    const f = t - filme.ini, { a, culpado, alvo: [x, z, yaw] } = filme
+    if (culpado) {
+      const q = Math.min(1, Math.max(0, f - 0.7) / 0.55)
+      gaiola.visible = q > 0
+      gaiola.position.set(x, 5.5 * (1 - q * q), z)
+      if (q === 1 && !filme.bateu) {
+        filme.bateu = true
+        tremor = 0.6
+        if (a) a.susto = 0.4
+      }
+    } else if (f > 0.7) {
+      confete.visible = true
+      pedacos.forEach(([px, py, pz, giro, v], i) => {
+        const cai = (f - 0.7) * v, chao = Math.max(0.03, py - cai)
+        papelzinho.position.set(x + px + (chao > 0.03 ? Math.sin(t * 3 + giro) * 0.12 : 0), chao, z + pz)
+        if (chao > 0.03) papelzinho.rotation.set(t * 4 + giro, giro, t * 3)
+        else papelzinho.rotation.set(-Math.PI / 2, 0, giro)
+        papelzinho.updateMatrix()
+        confete.setMatrixAt(i, papelzinho.matrix)
+      })
+      confete.instanceMatrix.needsUpdate = true
+    }
+    if (!filmando(t)) return
+    if (a && f > 1.25) Object.assign(a, { emote: culpado ? 3 : 4, emoteAte: t + 0.5 }) // bate na grade ou comemora
+    const longe = (calmo ? 3.2 : 3.6 - Math.min(1, f / 4) * 0.7) + Math.max(0, 1 - camera.aspect) * 1.6, sacode = calmo ? 0 : tremor * 0.12
+    camera.position.set(x - Math.sin(yaw) * longe + (Math.random() - 0.5) * sacode, 2.35 + (Math.random() - 0.5) * sacode, z - Math.cos(yaw) * longe)
+    camera.lookAt(x, 1.75, z)
+  }
+
   // --- Ferramentas: o mesmo modelo na sua mão e na mão dos outros ---
   // O desenho no martelo diz o que ele faz: balão = palavra, pessoa = testemunha, balança = sentença
   const icone = desenhar => new THREE.MeshBasicMaterial({ toneMapped: false, map: textura(128, 114, g => {
@@ -686,7 +735,11 @@ export function criarCena(canvas) {
       g.beginPath(); g.arc(64, 38, 23, 0, 7); g.fill()
       g.beginPath(); g.ellipse(64, 104, 42, 36, 0, Math.PI, 0); g.fill()
     }),
-    sentenca: icone(g => desenharBalanca(g, 64, 54, 44))
+    sentenca: icone(g => desenharBalanca(g, 64, 54, 44)),
+    ...Object.fromEntries(Object.entries(CARA_CASTIGO).map(([nome, emoji]) => [nome, icone(g => {
+      g.font = '78px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'
+      g.fillText(emoji, 64, 62)
+    })]))
   }
   const estrelaGeo = new THREE.ExtrudeGeometry(new THREE.Shape(Array.from({ length: 10 }, (_, i) => {
     const r = i % 2 ? 0.45 : 1, a = i * Math.PI / 5
@@ -856,12 +909,13 @@ export function criarCena(canvas) {
     g.lineWidth = 5
     for (const r of [10, 20]) { g.beginPath(); g.arc(36, 32, r, -0.8, 0.8); g.stroke() }
   })
-  const BALOES = ['👋', '👉', '✊', '🎉'].map(emoji => new THREE.SpriteMaterial({ toneMapped: false, map: textura(128, 128, g => {
+  const balaoDe = emoji => new THREE.SpriteMaterial({ toneMapped: false, map: textura(128, 128, g => {
     g.fillStyle = '#fff'; g.strokeStyle = '#3a1712'; g.lineWidth = 7
     g.beginPath(); g.arc(64, 64, 57, 0, 7); g.fill(); g.stroke()
     g.font = '66px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a1712'
     g.fillText(emoji, 64, 70)
-  }) }))
+  }) })
+  const BALOES = ['👋', '👉', '✊', '🎉'].map(balaoDe), BALAO_CASTIGO = Object.fromEntries(Object.entries(CARA_CASTIGO).map(([n, e]) => [n, balaoDe(e)]))
   const CALADO = sinal(g => {
     g.fillStyle = g.strokeStyle = '#e8322c'
     g.beginPath(); g.roundRect(23, 6, 18, 32, 9); g.fill()
@@ -944,7 +998,7 @@ export function criarCena(canvas) {
       const balao = new THREE.Sprite(BALOES[0])
       corpo.add(estrelas, passaro, lousa, fala, balao)
       for (const o of [preso, estrelas, cartaz, passaro, lousa, fala, balao]) o.visible = false
-      a = { nome, fala, balao, capacete, chapeus, extras, cabelos, visual: [0, 0, 0, (n >>> 7) % 5, (n >>> 4) % 3], preso, estrelas, cartaz, passaro, lousa, ferramenta, tonto: 0, susto: 0, emote: 0, emoteAte: 0, corpo, boneco, tintas, paleto, toga, cabelo, peruca: perucaJuiz, terno: TERNOS[(n >>> 10) % TERNOS.length], livre: CORES_LIVRES[n % 8], cabeca, boca, maos, volume: 0, alvo: [0, 3.8, 0, 0], passo: n % 7, anda: 0 }
+      a = { nome, fala, balao, capacete, chapeus, extras, cabelos, visual: [0, 0, 0, (n >>> 7) % 5, (n >>> 4) % 3], preso, estrelas, cartaz, passaro, lousa, ferramenta, tonto: 0, susto: 0, castigo: '', emote: 0, emoteAte: 0, corpo, boneco, tintas, paleto, toga, cabelo, peruca: perucaJuiz, terno: TERNOS[(n >>> 10) % TERNOS.length], livre: CORES_LIVRES[n % 8], cabeca, boca, maos, volume: 0, alvo: [0, 3.8, 0, 0], passo: n % 7, anda: 0 }
       avatares.set(id, a)
       vestir(a)
     }
@@ -1178,13 +1232,15 @@ export function criarCena(canvas) {
         if (meu === 4) { minhaMao.rotation.x = 1.4; minhaMao.rotation.z = v * 0.15; minhaMao.position.y += Math.abs(v) * 0.06 }
       }
       const novo = alvoEm(0, 0)
-      if (novo?.tipo !== mirado?.tipo || novo?.id !== mirado?.id || novo?.grupo !== mirado?.grupo) fora.mirar(mirado = novo)
+      if (filmando(t)) { if (mirado) fora.mirar(mirado = null) } else if (novo?.tipo !== mirado?.tipo || novo?.id !== mirado?.id || novo?.grupo !== mirado?.grupo) fora.mirar(mirado = novo)
     } else {
       const giro = calmo ? 0 : Math.sin(t * 0.15) * 3
       camera.position.set(giro * 0.6, 2.75, 3.9)
       camera.lookAt(0, 1.9, -9)
     }
-    minhaMao.visible = dentro && !vitrine
+    if (filme) rodarFilme(t)
+    for (const s of rotulos) s.visible = !filmando(t)
+    minhaMao.visible = dentro && !vitrine && !filmando(t)
     if (vitrine) {
       // O boneco fica no espaço livre: à direita da janela, ou acima dela no celular
       const a = avatares.get(vitrine), deitada = camera.aspect > 1
@@ -1210,17 +1266,23 @@ export function criarCena(canvas) {
 
     for (const a of avatares.values()) {
       const k = Math.min(1, dt * 12)
-      const [ax, az, yaw, pitch] = a.alvo
+      const [ax, az, yaw, pitch] = filme?.a === a ? filme.alvo : a.alvo
       const p = a.corpo.position
       const distancia = Math.hypot(ax - p.x, az - p.z)
       if (distancia > 4) p.set(ax, 0, az)
       p.x += (ax - p.x) * k
       p.z += (az - p.z) * k
       p.y += (altura(p.x, p.z) - p.y) * k
-      a.corpo.visible = !dentro || Math.hypot(p.x - eu.x, p.z - eu.z) > 0.6
+      a.corpo.visible = !dentro || filmando(t) || Math.hypot(p.x - eu.x, p.z - eu.z) > 0.6
       const letra = THREE.MathUtils.clamp(p.distanceTo(camera.position) / 5, 0.7, 2) // nome de longe continua legível
       a.placa.scale.set(2 * letra, 0.3 * letra, 1)
-      a.placa.position.y = 2.3 + (a.papel === 'reu' ? 0.3 * letra : 0) // o réu fica colado no advogado
+      a.placa.visible = !filmando(t) // o carimbo já diz o nome do réu
+      const inchado = a.cabeca.scale.x + ((a.castigo === 'cabecao' ? 2.3 : 1) - a.cabeca.scale.x) * Math.min(1, dt * 7), sobe = inchado - 1
+      for (const c of [a.cabeca, a.capacete]) c.scale.setScalar(inchado)
+      a.cabeca.position.y = 1.58 + sobe * 0.2
+      a.capacete.position.y = 1.6 + sobe * 0.28
+      a.fala.position.y = 2.55 + sobe * 0.55
+      a.placa.position.y = 2.3 + sobe * 0.55 + (a.papel === 'reu' ? 0.3 * letra : 0) // o réu fica colado no advogado
       const giro = yaw - a.corpo.rotation.y
       a.corpo.rotation.y += Math.atan2(Math.sin(giro), Math.cos(giro)) * k
       a.cabeca.rotation.x += (pitch * 0.6 - a.cabeca.rotation.x) * k
@@ -1236,7 +1298,12 @@ export function criarCena(canvas) {
       a.gesto = (a.gesto ?? 0) + ((fala > 0.12 ? 1 : 0) - (a.gesto ?? 0)) * Math.min(1, dt * 8)
       a.maos[0].rotation.set(s * 1.25 * w + respira + a.gesto * (1 + Math.sin(t * 7) * 0.35), s * 0.2 * w, -abre)
       a.maos[1].rotation.set(-s * 1.25 * w + respira + a.gesto * (0.8 + Math.cos(t * 6) * 0.35), -s * 0.2 * w, abre)
-      a.balao.visible = a.emoteAte > t && !a.passaro.visible
+      a.balao.visible = (a.emoteAte > t || !!a.castigo) && !a.passaro.visible && !filmando(t)
+      if (a.castigo) {
+        a.balao.material = BALAO_CASTIGO[a.castigo]
+        a.balao.scale.setScalar(0.5 * letra)
+        a.balao.position.y = a.placa.position.y + 0.5 * letra
+      }
       const emote = a.emoteAte > t ? a.emote : 0
       a.maos.forEach((m, i) => posarMao(m.userData.mao, a.preso.visible ? 'mao_punho' : emote && (i || emote > 2) ? EMOTE_MAO[emote - 1] : i ? maoDaFerramenta(a.ferramenta.userData.nome) : 'mao_solta'))
       a.ferramenta.visible = !emote
@@ -1294,6 +1361,14 @@ export function criarCena(canvas) {
     },
     tintas(id) { const a = avatares.get(id); return a && [a.tintas.avental.color.getStyle(), a.tintas.cabelo.color.getStyle()] },
     balancar() { gesto = 0.3 },
+    tremer() { tremor = 0.6 },
+    // Um castigo por vez na sala; sem id, acaba.
+    castigar(id, tipo) { for (const [de, a] of avatares) a.castigo = de === id ? tipo : '' },
+    // Todo mundo vê o réu receber a sentença; sem id, guarda tudo.
+    sentenca(id, culpado) {
+      filme = id ? { a: avatares.get(id), alvo: [...LUGARES.reu[0], 0], culpado, ini: relogio.elapsedTime } : null
+      gaiola.visible = confete.visible = false
+    },
     apertar(o) { o.aperto = 0.22 },
     carinho() { carinho = 1.2 },
     // De onde sai e com que força vai o que você joga
