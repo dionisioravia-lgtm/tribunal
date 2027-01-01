@@ -83,6 +83,7 @@
   #dados { position:absolute; left:18px; top:14px; font-size:22px; line-height:1.3; font-variant-numeric:tabular-nums; }
   #grande { position:absolute; inset:0 0 46vh; display:grid; place-content:center; text-align:center; font-size:clamp(44px,12vmin,110px); line-height:1; } #grande small { display:block; font-size:.34em; margin-top:8px; }
   #ajuda { position:absolute; left:50%; bottom:26px; translate:-50% 0; width:max-content; max-width:92vw; padding:7px 16px 4px; font-size:16px; font-weight:700; text-align:center; text-shadow:none; background:rgba(48,24,12,.86); border-radius:12px; animation:some .5s 12s forwards; } @keyframes some { to { opacity:0; } }
+  #pular { position:fixed; right:18px; bottom:78px; z-index:2; width:104px; height:104px; padding:4px 0 0; font-size:21px; border-radius:50%; touch-action:none; user-select:none; -webkit-user-select:none; }
   #manche { position:fixed; width:130px; height:130px; margin:-65px 0 0 -65px; border:5px solid var(--tinta); border-radius:50%; background:rgba(255,247,224,.45); pointer-events:none; z-index:2; } #manche i { position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px; border:4px solid var(--tinta); border-radius:50%; background:#ff7a2b; }
   @media (max-width:900px) { #lobby { inset:auto 8px 58px; margin:0 auto; width:auto; max-width:640px; max-height:58dvh; } #barra, #lobby[hidden] ~ #barra { grid-auto-flow:column; bottom:8px; } #falando { position:fixed; right:8px; top:12px; } #ajuda { bottom:70px; } }
   @media (max-width:560px) { #lobby { padding:0 12px 14px; } #lobby h2 { margin:0 -12px; } #fases button { font-size:12px; } #dados { font-size:18px; left:12px; } }
@@ -122,6 +123,7 @@
     <li>🪺 Todos seguram o mesmo ninho. Andem juntos, devagar, com <b>WASD</b>, setas ou arrastando o dedo.</li>
     <li>🥚 Tranco e parada brusca fazem o ovo rolar. Borda vermelha: ele está quase caindo!</li>
     <li>💪 Longe demais, o braço estica e o ninho fica raso. Fiquem em volta: todo mundo do mesmo lado, ele vira.</li>
+    <li>🦘 <b>Espaço</b> (ou o botão PULAR) pula tora e buraco. Contem 1, 2, 3 e pulem juntos: um só pulando tomba o ninho!</li>
     <li>🪨 O ninho passa por cima de pedra e de buraco. Vocês, não!</li>
   </ul>
 </section>
@@ -131,6 +133,7 @@
   <div id="grande" role="status"></div>
   <div id="ajuda"></div>
 </div>
+<button type="button" id="pular" hidden>PULAR</button>
 <div id="manche" hidden><i></i></div>
 
 <div id="aviso" role="status" hidden><p></p><button type="button" hidden></button></div>
@@ -155,8 +158,8 @@
 
 <script type="module">
 import { escolherAnfitriao } from './sala.js?v=1'
-import { FASES, novoJogo, passo } from './ninho-fisica.js?v=1'
-import { criarPalco, ROUPAS } from './ninho-cena.js?v=2'
+import { FASES, novoJogo, passo } from './ninho-fisica.js?v=2'
+import { criarPalco, ROUPAS } from './ninho-cena.js?v=3'
 const LIMITE = 4, MINIMO = 2
 const $ = id => document.getElementById(id)
 const tela = $('tela')
@@ -286,6 +289,7 @@ function nota(f, dura, tipo = 'triangle', forca = 0.2, atraso = 0, ate = f) {
   o.stop(t + dura)
 }
 const SONS = {
+  pulou: () => nota(320, 0.16, 'triangle', 0.1, 0, 620),
   quebrou: () => { nota(700, 0.45, 'triangle', 0.16, 0, 160); [1900, 1300, 2300].forEach((f, i) => nota(f, 0.05, 'square', 0.07, 0.5 + i * 0.04)) },
   salvou: () => [880, 1175].forEach((f, i) => nota(f, 0.14, 'triangle', 0.2, i * 0.1)),
   bateu: () => nota(150, 0.14, 'square', 0.08, 0, 60),
@@ -296,7 +300,7 @@ const SONS = {
 // ---------- Andar ----------
 const CODIGOS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }
 const apertei = new Set()
-let dedo = null, mandei = '0,0', mandeiEm = 0
+let dedo = null, mandei = '0,0', mandeiEm = 0, puloAte = 0, puloPreso = false
 function rumo() {
   if (dedo) { const d = Math.hypot(dedo.x, dedo.y), f = Math.min(1, d / 55); return d < 7 ? [0, 0] : [dedo.x / d * f, dedo.y / d * f].map(v => Math.round(v * 100) / 100) }
   let x = 0, z = 0
@@ -305,19 +309,24 @@ function rumo() {
 }
 function contarRumo(agora) {
   if (jogo.fase !== 'jogo' || !jogo.grid.includes(euId)) return
-  const v = rumo(), chave = v.join()
+  const v = [...rumo(), +(puloPreso || agora < puloAte)], chave = v.join()
   if (agora - mandeiEm < (chave === mandei ? 400 : 45)) return
   mandei = chave; mandeiEm = agora
   mexeDe.set(euId, { quando: agora, v })
   if (!souAnf) canais.evento.send({ t: 'mexe', v }).catch(console.error)
 }
-const soltarTudo = () => { apertei.clear(); dedo = null; $('manche').hidden = true }
+const pular = sim => { puloPreso = sim; if (sim) puloAte = Date.now() + 140 } // toque rápido também chega no dono da sala
+$('pular').onpointerdown = e => { e.preventDefault(); pular(true) }
+$('pular').onpointerup = $('pular').onpointercancel = $('pular').onpointerleave = () => pular(false)
+$('pular').oncontextmenu = e => e.preventDefault()
+const soltarTudo = () => { pular(false); apertei.clear(); dedo = null; $('manche').hidden = true }
 addEventListener('keydown', e => {
-  if (!CODIGOS[e.code] || jogo.fase !== 'jogo' || e.ctrlKey || e.altKey || e.metaKey || $('config').open) return
+  if (!(CODIGOS[e.code] || e.code === 'Space') || jogo.fase !== 'jogo' || e.ctrlKey || e.altKey || e.metaKey || $('config').open) return
   e.preventDefault()
+  if (e.code === 'Space') return e.repeat || pular(true)
   apertei.add(e.code)
 })
-addEventListener('keyup', e => apertei.delete(e.code))
+addEventListener('keyup', e => e.code === 'Space' ? pular(false) : apertei.delete(e.code))
 addEventListener('blur', soltarTudo)
 tela.onpointerdown = e => {
   if (jogo.fase !== 'jogo' || dedo) return
@@ -338,11 +347,11 @@ tela.oncontextmenu = e => e.preventDefault()
 
 // ---------- Contas e rede ----------
 const arr = n => Math.round(n * 1000) / 1000
-const pacote = j => [j.n.x, j.n.z, j.o.x, j.o.z, j.puxa, j.espera, j.caiu ?? -1, j.ck, j.quebrados, j.t, +j.venceu, ...j.g.flatMap(p => [p.x, p.z])].map(arr)
+const pacote = j => [j.n.x, j.n.z, j.o.x, j.o.z, j.puxa, j.espera, j.caiu ?? -1, j.ck, j.quebrados, j.t, +j.venceu, ...j.g.flatMap(p => [p.x, p.z, p.y])].map(arr)
 function abrirPacote(a) {
-  if (!Array.isArray(a) || a.length !== 11 + jogo.grid.length * 2 || !a.every(Number.isFinite) || !FASES[jogo.pista].volta[a[7]]) return null
+  if (!Array.isArray(a) || a.length !== 11 + jogo.grid.length * 3 || !a.every(Number.isFinite) || !FASES[jogo.pista].volta[a[7]]) return null
   const [x, z, ox, oz, puxa, espera, caiu, ck, quebrados, t, venceu] = a
-  return { n: { x, z }, o: { x: ox, z: oz }, puxa, espera, caiu, ck, quebrados, t, venceu: !!venceu, g: jogo.grid.map((id, i) => ({ id, x: a[11 + i * 2], z: a[12 + i * 2] })) }
+  return { n: { x, z }, o: { x: ox, z: oz }, puxa, espera, caiu, ck, quebrados, t, venceu: !!venceu, g: jogo.grid.map((id, i) => ({ id, x: a[11 + i * 3], z: a[12 + i * 3], y: a[13 + i * 3] })) }
 }
 function aconteceu(f, j) {
   if (f === 'bateu') { if (Date.now() - batida < 300) return; batida = Date.now(); cena.tremer(0.2) }
@@ -364,7 +373,7 @@ cena.fora.quadro = dt => {
     while (sobra >= 1 / 60) {
       sobra -= 1 / 60
       if (t < 0) continue
-      for (const f of passo(conta, mexe, FASES[jogo.pista], 1 / 60)) { if (f === 'venceu') venceuEm = agora; if (f !== 'bateu' || agora - batida > 300) aconteceu(f, conta); if (f === 'bateu') canais.evento.send({ t: 'bateu' }).catch(console.error) }
+      for (const f of passo(conta, mexe, FASES[jogo.pista], 1 / 60)) { if (f === 'venceu') venceuEm = agora; if (f !== 'bateu' || agora - batida > 300) aconteceu(f, conta); if (f === 'bateu' || f === 'pulou') canais.evento.send({ t: f }).catch(console.error) }
     }
     ultimo = conta
     cena.estado(conta, true)
@@ -387,8 +396,8 @@ function receberPos(de, a) {
   cena.estado(j)
 }
 function receberEvento(de, d) {
-  if (d?.t === 'mexe' && souAnf && jogo.grid.includes(de) && Array.isArray(d.v) && d.v.length === 2 && d.v.every(n => Number.isFinite(n) && Math.abs(n) <= 1)) mexeDe.set(de, { quando: Date.now(), v: d.v })
-  if (d?.t === 'bateu' && de === anfitriao && ultimo && jogo.fase === 'jogo') aconteceu('bateu', ultimo)
+  if (d?.t === 'mexe' && souAnf && jogo.grid.includes(de) && Array.isArray(d.v) && d.v.length === 3 && d.v.every(n => Number.isFinite(n) && Math.abs(n) <= 1)) mexeDe.set(de, { quando: Date.now(), v: d.v })
+  if (['bateu', 'pulou'].includes(d?.t) && de === anfitriao && ultimo && jogo.fase === 'jogo') aconteceu(d.t, ultimo)
 }
 
 function escrever(id, html) { if ($(id).dataset.h !== html) { $(id).dataset.h = html; $(id).innerHTML = html } } // só texto nosso: nome de pessoa nunca passa por aqui
@@ -410,7 +419,7 @@ function iniciar() {
   cena.montarFase(FASES[jogo.pista])
   cena.sala(false)
   cena.estado(ultimo, souAnf)
-  $('ajuda').textContent = !jogo.grid.includes(euId) ? 'Você está assistindo. Entra na próxima!' : matchMedia('(pointer: coarse)').matches ? 'Arraste o dedo pra andar. Devagar: tranco derruba o ovo!' : 'WASD ou setas pra andar. Combinem a hora de ir e de parar!'
+  $('ajuda').textContent = !jogo.grid.includes(euId) ? 'Você está assistindo. Entra na próxima!' : matchMedia('(pointer: coarse)').matches ? 'Arraste o dedo pra andar e toque em PULAR nas toras. Pulem juntos!' : 'WASD ou setas pra andar, Espaço pra pular. Contem 1, 2, 3 e pulem juntos!'
   $('ajuda').replaceWith($('ajuda')) // recomeça a animação
   $('config').close()
   tela.focus()
@@ -420,7 +429,7 @@ function aplicar() {
   if (jogo.fase === 'jogo') {
     if (rodada !== jogo.n) { rodada = jogo.n; iniciar() }
     if (souAnf && !conta && ultimo) { // o dono saiu: continuo de onde o ninho está
-      conta = { ...ultimo, n: { vx: 0, vz: 0, ...ultimo.n }, o: { vx: 0, vz: 0, ...ultimo.o }, g: ultimo.g.filter(p => jogo.grid.includes(p.id)).map(p => ({ vx: 0, vz: 0, ...p })) }
+      conta = { ...ultimo, n: { vx: 0, vz: 0, ...ultimo.n }, o: { vx: 0, vz: 0, ...ultimo.o }, g: ultimo.g.filter(p => jogo.grid.includes(p.id)).map(p => ({ vx: 0, vz: 0, vy: 0, ...p })) }
       if (conta.venceu) venceuEm = Date.now()
     }
     cena.gente(jogo.grid.map(id => ({ id, nome: nomeDe(id) ?? '…' })))
@@ -438,6 +447,7 @@ function pintarSala() {
   pintado = chave
   $('lobby').hidden = jogo.fase !== 'sala'
   $('hud').hidden = jogo.fase !== 'jogo'
+  $('pular').hidden = jogo.fase !== 'jogo' || !matchMedia('(pointer: coarse)').matches
   if (jogo.fase !== 'sala') return
   mostrarNinho(gente.slice(0, LIMITE).map(id => ({ id, nome: nomeDe(id) })))
   const r = jogo.resultado
@@ -466,6 +476,7 @@ $('fases').append(...FASES.map((f, i) => {
   for (const [cor, folga] of [['#542b1a', 2.5], ['#7cc752', 0]]) { g.fillStyle = cor; for (const r of f.piso) g.fillRect(X(r[0]) - folga, Z(r[1]) - folga, (r[2] - r[0]) * e + folga * 2, (r[3] - r[1]) * e + folga * 2) }
   g.fillStyle = '#2f7a44'; for (const r of f.muros ?? []) g.fillRect(X(r[0]), Z(r[1]), (r[2] - r[0]) * e, Math.max(4, (r[3] - r[1]) * e))
   const bola = (x, z, r, cor) => { g.fillStyle = cor; g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fill() }
+  g.fillStyle = '#8a5230'; for (const [x0, z, x1] of [...f.toras ?? [], ...(f.rolantes ?? []).map(r => [r[0], (r[2] + r[3]) / 2, r[1]])]) g.fillRect(X(x0), Z(z) - 3, (x1 - x0) * e, 6)
   for (const [x, z] of f.pedras ?? []) bola(x, z, 4, '#9a9eb0')
   for (const [x, z] of f.tomates ?? []) bola(x, z, 5, '#e23b30')
   g.fillStyle = 'rgba(255,255,255,.55)'; for (const [r] of f.ventos ?? []) g.fillRect(X(r[0]), Z(r[1]), (r[2] - r[0]) * e, (r[3] - r[1]) * e)
@@ -513,14 +524,15 @@ function ouvir(id, p, stream) {
   if (!p.ganho) {
     p.ganho = audioCtx.createGain()
     p.analisador = audioCtx.createAnalyser()
-    p.ganho.connect(limite)
+    p.filtro = new BiquadFilterNode(audioCtx, { type: 'lowpass', frequency: 18000 })
+    p.filtro.connect(p.ganho).connect(limite)
     p.audio = new Audio() // mudo: só mantém a voz chegando (o Chrome exige)
     p.audio.muted = true
   }
   if (stream.getAudioTracks().length) {
     p.fonte = audioCtx.createMediaStreamSource(stream)
     p.fonte.connect(p.analisador)
-    p.fonte.connect(p.ganho)
+    p.fonte.connect(p.filtro)
   }
   p.audio.srcObject = stream
   p.audio.play().catch(() => {})

@@ -1,7 +1,7 @@
 // Mundo 3D do Ninho Caótico, visto de cima e meio de lado. Bonecos e peças vêm do kart-cena.js (os mesmos de todos os jogos).
 import { THREE } from './cena.js?v=11'
-import { peca, caixa, grupo, pintar, G, nomeTex, piloto, pronta, forma } from './kart-cena.js?v=3'
-import { ALTURA, NINHO, BRACO, tomateEm, ventoEm, noPiso } from './ninho-fisica.js?v=1'
+import { peca, caixa, grupo, pintar, G, nomeTex, piloto, pronta, forma } from './kart-cena.js?v=4'
+import { ALTURA, NINHO, BRACO, tomateEm, rolantesEm, ventoEm, noPiso } from './ninho-fisica.js?v=2'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, Q = Math.PI / 2
 export const ROUPAS = ['#e23b30', '#2f6fe0', '#38a84f', '#8b4fd0']
@@ -32,14 +32,14 @@ export function criarPalco(canvas) {
   cena.add(new THREE.HemisphereLight('#fff8ec', '#a9b0a0', 2), sol, sol.target)
 
   // ---------- Fase ----------
-  let fase = null, mundo = null, rolos = [], sopros = [], bandeiras = [], mae = null, salvo = 0
+  let fase = null, mundo = null, rolos = [], toras = [], sopros = [], bandeiras = [], mae = null, salvo = 0
   function montarFase(f) {
     if (fase === f) return
     fase = f
     mundo?.traverse(o => { if (o.isInstancedMesh) o.dispose() })
     mundo?.removeFromParent()
     mundo = grupo(cena)
-    rolos = []; sopros = []; bandeiras = []; salvo = 0
+    rolos = []; toras = []; sopros = []; bandeiras = []; salvo = 0
     const espalhar = (g, lista, tons, sombra) => {
       const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: !!g.attributes.color }), lista.length), o = new THREE.Object3D()
       lista.forEach(([x, y, z, l, a, p, t = 0, giro = 0], i) => { o.position.set(x, y, z); o.scale.set(l, a, p); o.rotation.y = giro; o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color(tons[t % tons.length])) })
@@ -89,6 +89,16 @@ export function criarPalco(canvas) {
       pronta(bola, 'tomate', null, [0, 0, 0], r)
       rolos.push({ a, g, bola })
     }
+    const tora = (x0, x1, z) => { // tronco deitado com as pontas claras e anéis
+      const g = grupo(mundo, [(x0 + x1) / 2, 0.24, z]), r = grupo(g), l = x1 - x0
+      peca(r, G.disco, pintar('#a8683a'), [0.24, l - 0.1, 0.24], [0, 0, 0], [0, 0, Q])
+      for (const s of [-1, 1]) peca(r, G.disco, pintar('#f0cf95'), [0.19, 0.02, 0.19], [s * (l / 2 - 0.045), 0, 0], [0, 0, Q])
+      for (let i = 0; i < l * 1.4; i++) peca(r, G.bolinha, pintar(i % 3 ? '#8a5230' : '#7cc752'), [0.1, 0.05, 0.07], [-l / 2 + 0.3 + i / 1.4, Math.cos(i * 2.4) * 0.22, Math.sin(i * 2.4) * 0.22])
+      for (let x = -l / 2 + 0.35; x < l / 2; x += 1.1) peca(r, G.disco, pintar('#ffe9a8'), [0.25, 0.1, 0.25], [x, 0, 0], [0, 0, Q])
+      return { g, r }
+    }
+    for (const [x0, z, x1] of f.toras ?? []) tora(x0, x1, z)
+    for (const a of f.rolantes ?? []) toras.push({ a, lista: rolantesEm(a, 0).map(z => tora(a[0], a[1], z)) })
     for (const v of f.ventos ?? []) {
       const [[x0, z0, x1, z1]] = v, m = new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0, depthWrite: false })
       sopros.push({ v, m, riscos: [...Array(16)].map((_, i) => { const s = peca(mundo, G.cubo, m, v[1] ? [1.3, 0.03, 0.06] : [0.06, 0.03, 1.3], [0, 0.5 + (i % 5) * 0.35, 0]); s.castShadow = false; return { s, x: x0 + acaso() * (x1 - x0), z: z0 + acaso() * (z1 - z0) } }) })
@@ -135,7 +145,7 @@ export function criarPalco(canvas) {
     })
   }
 
-  let est = null, visto = { x: 0, z: 0, ox: 0, oz: 0, puxa: 0 }, quebrou = 0, queda = null, pronto = false, sala = true, painel = [0, 0], tremor = 0, cam = { x: 0, z: 0, longe: 12 }
+  let est = null, visto = { x: 0, z: 0, ox: 0, oz: 0, puxa: 0, y: 0 }, quebrou = 0, queda = null, pronto = false, sala = true, painel = [0, 0], tremor = 0, cam = { x: 0, z: 0, longe: 12 }
   const verm = new THREE.Color('#ff3b2a'), palha = new THREE.Color('#c08a4a'), fora = { quadro() {} }, relogio = new THREE.Clock(), tamanho = new THREE.Vector2()
   let soma = 0, quadros = 0, degrau = 0
   renderer.setAnimationLoop(() => {
@@ -148,17 +158,19 @@ export function criarPalco(canvas) {
     if (soma > 2.5) { if (soma / quadros > 0.027 && degrau < 3) { degrau++; renderer.setPixelRatio(Math.min(devicePixelRatio, [2, 1, 1, 0.75][degrau])); if (degrau === 2) sol.castShadow = false } soma = quadros = 0 }
     if (!fase || !est) return
 
+    const altura = est.g.reduce((s, g) => s + (g.y ?? 0), 0) / (est.g.length || 1) * 0.8
     const k = pronto ? Math.min(1, dt * (est.direto ? 40 : 15)) : 1, v = visto
-    v.x += (est.n.x - v.x) * k; v.z += (est.n.z - v.z) * k; v.ox += (est.o.x - v.ox) * k; v.oz += (est.o.z - v.oz) * k; v.puxa += (est.puxa - v.puxa) * k
+    v.x += (est.n.x - v.x) * k; v.z += (est.n.z - v.z) * k; v.ox += (est.o.x - v.ox) * k; v.oz += (est.o.z - v.oz) * k; v.puxa += (est.puxa - v.puxa) * k; v.y += (altura - v.y) * k
+    const ALTO = ALTURA + v.y
     const caido = est.espera > 0, longeDoMeio = Math.hypot(v.ox, v.oz)
     if (caido && !quebrou) { // começou a cair agora: o ovo sai voando da beirada
       const d = longeDoMeio || 1
       quebrou = t
-      queda = { x: v.x + v.ox, y: ALTURA + 0.25, z: v.z + v.oz, vx: v.ox / d * 1.8, vy: 2, vz: v.oz / d * 1.8, chao: false }
+      queda = { x: v.x + v.ox, y: ALTO + 0.25, z: v.z + v.oz, vx: v.ox / d * 1.8, vy: 2, vz: v.oz / d * 1.8, chao: false }
     }
     if (!caido) { quebrou = 0; queda = null; gema.visible = false }
     const achata = 1 - 0.55 * v.puxa, treme = longeDoMeio > 0.4 && !calmo ? Math.sin(t * 40) * 0.02 : 0
-    ninho.g.position.set(v.x + treme, ALTURA, v.z)
+    ninho.g.position.set(v.x + treme, ALTO, v.z)
     ninho.g.scale.set(1 + v.puxa * 0.12, achata, 1 + v.puxa * 0.12)
     ninho.g.rotation.set(caido ? 0 : v.oz * 0.45, 0, caido ? 0 : -v.ox * 0.45)
     ninho.aviso.color.copy(palha).lerp(verm, THREE.MathUtils.clamp((longeDoMeio - 0.3) * 4, 0, 1))
@@ -172,7 +184,7 @@ export function criarPalco(canvas) {
       ovo.position.set(queda.x, queda.y, queda.z)
     } else {
       ovo.visible = true
-      ovo.position.set(v.x + v.ox, ALTURA + (-0.34 + 0.26) * achata + 0.12 + longeDoMeio * longeDoMeio * 0.5, v.z + v.oz)
+      ovo.position.set(v.x + v.ox, ALTO + (-0.34 + 0.26) * achata + 0.12 + longeDoMeio * longeDoMeio * 0.5, v.z + v.oz)
       ovo.rotation.set(v.oz * 3 + 0.25, 0, -v.ox * 3 + 0.2)
     }
 
@@ -186,7 +198,8 @@ export function criarPalco(canvas) {
       p.anda += andou * 5
       p.dir = Math.atan2(p.x - v.x, p.z - v.z)
       const pisou = noPiso(fase, p.x, p.z)
-      p.y = caido && !pisou ? p.y - dt * 9 : 0
+      p.pulo = (p.pulo ?? 0) + ((g.y ?? 0) - (p.pulo ?? 0)) * (est.direto ? 1 : Math.min(1, dt * 22))
+      p.y = caido && !pisou ? Math.min(p.y, p.pulo) - dt * 9 : p.pulo
       p.raiz.position.set(p.x, p.y + Math.abs(Math.sin(p.anda)) * 0.09, p.z)
       p.raiz.rotation.set(0, p.dir, Math.sin(p.anda) * 0.06)
       p.fala += (Math.min(1, p.volume * 9) - p.fala) * Math.min(1, dt * 16)
@@ -198,7 +211,7 @@ export function criarPalco(canvas) {
       for (const br of p.bracos) {
         ombro.set(p.x + c * br.s * 0.22, p.raiz.position.y + 0.64, p.z - s * br.s * 0.22)
         const a = p.dir + br.s * 0.5
-        mao.set(v.x + Math.sin(a) * (NINHO + 0.1), ALTURA - 0.04, v.z + Math.cos(a) * (NINHO + 0.1))
+        mao.set(v.x + Math.sin(a) * (NINHO + 0.1), ALTO - 0.04, v.z + Math.cos(a) * (NINHO + 0.1))
         if (caido) mao.copy(ombro).add({ x: -s * 0.3 + c * br.s * 0.15, y: 0.72, z: -c * 0.3 - s * br.s * 0.15 }) // mãos na cabeça
         br.luva.position.copy(mao)
         const comp = ombro.distanceTo(mao)
@@ -211,6 +224,7 @@ export function criarPalco(canvas) {
     }
 
     for (const { a, g, bola } of rolos) { const b = tomateEm(a, est.t); bola.rotation.z = -(b.x - a[0]) / a[2]; g.position.set(b.x, 0, b.z) }
+    for (const { a, lista } of toras) rolantesEm(a, est.t).forEach((z, i) => { lista[i].g.position.z = z; lista[i].r.rotation.x = z / 0.24 })
     for (const s of sopros) {
       const [fx, fz] = ventoEm(s.v, est.t), [x0, z0, x1, z1] = s.v[0], forca = Math.hypot(fx, fz)
       s.m.opacity = Math.min(0.75, forca * 0.16)

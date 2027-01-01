@@ -77,7 +77,7 @@
   #lobby h3 { margin:2px 0 0; font-size:18px; font-weight:900; }
   #papeis { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
   .papel b { font-size:18px; } .teclas { display:flex; justify-content:center; gap:6px; } kbd { font:inherit; font-weight:900; font-size:22px; min-width:40px; padding:6px 10px 2px; color:var(--tinta); background:#ffe9a8; border:3px solid var(--tinta); border-bottom-width:6px; border-radius:10px; }
-  #pistas { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; } #pistas button { display:grid; justify-items:center; gap:2px; padding:6px; color:var(--tinta); background:#fff; box-shadow:none; } #pistas canvas { width:100%; max-width:130px; aspect-ratio:1.5; }
+  #pistas { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; } #pistas button { display:grid; justify-items:center; gap:2px; padding:6px; color:var(--tinta); background:#fff; box-shadow:none; } #pistas canvas { width:100%; max-width:130px; aspect-ratio:1.5; }
   #pistas [aria-pressed=true], .opcoes [aria-pressed=true] { outline:4px solid var(--verde); outline-offset:1px; } #pistas button:disabled { opacity:1; border-color:var(--tinta); background:#f3e9d2; } #pistas button:disabled[aria-pressed=true] { background:#fff; }
   .opcoes { display:flex; flex-wrap:wrap; gap:7px; } .opcoes button { min-height:38px; min-width:38px; padding:4px 11px 2px; font-size:15px; color:var(--tinta); background:var(--c,#fff); box-shadow:none; }
   #comecar { margin-left:auto; } #lista { font-size:15px; }
@@ -85,7 +85,7 @@
   #hud { position:fixed; inset:0; pointer-events:none; color:#fff; font-weight:900; text-shadow:0 3px 0 var(--tinta),0 0 6px rgba(58,23,18,.8); z-index:1; }
   #posicao { position:absolute; left:18px; bottom:14px; font-size:clamp(52px,11vmin,96px); line-height:.9; } #posicao small { font-size:.4em; }
   #dados { position:absolute; left:18px; top:14px; font-size:22px; line-height:1.25; font-variant-numeric:tabular-nums; }
-  #item { position:absolute; left:50%; top:12px; translate:-50% 0; width:86px; height:86px; display:grid; place-content:center; justify-items:center; font-size:50px; line-height:1; text-align:center; text-shadow:none; background:rgba(255,247,224,.93); border:5px solid var(--tinta); border-radius:22px; } #item small { font-size:12px; color:var(--tinta); }
+  #item { position:absolute; left:50%; top:12px; translate:-50% 0; width:86px; height:86px; display:grid; place-content:center; justify-items:center; font-size:50px; line-height:1; text-align:center; text-shadow:none; background:rgba(255,247,224,.93); border:5px solid var(--tinta); border-radius:22px; } #item small { font-size:12px; line-height:1.05; color:var(--tinta); } #item b { position:absolute; right:-12px; top:-10px; padding:3px 7px 1px; font-size:20px; color:#fff; background:#d9402f; border:3px solid var(--tinta); border-radius:12px; }
   #item.gira { animation:sorteia .16s linear infinite; } @keyframes sorteia { 50% { scale:1.08; rotate:4deg; } }
   #mapa { position:absolute; right:14px; top:14px; width:min(170px,30vw); }
   #grande { position:absolute; inset:0 0 22vh; display:grid; place-content:center; text-align:center; font-size:clamp(60px,18vmin,170px); line-height:1; } #grande small { display:block; font-size:.27em; }
@@ -165,8 +165,8 @@
 
 <script type="module">
 import { escolherAnfitriao } from './sala.js?v=1'
-import { CORRIDAS, PERCURSOS, VOLTAS, KART, CARRO, CARGAS, BOTOES, EQUIPES, equipeDe, criarPista, ponto, passo, largada, novoCarrinho, esbarrar, nivelDrift, vozPorDistancia } from './kart-fisica.js?v=1'
-import { criarPalco, PECAS, CORES, visualOk, sortearVisual } from './kart-cena.js?v=3'
+import { CORRIDAS, PERCURSOS, VOLTAS, KART, CARRO, CARGAS, BOTOES, EQUIPES, equipeDe, criarPista, ponto, passo, largada, novoCarrinho, esbarrar, nivelDrift, vozPorDistancia, abafaPorDistancia, sortearItem } from './kart-fisica.js?v=2'
+import { criarPalco, PECAS, CORES, visualOk, sortearVisual } from './kart-cena.js?v=4'
 const EQUIPE = 'corrida' === 'carro' // true: um carro só, cada um com um botão. false: corrida, cada um no seu
 const PISTAS = EQUIPE ? PERCURSOS : CORRIDAS
 // Não há servidor: cada computador manda a voz direto para todos os outros. Acima de 8 começa a engasgar.
@@ -301,7 +301,7 @@ function baterRelogio() {
   if (souAnf) {
     if (EQUIPE) conferirPapeis()
     if (Date.now() - ultimoEnvio > 2000) { ultimoEnvio = Date.now(); mandar() } // manda tudo de novo de tempos em tempos: conserta quem perdeu algo
-    if (jogo.fase === 'jogo' && !EQUIPE && (jogo.grid.every(id => jogo.chegadas.some(c => c.id === id)) || (primeiroEm && Date.now() - primeiroEm > 40000) || segundos() > 900)) {
+    if (jogo.fase === 'jogo' && !EQUIPE && (jogo.grid.every(id => jogo.chegadas.some(c => c.id === id)) || (primeiroEm && Date.now() - primeiroEm > 60000) || segundos() > 1200)) {
       if (!acabandoEm) acabandoEm = Date.now() + 3500
       else if (Date.now() > acabandoEm) { acabandoEm = 0; acabar({ podio: jogo.chegadas.map(c => ({ nome: c.nome, s: c.s })) }) }
     }
@@ -330,6 +330,9 @@ const SONS = {
   volta: () => [880, 1175].forEach((f, i) => nota(f, 0.14, 'triangle', 0.2, i * 0.1)),
   item: () => [660, 990].forEach((f, i) => nota(f, 0.08, 'square', 0.06, i * 0.07)),
   rodou: () => nota(900, 0.8, 'sawtooth', 0.1, 0, 120),
+  estrela: () => [659, 784, 988, 1319, 988, 1319].forEach((f, i) => nota(f, 0.12, 'square', 0.07, i * 0.1)),
+  raio: () => nota(1800, 0.5, 'sawtooth', 0.1, 0, 60),
+  estouro: () => { nota(160, 0.5, 'square', 0.14, 0, 35); nota(900, 0.2, 'sawtooth', 0.06, 0, 100) },
   ganhou: () => [523, 659, 784, 1047, 1319].forEach((f, i) => nota(f, 0.3, 'triangle', 0.22, i * 0.13))
 }
 // Motor: um ronco baixinho que sobe com a velocidade
@@ -394,32 +397,48 @@ function montarDedos() {
 
 // ---------- Corrida: minhas contas ----------
 const evento = d => canais.evento.send(d).catch(console.error)
-const pacote = k => [k.x, k.z, k.y, k.dir, k.v, k.vol, k.drift, nivelDrift(k), k.turbo, k.gira, k.caindo, k.volta, k.s, k.lat, k.i, k.ck, k.quedas].map(n => Math.round(n * 100) / 100)
+const pacote = k => [k.x, k.z, k.y, k.dir, k.v, k.vol, k.drift, nivelDrift(k), k.turbo, k.gira, k.caindo, k.estrela, k.foguete, k.lento, k.volta, k.s, k.lat, k.i, k.ck, k.quedas].map(n => Math.round(n * 100) / 100)
 function abrirPacote(a) {
-  if (!Array.isArray(a) || a.length !== 17 || !a.every(Number.isFinite)) return null
-  const [x, z, y, dir, v, vol, drift, nivel, turbo, gira, caindo, volta, s, lat, i, ck, quedas] = a
-  return { x, z, y, dir, v, vol, drift, nivel: Math.min(3, Math.max(0, nivel | 0)), turbo, gira, caindo, volta, s, lat, i, ck, quedas }
+  if (!Array.isArray(a) || a.length !== 20 || !a.every(Number.isFinite)) return null
+  const [x, z, y, dir, v, vol, drift, nivel, turbo, gira, caindo, estrela, foguete, lento, volta, s, lat, i, ck, quedas] = a
+  return { x, z, y, dir, v, vol, drift, nivel: Math.min(3, Math.max(0, nivel | 0)), turbo, gira, caindo, estrela, foguete, lento, volta, s, lat, i, ck, quedas }
 }
 const andou = id => { const k = id === euId ? meu : poses.get(id); return k ? k.volta * pista.L + k.s : -1e9 }
 function colocacao() {
   const chegou = jogo.chegadas.map(c => c.id)
   return [...chegou.filter(id => jogo.grid.includes(id)), ...jogo.grid.filter(id => !chegou.includes(id)).sort((a, b) => andou(b) - andou(a))]
 }
-const ITENS = { pimenta: ['🌶️', 'Turbo'], banana: ['🍌', 'Joga atrás'], tomate: ['🍅', 'Joga na frente'] }
-function sortear() { // quem está atrás ganha coisa melhor
-  const lista = colocacao(), atras = lista.length > 1 ? lista.indexOf(euId) / (lista.length - 1) : 0.5, r = Math.random()
-  const [turbo, tomate] = atras === 0 ? [0.25, 0.05] : atras === 1 ? [0.55, 0.38] : [0.35, 0.4]
-  return r < turbo ? 'pimenta' : r < turbo + tomate ? 'tomate' : 'banana'
+// [desenho, o que faz, quantos usos]
+const ITENS = {
+  banana: ['🍌', 'Joga atrás', 1], banana3: ['🍌', 'Joga atrás', 3], tomate: ['🍅', 'Joga na frente', 1], tomate3: ['🍅', 'Joga na frente', 3],
+  pimenta: ['🌶️', 'Turbo', 1], pimenta3: ['🌶️', 'Turbo', 3], melancia: ['🍉', 'Vai no 1º', 1], estrela: ['🌟', 'Invencível', 1], raio: ['⚡', 'Encolhe todos', 1], foguete: ['🚀', 'Piloto automático', 1]
 }
+function sortear() {
+  const lista = colocacao(), eu = lista.indexOf(euId)
+  return lista.length > 1 ? sortearItem(eu / (lista.length - 1), andou(lista[0]) - andou(euId), Math.random()) : sortearItem(0.5, 99, Math.random())
+}
+let usos = 0
 function usarItem() {
-  if (!item || !meu || meu.gira || chegueiEm || segundos() < 0) return
-  const usado = item, id = `${euId.slice(0, 6)}${Date.now()}`
-  item = null
+  if (!item || !meu || meu.gira || meu.foguete || chegueiEm || segundos() < 0) return
+  const usado = item.replace('3', ''), id = `${euId.slice(0, 6)}${Date.now()}`
+  if (--usos <= 0) item = null
   if (usado === 'pimenta') { meu.turbo = 1.7; SONS.turbo(); return }
-  const d = usado === 'banana' ? { t: 'banana', id, x: meu.x + Math.sin(meu.dir) * 2.3, z: meu.z + Math.cos(meu.dir) * 2.3 } : { t: 'tomate', id, s: meu.s + 2, lat: meu.lat }
+  if (usado === 'estrela') { meu.estrela = 7; SONS.estrela(); return }
+  if (usado === 'foguete') { meu.foguete = 5; SONS.turbo(); return }
+  const alvo = colocacao().find(g => g !== euId && !jogo.chegadas.some(c => c.id === g))
+  const d = usado === 'banana' ? { t: 'banana', id, x: meu.x + Math.sin(meu.dir) * 2.3, z: meu.z + Math.cos(meu.dir) * 2.3 } : usado === 'raio' ? { t: 'raio', id } : { t: usado, id, s: meu.s + 2, lat: meu.lat, alvo }
   evento(d)
   receberEvento(euId, d)
   SONS.pulo()
+}
+const protegido = () => meu.estrela || meu.foguete
+function rodar() {
+  if (!meu || meu.gira || protegido() || Date.now() < livreAte || chegueiEm) return
+  meu.gira = 1.15
+  meu.turbo = 0
+  livreAte = Date.now() + 2600
+  SONS.rodou()
+  cena.tremer(0.4)
 }
 function receberEvento(de, d) {
   if (!d || jogo.fase !== 'jogo' || !pista) return
@@ -427,12 +446,31 @@ function receberEvento(de, d) {
   if (EQUIPE || !jogo.grid.includes(de)) return
   if (d.t === 'caixa' && pista.caixas[d.i]) caixaVolta[d.i] = Date.now() + 4000
   if (d.t === 'some') { const o = soltas.get(d.id); if (o) { cena.soltar(14, o.x, 0.5, o.z, o.t === 'banana' ? ['#ffd02e', '#fff0a0'] : ['#e23b30', '#ff7a5a'], 4, 0.16); cena.sumir(d.id); soltas.delete(d.id) } }
-  if (soltas.size > 60 || typeof d.id !== 'string') return
+  if (soltas.size > 90 || typeof d.id !== 'string') return
   if (d.t === 'banana' && Number.isFinite(d.x + d.z)) { soltas.set(d.id, { t: 'banana', x: d.x, z: d.z, dono: de, desde: Date.now() }); cena.coisa(d.id, 'banana', d.x, d.z, d.x) }
+  if (d.t === 'raio') { // pega todo mundo menos quem soltou
+    SONS.raio()
+    cena.tremer(0.3)
+    for (const g of jogo.grid) { const o = g !== de && cena.onde(g); if (o) cena.soltar(14, o.x, 2.5, o.z, ['#ffe14a', '#fff'], 2, 0.16, 0.5) }
+    if (de !== euId && meu && !protegido() && !chegueiEm) { rodar(); meu.lento = 4 }
+  }
+  if (d.t === 'melancia' && Number.isFinite(d.s + d.lat) && (!d.alvo || jogo.grid.includes(d.alvo))) soltas.set(d.id, { t: 'melancia', s: d.s, lat: d.lat, alvo: d.alvo, dono: de, desde: Date.now() })
   if (d.t === 'tomate' && Number.isFinite(d.s + d.lat)) soltas.set(d.id, { t: 'tomate', s: d.s, lat: d.lat, dono: de, desde: Date.now() })
 }
 function moverSoltas(dt) {
   for (const [id, o] of soltas) {
+    if (o.t === 'melancia') { // corre pela pista até o primeiro colocado e estoura
+      const a = o.alvo === euId ? meu : poses.get(o.alvo), falta = a ? ((a.s - o.s) % pista.L + pista.L) % pista.L : 99
+      o.s += Math.min(48 * dt, falta)
+      if (a && falta < 30) o.lat += (a.lat - o.lat) * Math.min(1, dt * 5)
+      const q = ponto(pista, o.s, o.lat)
+      cena.coisa(id, 'melancia', q.x, q.z, o.s)
+      if (a && falta < 2 || Date.now() - o.desde > 25000) {
+        if (a) { cena.soltar(50, q.x, 1, q.z, ['#ff4b5c', '#ff8a95', '#2e9a48', '#2a1a1a'], 7, 0.24, 0.9); SONS.estouro(); if (meu && Math.hypot(meu.x - q.x, meu.z - q.z) < 5) rodar() }
+        cena.sumir(id); soltas.delete(id)
+      }
+      continue
+    }
     if (o.t === 'tomate') {
       o.s += 37 * dt
       const alvo = jogo.grid.filter(g => g !== o.dono).map(g => g === euId ? meu : poses.get(g)).find(k => k && ((k.s - o.s) % pista.L + pista.L) % pista.L < 28)
@@ -444,11 +482,7 @@ function moverSoltas(dt) {
       if (Date.now() - o.desde > 4500) { cena.sumir(id); soltas.delete(id); continue }
     }
     if (meu && !meu.gira && Date.now() > livreAte && meu.y < 0.8 && (o.dono !== euId || Date.now() - o.desde > 700) && Math.hypot(o.x - meu.x, o.z - meu.z) < 1.35) {
-      meu.gira = 1.15
-      meu.turbo = 0
-      livreAte = Date.now() + 2600
-      SONS.rodou()
-      cena.tremer(0.4)
+      rodar()
       evento({ t: 'some', id })
       receberEvento(euId, { t: 'some', id })
     }
@@ -474,7 +508,7 @@ cena.fora.quadro = dt => {
     }
     if (!EQUIPE) for (const id of jogo.grid) {
       const o = id !== euId && cena.onde(id)
-      if (o && Math.abs(o.y - meu.y) < 1 && esbarrar(meu, o.x, o.z, KART.raio * 2, 5)) aconteceu('bateu')
+      if (o && Math.abs(o.y - meu.y) < 1 && esbarrar(meu, o.x, o.z, KART.raio * 2, 5)) { aconteceu('bateu'); if (poses.get(id)?.estrela || poses.get(id)?.foguete) rodar() }
     }
     cena.pose(EQUIPE ? 'carro' : euId, { ...meu, nivel: nivelDrift(meu) }, true)
     if (agora - ultimaPos > (EQUIPE ? 45 : 62)) { ultimaPos = agora; canais.pos.send(pacote(meu)).catch(console.error) }
@@ -490,7 +524,7 @@ cena.fora.quadro = dt => {
       if (!item && !sorteio) { sorteio = agora + 1000; SONS.item() }
     })
     pista.caixas.forEach((_, i) => cena.caixaVisivel(i, (caixaVolta[i] ?? 0) < agora))
-    if (sorteio && agora > sorteio) { sorteio = 0; item = sortear(); SONS.item() }
+    if (sorteio && agora > sorteio) { sorteio = 0; item = sortear(); usos = ITENS[item][2]; SONS.item() }
     if (!meu || chegueiEm && agora - chegueiEm > 5000) { const l = colocacao().find(id => !jogo.chegadas.some(c => c.id === id)) ?? jogo.grid[0]; if (l) cena.seguir(l) }
   }
   if (EQUIPE && agora - ultimosBotoes > 400) { ultimosBotoes = agora; contarBotoes() }
@@ -533,8 +567,8 @@ function pintarHud(t) {
     escrever('posicao', meu ? `${lugar}º<small>/${lista.length}</small>` : '')
     $('item').hidden = !meu
     $('item').className = sorteio ? 'gira' : ''
-    const mostra = sorteio ? Object.values(ITENS)[Math.floor(Date.now() / 90) % 3] : ITENS[item]
-    escrever('item', mostra ? `${mostra[0]}<small>${sorteio ? '…' : noDedo ? mostra[1] : mostra[1] + ' (E)'}</small>` : '<small>pega a caixa ?</small>')
+    const mostra = sorteio ? Object.values(ITENS)[Math.floor(Date.now() / 90) % 10] : ITENS[item]
+    escrever('item', mostra ? `${mostra[0]}${!sorteio && usos > 1 ? '<b>x' + usos + '</b>' : ''}<small>${sorteio ? '…' : noDedo ? mostra[1] : mostra[1] + ' (E)'}</small>` : '<small>pega a caixa ?</small>')
   }
   $('velocidade').hidden = !k
   if (k) {
@@ -666,7 +700,7 @@ function pintarSala() {
   medirPainel()
 }
 $('lobbyTitulo').textContent = EQUIPE ? 'Quem aperta o quê?' : 'Monte seu carrinho'
-$('configTexto').textContent = EQUIPE ? 'Todo mundo está no mesmo carro: todos se ouvem.' : 'Na corrida, quanto mais longe a pessoa está, mais baixo você ouve.'
+$('configTexto').textContent = EQUIPE ? 'Todo mundo está no mesmo carro: todos se ouvem.' : 'Na corrida, quanto mais longe a pessoa está, mais baixa e abafada fica a voz.'
 $('papeis').hidden = !EQUIPE
 $('pecas').hidden = EQUIPE
 $('pistas').append(...PISTAS.map((def, i) => {
@@ -722,15 +756,16 @@ const volumeDe = nome => Number.isFinite(volumes[nome]) ? Math.min(3, Math.max(0
 const faixaViva = t => t?.kind === 'audio' && t.readyState === 'live' && !t.muted
 const comSom = s => !!s?.getAudioTracks().some(faixaViva)
 
-// Na corrida, voz por aproximação: perto alto, longe some. No carro da equipe e na sala todos se ouvem.
-function perto(id) {
-  if (EQUIPE || jogo.fase !== 'jogo') return 1
+// Na corrida, voz por aproximação: perto alto e claro, longe baixo e abafado. No carro da equipe e na sala todos se ouvem.
+function longe(id) { // em metros
+  if (EQUIPE || jogo.fase !== 'jogo') return 0
   const eu = cena.onde(meu ? euId : cena.foco()), ele = cena.onde(id)
-  return eu && ele ? vozPorDistancia(Math.hypot(eu.x - ele.x, eu.z - ele.z)) : 1
+  return eu && ele ? Math.hypot(eu.x - ele.x, eu.z - ele.z) : 0
 }
 function aplicarVolume(p, id) {
   if (!p.ganho) return
-  p.ganho.gain.setTargetAtTime(silenciados.has(p.nome) ? 0 : volumeDe('*') * volumeDe(p.nome) * perto(id), audioCtx.currentTime, 0.1)
+  p.ganho.gain.setTargetAtTime(silenciados.has(p.nome) ? 0 : volumeDe('*') * volumeDe(p.nome) * vozPorDistancia(longe(id)), audioCtx.currentTime, 0.1)
+  p.filtro.frequency.setTargetAtTime(abafaPorDistancia(longe(id)), audioCtx.currentTime, 0.1)
 }
 
 function ouvir(id, p, stream) {
@@ -740,14 +775,15 @@ function ouvir(id, p, stream) {
   if (!p.ganho) {
     p.ganho = audioCtx.createGain()
     p.analisador = audioCtx.createAnalyser()
-    p.ganho.connect(limite)
+    p.filtro = new BiquadFilterNode(audioCtx, { type: 'lowpass', frequency: 18000 })
+    p.filtro.connect(p.ganho).connect(limite)
     p.audio = new Audio() // mudo: só mantém a voz chegando (o Chrome exige)
     p.audio.muted = true
   }
   if (stream.getAudioTracks().length) {
     p.fonte = audioCtx.createMediaStreamSource(stream)
     p.fonte.connect(p.analisador)
-    p.fonte.connect(p.ganho)
+    p.fonte.connect(p.filtro)
   }
   p.audio.srcObject = stream
   p.audio.play().catch(() => {})

@@ -4,6 +4,9 @@
 const PERTO = 1.5, LONGE = 12
 export const volumePorDistancia = d => Math.min(1, Math.max(0, 1 - (d - PERTO) / (LONGE - PERTO))) ** 2
 
+// Longe também fica abafado: em Hz, de 18000 (voz limpa) até 350 (só o grave, como atrás de uma parede).
+export const abafaPorDistancia = d => 350 * (18000 / 350) ** (Math.min(1, Math.max(0, 1 - (d - PERTO) / (LONGE - PERTO))) ** 1.5)
+
 // gente: [{ id, desde, anf }]. Vale o anfitrião mais antigo; sem nenhum, o mais antigo da sala, se já pode assumir.
 export function escolherAnfitriao(gente, podeAssumir) {
   const antigo = lista => lista.sort((a, b) => a.desde - b.desde || (a.id < b.id ? -1 : 1))[0]?.id ?? null

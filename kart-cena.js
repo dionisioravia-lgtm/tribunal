@@ -1,7 +1,7 @@
 // Mundo 3D da Corrida Caótica e do Carro Caótico. Os bonecos são os mesmos dos outros jogos (bonecos.bin).
 // As peças (pecas.bin) são modeladas no Blender pelo modelos.py.
 import { THREE, cor, modelo, juntarModelos, textura, FONTE, CABELOS } from './cena.js?v=11'
-import { obstaculoEm, ponto, KART } from './kart-fisica.js?v=1'
+import { obstaculoEm, ponto, fechado, sopro, giroBarra, KART } from './kart-fisica.js?v=2'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, Q = Math.PI / 2
 const materiais = new Map()
@@ -25,6 +25,10 @@ const TEMAS = {
   parque: { ceu: '#8fd6ff', chao: '#78c850', rua: '#5b5b6b', guia: ['#e23b30', '#fff7ec'], muro: ['#e23b30', '#fff7ec'], tronco: '#8a5a34', copa: ['#3f9f45', '#57b84d', '#2f8a4d'], sol: 2.4 },
   praia: { ceu: '#7fd4f2', chao: '#f1d595', rua: '#6a5f63', guia: ['#22a7b8', '#fff7ec'], muro: ['#22a7b8', '#ffd24a'], tronco: '#a5753f', copa: ['#3fae5a', '#5cc06a', '#f0709a'], sol: 2.6 },
   noite: { ceu: '#2a2258', chao: '#4a3a7c', rua: '#3a3752', guia: ['#ff5fa8', '#55e0ff'], muro: ['#ff5fa8', '#55e0ff'], tronco: '#e8dcff', copa: ['#ff7ab8', '#7be0ff', '#ffd45a'], sol: 1.3 },
+  deserto: { ceu: '#ffd9a0', chao: '#e9b06a', rua: '#7a5f58', guia: ['#d9622f', '#fff3d6'], muro: ['#d9622f', '#ffd24a'], tronco: '#4f9a4a', copa: ['#4f9a4a', '#5fae55'], sol: 2.7, pedra: '#d88a55' },
+  neve: { ceu: '#cfeaff', chao: '#f2f8ff', rua: '#66708a', guia: ['#3f8fe0', '#ffffff'], muro: ['#3f8fe0', '#ffffff'], tronco: '#7a5a44', copa: ['#2f7f6a', '#ffffff'], sol: 2.2, pedra: '#c8d8ea' },
+  doce: { ceu: '#ffd6ec', chao: '#a8e6c8', rua: '#8a5a4a', guia: ['#ff6fae', '#fff7ec'], muro: ['#ff6fae', '#fff7ec'], tronco: '#fff7ec', copa: ['#ff6fae', '#ffc21f', '#7fd0ff', '#b98aff'], sol: 2.4, pedra: '#ffb3d6' },
+  vulcao: { ceu: '#5a2530', chao: '#3c2b33', rua: '#57474f', guia: ['#ff7a1f', '#ffd45a'], muro: ['#2a2026', '#ff7a1f'], tronco: '#2a2026', copa: ['#ff7a1f', '#ffb02e'], sol: 1.7, pedra: '#5a4650' },
   mar: { ceu: '#9adcff', chao: '#2f9fd0', rua: '#7a6a72', guia: ['#ff8a2b', '#fff7ec'], muro: ['#ff8a2b', '#fff7ec'], tronco: '#8a5a34', copa: ['#3f9f45', '#57b84d'], sol: 2.4 }
 }
 
@@ -176,7 +180,7 @@ export function criarPalco(canvas) {
   peca(garagem, G.prato, pintar('#ffc21f'), [1.75, 0.14, 1.75], [0, 0.06, 0])
 
   // ---------- Pista ----------
-  let mundo = null, pista = null, moveis = [], caixinhas = [], tempoPista = 0
+  let mundo = null, pista = null, moveis = [], portoes = [], barras = [], sopros = [], caixinhas = [], tempoPista = 0
   function largarMundo() {
     mundo?.traverse(o => { if (o.userData.minha) { o.geometry.dispose(); [o.material].flat().forEach(m => { m.map?.dispose(); m.dispose() }) } o.isInstancedMesh && o.dispose() })
     mundo?.removeFromParent()
@@ -188,7 +192,7 @@ export function criarPalco(canvas) {
     largarMundo()
     pista = p
     mundo = grupo(cena)
-    moveis = []
+    moveis = []; portoes = []; barras = []; sopros = []
     const T = TEMAS[p.def.tema ?? 'mar'], abismo = !p.fechada, n = p.x.length
     cena.background = new THREE.Color(T.ceu)
     cena.fog = new THREE.Fog(T.ceu, 110, 420)
@@ -198,18 +202,18 @@ export function criarPalco(canvas) {
     solo.castShadow = false
 
     // Asfalto: três faixas por metro (guia, rua, guia) e uma risca no meio; no percurso, também a lateral grossa
-    const pos = [], cores = [], C = c => new THREE.Color(c).toArray(), rua = C(T.rua), ruaClara = C(T.rua).map(v => v * 1.12), guia = T.guia.map(C), risca = C('#fff3cf'), lado = C('#9a6a48')
+    const pos = [], cores = [], C = c => new THREE.Color(c).toArray(), rua = C(T.rua), ruaClara = C(T.rua).map(v => v * 1.12), guia = T.guia.map(C), risca = C('#fff3cf'), gelado = [C('#bfeaff'), C('#dff6ff')], lado = C('#9a6a48')
     const quina = (i, lat, y) => [p.x[i] - p.tz[i] * lat, y, p.z[i] + p.tx[i] * lat]
     const quadra = (a, b, c, d, k) => { for (const q of [a, b, c, a, c, d]) { pos.push(...q); cores.push(...k) } }
     for (let i = 0; i < (p.fechada ? n : n - 1); i++) {
       const j = (i + 1) % n, s = i * p.L / p.n, a = p.larg[i] / 2, b = p.larg[j] / 2, g = guia[(i >> 1) % 2]
-      if (abismo && p.def.buracos.some(([h, tam]) => s >= h && s < h + tam)) continue
+      if (abismo && p.buracos.some(([h, tam]) => s >= h && s < h + tam)) continue
       const faixa = (de, ate, y, k) => quadra(quina(i, de(a), y), quina(j, de(b), y), quina(j, ate(b), y), quina(i, ate(a), y), k)
       const xadrez = i < 3 || (abismo && i > n - 9 && i < n - 5)
       if (xadrez) for (let q = 0; q < 10; q++) faixa(w => -w + w * q / 5, w => -w + w * (q + 1) / 5, 0, (q + i) % 2 ? C('#ffffff') : C('#2a2830'))
       else {
         faixa(w => -w, w => -w + 0.7, 0.02, g)
-        faixa(w => -w + 0.7, w => w - 0.7, 0, (i >> 3) % 2 ? rua : ruaClara)
+        faixa(w => -w + 0.7, w => w - 0.7, 0, p.gelos.some(q => s >= q.s && s < q.s + q.tam) ? gelado[(i >> 1) % 2] : (i >> 3) % 2 ? rua : ruaClara)
         faixa(w => w - 0.7, w => w, 0.02, g)
         if (i % 6 < 3) faixa(() => -0.12, () => 0.12, 0.015, risca)
       }
@@ -254,19 +258,29 @@ export function criarPalco(canvas) {
       const pneus = []
       for (let i = 0; i < n; i += 2) for (const l of [-1, 1]) { const q = quina(i, l * (p.larg[i] / 2 + KART.muro + 0.9), 0); pneus.push([q[0], 0.45, q[2], 0.8, 0.9, 0.8, 0, i / 2 | 0]) }
       espalhar(G.disco, pneus, T.muro)
-      const troncos = [], copas = [], pedras = []
-      for (let t = 0; t < 900 && troncos.length < 170; t++) {
+      const troncos = [], copas = [], pedras = [], montes = []
+      for (let t = 0; t < 1500 && troncos.length < 260; t++) {
         const x = minX + acaso() * (maxX - minX), z = minZ + acaso() * (maxZ - minZ), h = 2.6 + acaso() * 2.4, tom = acaso() * 3 | 0
         if (!livre(x, z, KART.muro + 4.5)) continue
-        troncos.push([x, h / 2, z, 0.3, h, 0.3])
+        const tema = p.def.tema
+        if (t % 4 === 0) pedras.push([x + 3, 0.2, z + 2, 0.9, 0.6, 0.8])
+        if (tema === 'vulcao') { // vulcõezinhos com lava na ponta
+          const r = 1.4 + acaso() * 2.6
+          montes.push([x, r * 0.9, z, r * 1.25, r * 1.8, r * 1.25]); copas.push([x, r * 1.55, z, r * 0.42, r * 0.62, r * 0.42, 0, tom]); troncos.push([x, 0, z, 0.1, 0.1, 0.1])
+          continue
+        }
+        if (tema === 'deserto') { copas.push([x, h * 0.42, z, 0.42, h * 0.24, 0.42, 0, tom], [x - 0.7, h * 0.5, z, 0.24, h * 0.1, 0.24, 0, tom], [x + 0.7, h * 0.62, z, 0.24, h * 0.1, 0.24, 0, tom]); troncos.push([x, h * 0.46, z, 0.75, 0.22, 0.2]); continue }
+        troncos.push([x, h / 2, z, tema === 'doce' ? 0.14 : 0.3, h, tema === 'doce' ? 0.14 : 0.3])
+        if (tema === 'neve') { for (const [y, r, q] of [[0, 1.7, 0], [1.1, 1.35, 0], [2.1, 0.95, 1]]) copas.push([x, h * 0.55 + y, z, r, 1.9, r, 0, q]); continue }
+        if (tema === 'doce') { copas.push([x, h + 0.6, z, 1.15, 1.15, 0.5, acaso() * 3, acaso() * 4 | 0]); continue }
         if (p.def.tema === 'praia') for (let i = 0; i < 5; i++) copas.push([x + Math.cos(i * 1.257) * 1.05, h + 0.05, z + Math.sin(i * 1.257) * 1.05, 1.35, 1.2, 1.2, -i * 1.257, tom % 2])
         else if (p.def.tema === 'noite') copas.push([x, h, z, 1.7, 0.95, 1.7, 0, tom])
         else copas.push([x, h + 0.7, z, 1.6, 1.7, 1.6, 0, tom], [x + 0.5, h + 1.9, z, 1.05, 1.1, 1.05, 0, tom + 1])
-        if (t % 4 === 0) pedras.push([x + 3, 0.2, z + 2, 0.9, 0.6, 0.8])
       }
       espalhar(G.tronco, troncos, [T.tronco])
-      espalhar(forma({ praia: 'palma', noite: 'cogumelo' }[p.def.tema] ?? 'copa'), copas, T.copa)
-      espalhar(forma('pedra'), pedras, [p.def.tema === 'praia' ? '#ffb3a0' : '#c9c4d4'])
+      espalhar({ deserto: G.capsula, neve: G.cone, doce: G.bola, vulcao: G.bolinha }[p.def.tema] ?? forma({ praia: 'palma', noite: 'cogumelo' }[p.def.tema] ?? 'copa'), copas, T.copa)
+      espalhar(G.cone, montes, ['#4a353f', '#5a404a'])
+      espalhar(forma('pedra'), pedras, [T.pedra ?? (p.def.tema === 'praia' ? '#ffb3a0' : '#c9c4d4')])
     } else {
       const pilares = [], ilhas = [], troncos = [], copas = []
       for (let i = 6; i < n; i += 22) pilares.push([p.x[i], -5, p.z[i], 0.9, 8, 0.9])
@@ -299,6 +313,32 @@ export function criarPalco(canvas) {
       else pronta(g, 'caixote')
       moveis.push({ o, g })
     }
+    for (const o of p.portas) { // portão: sobe para abrir, e a luz avisa
+      const q = ponto(p, o.s), g = grupo(mundo, [q.x, 0, q.z]), meia = p.larg[q.i] / 2
+      g.rotation.y = q.dir
+      for (const l of [-1, 1]) { peca(g, G.disco, pintar('#33313b'), [0.28, 3.6, 0.28], [l * (meia + 0.2), 1.3, 0]); peca(g, G.bola, pintar('#ffc21f'), [0.36, 0.36, 0.36], [l * (meia + 0.2), 3.2, 0]) }
+      const folha = grupo(g), n = Math.round(meia * 2 / 0.9), luzes = [-1, 1].map(l => peca(g, G.bola, new THREE.MeshBasicMaterial({ color: '#ff3b2a' }), [0.24, 0.24, 0.24], [l * (meia + 0.2), 2.6, 0.3]))
+      for (let i = 0; i < n; i++) caixa(folha, pintar(i % 2 ? '#fff7ec' : '#d9402f'), [meia * 2 / n, 1.5, 0.35], [-meia + (i + 0.5) * meia * 2 / n, 0.85, 0], 0.08)
+      portoes.push({ o, folha, luzes, abre: 0 })
+    }
+    for (const o of p.barras) { // barra que gira em volta do poste
+      const q = ponto(p, o.s), g = grupo(mundo, [q.x, 0, q.z])
+      peca(g, G.disco, pintar('#33313b'), [0.5, 1.5, 0.5], [0, 0.75, 0]); peca(g, G.bola, pintar('#ffc21f'), [0.5, 0.4, 0.5], [0, 1.55, 0])
+      const braco = grupo(g, [0, 0.8, 0])
+      for (let i = -3; i < 3; i++) { const m = peca(braco, G.disco, pintar(i % 2 ? '#fff7ec' : '#8b4fd0'), [0.32, o.meia / 3, 0.32], [(i + 0.5) * o.meia / 3, 0, 0]); m.rotation.z = Q }
+      for (const l of [-1, 1]) peca(braco, G.bola, pintar('#8b4fd0'), [0.42, 0.42, 0.42], [l * o.meia, 0, 0])
+      barras.push({ o, braco, dir: q.dir })
+    }
+    for (const o of p.ventos) { // ventilador na beirada e riscos de vento
+      const q = ponto(p, o.s + o.tam / 2), lado = -Math.sign(o.forca), g = grupo(mundo, [q.x, 0, q.z]), m = new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0, depthWrite: false }), meia = p.larg[q.i] / 2
+      g.rotation.y = q.dir
+      peca(g, G.disco, pintar('#33313b'), [0.25, 4, 0.25], [lado * (meia + 1.6), 0.4, 0])
+      peca(g, G.volante, pintar('#2f6fe0'), [1.6, 1.6, 2.4], [lado * (meia + 1.4), 2.6, 0], [0, Q, 0])
+      const pas = grupo(g, [lado * (meia + 1.4), 2.6, 0])
+      for (let i = 0; i < 4; i++) { const pa = grupo(pas); pa.rotation.x = i * Q; caixa(pa, pintar('#fff7ec'), [0.12, 1.2, 0.5], [0, 0.65, 0], 0.05) }
+      const riscos = [...Array(14)].map(() => { const r = { m: peca(g, G.cubo, m, [1.6, 0.05, 0.07], [0, 0, 0]), x: (acaso() - 0.5) * 2 * meia, y: 0.4 + acaso() * 2, z: (acaso() - 0.5) * o.tam }; r.m.castShadow = false; return r })
+      sopros.push({ o, m, pas, riscos, meia, lado })
+    }
     // Caixas de surpresa
     const face = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.92, emissive: '#5a3a10', map: textura(128, 128, g => { const f = g.createLinearGradient(0, 0, 128, 128); f.addColorStop(0, '#ffd24a'); f.addColorStop(1, '#ff7ab8'); g.fillStyle = f; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#fff'; g.lineWidth = 10; g.strokeRect(5, 5, 118, 118); g.fillStyle = '#fff'; g.font = `900 96px ${FONTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 64, 72) }) })
     caixinhas = p.caixas.map((c, i) => { const m = peca(mundo, i ? G.cubo : new THREE.BoxGeometry(1, 1, 1), face, [1.15, 1.15, 1.15], [c.x, 1.05, c.z]); if (!i) minha(m); return m })
@@ -311,6 +351,7 @@ export function criarPalco(canvas) {
     if (!g) {
       g = grupo(cena)
       if (tipo === 'banana') pronta(g, 'casca', null, [0, 0, 0], 1.25)
+      else if (tipo === 'melancia') { peca(g, G.bola, pintar('#2e9a48'), [0.62, 0.55, 0.62], [0, 0.6, 0]); for (let i = 0; i < 5; i++) peca(g, G.argola, pintar('#1f6b33'), [0.445, 0.4, 0.1], [0, 0.6, 0], [0, i * 0.63, 0]) }
       else pronta(g, 'tomate', null, [0, 0.38, 0], 0.44)
       coisas.set(id, g)
     }
@@ -405,8 +446,12 @@ export function criarPalco(canvas) {
         v.raiz.rotation.set(p.caindo ? -p.caindo * 1.2 : e.y > 0.05 ? 0.1 : 0, e.dir + v.torto + (p.gira ? p.gira * 11 : 0), 0, 'YXZ')
         v.casco.rotation.z = v.vira * Math.min(1, Math.abs(p.v) / 14) * -0.07
         v.casco.position.y = Math.abs(p.v) > 1 && !calmo ? Math.abs(Math.sin(t * 22 + v.raiz.id)) * 0.025 : 0
-        v.fogo.visible = p.turbo > 0
-        if (p.turbo) v.fogo.scale.set(1, 1, 0.8 + Math.random() * 0.6)
+        v.fogo.visible = p.turbo > 0 || p.foguete > 0
+        const grande = p.foguete ? 2.2 : 1, quer = p.lento ? 0.6 : p.foguete ? 1.25 : 1
+        v.fogo.scale.set(grande, grande, (0.8 + Math.random() * 0.6) * grande)
+        v.tam = (v.tam ?? 1) + (quer - (v.tam ?? 1)) * Math.min(1, dt * 8)
+        v.raiz.scale.setScalar(v.tam)
+        if (p.estrela || p.foguete) soltar(1, e.x + (Math.random() - 0.5) * 1.6, 0.3 + Math.random() * 1.3, e.z + (Math.random() - 0.5) * 1.6, p.foguete ? ['#ffb02e', '#ff7a2b', '#d4cec4'] : ['#ff5f5f', '#ffe14a', '#5fe08a', '#5fb8ff', '#d07aff'], 1, 0.13, p.foguete ? 0.15 : 0.45, 0)
         const sx = Math.sin(e.dir + v.torto), cx = Math.cos(e.dir + v.torto)
         if (p.drift && p.y < 0.1 && !p.caindo) for (const s of [-1, 1]) soltar(1, e.x + sx * 0.75 + cx * s * 0.6, 0.12, e.z + cx * 0.75 - sx * s * 0.6, [['#e8e2d6', '#d4cec4'], ['#4fb8ff', '#a8e0ff'], ['#ff9a2b', '#ffd24a'], ['#c45bff', '#ff8af0']][p.nivel], 2.2, p.nivel ? 0.11 : 0.16, 0.35)
         if (p.turbo && Math.random() < 0.5) soltar(1, e.x + sx, 0.4, e.z + cx, ['#ffb02e', '#fff0a0', '#ff7a2b'], 1.5, 0.13, 0.3, 0)
@@ -424,6 +469,9 @@ export function criarPalco(canvas) {
     }
 
     tempoPista = fora.tempo?.() ?? t
+    for (const q of portoes) { const f = fechado(q.o, tempoPista); q.abre += ((f ? 0 : 1) - q.abre) * Math.min(1, dt * 14); q.folha.position.y = q.abre * 2.3; for (const l of q.luzes) l.material.color.set(f ? '#ff3b2a' : '#3fe06a') }
+    for (const q of barras) q.braco.rotation.y = q.dir + giroBarra(q.o, tempoPista)
+    for (const q of sopros) { const f = sopro(q.o, tempoPista); q.m.opacity = f * 0.75; q.pas.rotation.x += dt * (2 + f * 22); for (const r of q.riscos) { r.x -= q.lado * (1 + f * 13) * dt; if (Math.abs(r.x) > q.meia) r.x = q.lado * q.meia; r.m.position.set(r.x, r.y, r.z) } }
     for (const { o, g } of moveis) { const q = obstaculoEm(pista, o, tempoPista); g.position.set(q.x, 0, q.z); if (o.vai) g.rotation.z = -Math.sin(tempoPista * Math.PI * 2 / o.seg) * 0.4 }
     caixinhas.forEach((m, k) => { m.rotation.set(t * 0.8, t * 1.2 + k, 0); m.position.y = 1.05 + Math.sin(t * 2.4 + k) * 0.1 })
     for (let k = 0; k < MAX; k++) {

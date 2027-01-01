@@ -109,7 +109,7 @@
 </script>
 <script src="cozinha.js?v=2"></script>
 <script type="module">
-import { volumePorDistancia, escolherAnfitriao, numeroDe } from './sala.js?v=1'
+import { volumePorDistancia, abafaPorDistancia, escolherAnfitriao, numeroDe } from './sala.js?v=2'
 const VERSAO = 2 // trocar junto com o ?v= do cozinha.js a cada atualização
 const $ = id => document.getElementById(id)
 const tela = $('tela')
@@ -266,6 +266,7 @@ function aplicarVolume(p, id) {
   const onde = distancias[id === anfitriao ? 1 : p.numero]
   const v = silenciados.has(p.nome) ? 0 : volumeDe('*') * volumeDe(p.nome) * (onde ? volumePorDistancia(onde[0]) : 1)
   p.ganho.gain.setTargetAtTime(v, audioCtx.currentTime, 0.08)
+  p.filtro.frequency.setTargetAtTime(onde ? abafaPorDistancia(onde[0]) : 18000, audioCtx.currentTime, 0.08) // longe fica abafado
   p.lado?.pan.setTargetAtTime(onde ? onde[1] * 0.7 : 0, audioCtx.currentTime, 0.08)
 }
 
@@ -277,14 +278,15 @@ function ouvir(id, p, stream) {
     p.ganho = audioCtx.createGain()
     p.lado = audioCtx.createStereoPanner()
     p.analisador = audioCtx.createAnalyser()
-    p.ganho.connect(p.lado).connect(limite)
+    p.filtro = new BiquadFilterNode(audioCtx, { type: 'lowpass', frequency: 18000 })
+    p.filtro.connect(p.ganho).connect(p.lado).connect(limite)
     p.audio = new Audio() // mudo: só mantém a voz chegando (o Chrome exige)
     p.audio.muted = true
   }
   if (stream.getAudioTracks().length) {
     p.fonte = audioCtx.createMediaStreamSource(stream)
     p.fonte.connect(p.analisador)
-    p.fonte.connect(p.ganho)
+    p.fonte.connect(p.filtro)
   }
   p.audio.srcObject = stream
   p.audio.play().catch(() => {})
