@@ -190,8 +190,8 @@
 <script type="module">
 import { escolherAnfitriao } from './sala.js?v=1'
 import { criarBomba, estadoInicial, agir, CORES, FRUTAS, MODULOS, BRAILE, FASES, GRUPOS, MAX_ERROS } from './bomba-regras.js?v=2'
-import { criarOficina, GESTOS, TEMPO_GESTO } from './bomba-cena.js?v=3'
-import { meuBoneco, bonecoOk, botaoPersonagem } from './vestiario.js?v=1'
+import { criarOficina, GESTOS, TEMPO_GESTO } from './bomba-cena.js?v=4'
+import { meuBoneco, bonecoOk, botaoPersonagem } from './vestiario.js?v=2'
 const $ = id => document.getElementById(id)
 const tela = $('tela')
 
@@ -806,7 +806,7 @@ async function entrar(escolhido, criando) {
   souAnf = tiveAnf = criando
   entrei = Date.now()
   if (criando) jogo.fase = 'sala'
-  const canal = Object.fromEntries(['oi', 'pedido', 'estado', 'gesto', 'dedo'].map(n => [n, sala.makeAction(n)]))
+  const canal = Object.fromEntries(['oi', 'pedido', 'estado', 'gesto', 'dedo', 'olhar'].map(n => [n, sala.makeAction(n)]))
 
   const pessoa = id => pessoas.get(id) ?? pessoas.set(id, {}).get(id)
   canal.oi.onMessage((d, { peerId }) => {
@@ -830,6 +830,7 @@ async function entrar(escolhido, criando) {
   canal.estado.onMessage((d, { peerId }) => { if (peerId === anfitriao && !souAnf) receberEstado(d) })
   canal.gesto.onMessage((g, { peerId }) => cena.gesto(peerId, g))
   canal.dedo.onMessage((d, { peerId }) => { if (jogo.papeis[peerId] === 'cego') cena.dedo(Array.isArray(d) ? d : null, d?.[2]) })
+  canal.olhar.onMessage((d, { peerId }) => { if (Array.isArray(d) && d.length === 2 && d.every(Number.isFinite)) cena.olhar(peerId, d.map(n => Math.max(-1.6, Math.min(1.6, n)))) })
   canais = canal
   sala.onPeerStream((stream, { peerId }) => {
     const p = pessoa(peerId)
@@ -858,6 +859,15 @@ async function entrar(escolhido, criando) {
   setInterval(baterRelogio, 200)
   setInterval(vigiarVozes, 1000)
   setInterval(medirVozes, 100)
+  // Os outros veem minha cabeça virar: manda quando muda, e a cada 2 s para quem chegou agora
+  let olhei = '', vezes = 0
+  setInterval(() => {
+    const o = cena.meuOlhar()
+    cena.olhar(euId, o)
+    if (olhei === String(o) && ++vezes < 20) return
+    olhei = String(o); vezes = 0
+    canais.olhar.send(o).catch(console.error)
+  }, 100)
   navigator.mediaDevices?.addEventListener?.('devicechange', () => { listarMicrofones(); if (!temMicrofone) ligarMicrofone() })
 }
 addEventListener('pagehide', () => sala?.leave())

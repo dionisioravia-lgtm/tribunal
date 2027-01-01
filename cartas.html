@@ -155,8 +155,8 @@
 <script type="module">
 import { escolherAnfitriao } from './sala.js?v=1'
 import * as R from './cartas-regras.js?v=1'
-import { criarPalco, imagemDaCarta, TONS } from './cartas-cena.js?v=1'
-import { meuBoneco, bonecoOk, botaoPersonagem } from './vestiario.js?v=1'
+import { criarPalco, imagemDaCarta, TONS } from './cartas-cena.js?v=2'
+import { meuBoneco, bonecoOk, botaoPersonagem } from './vestiario.js?v=2'
 const LIMITE = R.LIMITE, MINIMO = 2
 const $ = id => document.getElementById(id)
 const tela = $('tela')
@@ -730,7 +730,7 @@ async function entrar(escolhido, criando) {
   setInterval(baterRelogio, 200)
   setInterval(vigiarVozes, 1000)
   setInterval(medirVozes, 100)
-  navigator.mediaDevices?.addEventListener?.('devicechange', () => { listarMicrofones(); if (!temMicrofone) ligarMicrofone() })
+ navigator.mediaDevices?.addEventListener?.('devicechange', () => { listarMicrofones(); if (!temMicrofone) ligarMicrofone() })
 }
 addEventListener('pagehide', () => sala?.leave())
 document.addEventListener('click', () => audioCtx?.resume())

@@ -1,6 +1,6 @@
 // Mundo 3D da Corrida Caótica e do Carro Caótico. Os bonecos são os mesmos dos outros jogos (bonecos.bin).
 // As peças (pecas.bin) são modeladas no Blender pelo modelos.py.
-import { THREE, cor, modelo, juntarModelos, textura, FONTE, enfeitarCabeca, bonecoDoId, corDoTerno } from './cena.js?v=12'
+import { THREE, cor, modelo, juntarModelos, textura, FONTE, enfeitarCabeca, bonecoDoId, corDoTerno } from './cena.js?v=13'
 import { obstaculoEm, ponto, fechado, sopro, giroBarra, KART } from './kart-fisica.js?v=2'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, Q = Math.PI / 2
@@ -79,9 +79,9 @@ const nomeTex = nome => new THREE.SpriteMaterial({ toneMapped: false, map: textu
   g.fillStyle = '#fff6ec'; g.fillText(nome, 256, 50, 490)
 }) })
 
-// jeito = o personagem da pessoa (vestiario.js). Boneco sem pernas, com as luvas para a frente (o Ninho Caótico faz os próprios braços).
+// jeito = o personagem da pessoa (vestiario.js). Boneco sem pernas, com os braços de maos.py: volante, cartas ou borda (o Ninho Caótico faz os próprios braços).
 let pisoTerno
-function piloto(pai, id, corRoupa, escala, [x, y, z], luvas = true, jeito = bonecoDoId(id)) {
+function piloto(pai, id, corRoupa, escala, [x, y, z], luvas = 'volante', jeito = bonecoDoId(id)) {
   const tinta = () => new THREE.MeshLambertMaterial({ vertexColors: true })
   const tintas = { avental: tinta(), gravata: tinta(), cabelo: tinta() }, b = grupo(pai)
   tintas.avental.color.set(corRoupa)
@@ -95,7 +95,7 @@ function piloto(pai, id, corRoupa, escala, [x, y, z], luvas = true, jeito = bone
   for (const s of [-1, 1]) peca(cabeca, G.bola, pintar('#151517'), [0.032, 0.032, 0.032], [s * 0.075, 0.04, -0.18])
   const boca = peca(cabeca, G.bola, pintar('#6b2620'), [0.036, 0.004, 0.014], [0, -0.074, -0.186])
   b.add(modelo('terno', tintas))
-  if (luvas) pronta(b, 'bracos', corRoupa)
+  if (luvas) for (const s of [-1, 1]) pronta(b, 'braco_' + luvas, corRoupa, [0, 0, 0], [s, 1, 1])
   return { id, b, cabeca, boca, volume: 0, tintas }
 }
 
@@ -126,7 +126,7 @@ function montarKart(id, [corpo, c, tipoRoda, enfeite, roupa], jeito) {
   pronta(volante, 'volante', null, [0, 0, 0], 0.17)
   if (enfeite === 4) pronta(k, 'banana', null, [0, 0.82, 0.98], 0.85)
   else if (enfeite) pronta(k, 'enfeite_' + enfeite, CORES[c])
-  const p = piloto(k, id, CORES[roupa], 0.66, [0, 0.36, 0.16], true, jeito)
+  const p = piloto(k, id, CORES[roupa], 0.66, [0, 0.36, 0.16], 'volante', jeito)
   return { raiz, casco, rodas: rodas(raiz, tipoRoda, CORES[c], [0.62, -0.72, 0.68]), volante, gente: [p], fogo: fogo(k, [[-0.28, 0.42, 1], [0.28, 0.42, 1]]), alto: 1.75 }
 }
 
@@ -139,7 +139,7 @@ function montarCarro(gente) {
   volante.rotation.x = -0.5
   pronta(volante, 'volante', null, [0, 0, 0], 0.2)
   pronta(k, 'banana', null, [0, 0.95, 1.74], 0.9)
-  const dentro = gente.map(({ id, boneco }, i) => piloto(k, id, boneco?.[2] ? corDoTerno(boneco[2]) : CORES[[1, 2, 4, 6][i]], 0.78, [i % 2 ? 0.43 : -0.43, 0.55, i < 2 ? 0.08 : 0.95], true, boneco))
+  const dentro = gente.map(({ id, boneco }, i) => piloto(k, id, boneco?.[2] ? corDoTerno(boneco[2]) : CORES[[1, 2, 4, 6][i]], 0.78, [i % 2 ? 0.43 : -0.43, 0.55, i < 2 ? 0.08 : 0.95], 'volante', boneco))
   return { raiz, casco: k, rodas: rodas(raiz, 0, '#ffc21f', [0.95, -1.2, 1.15], 1.45), volante, gente: dentro, fogo: fogo(k, [[-0.5, 0.45, 1.95], [0.5, 0.45, 1.95]], 1.4), alto: 2.5 }
 }
 

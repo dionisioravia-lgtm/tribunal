@@ -79,7 +79,7 @@
   const b = document.getElementById('personagem'), texto = b.textContent
   b.onclick = async () => { // o 3D só carrega quando a pessoa pede
     b.disabled = true; b.textContent = 'Abrindo…'
-    try { await (await import('./vestiario.js?v=1')).abrirVestiario(); b.textContent = texto } catch (e) { console.error(e); b.textContent = 'Não abriu. Tentar de novo?' }
+    try { await (await import('./vestiario.js?v=2')).abrirVestiario(); b.textContent = texto } catch (e) { console.error(e); b.textContent = 'Não abriu. Tentar de novo?' }
     b.disabled = false
   }
 </script>

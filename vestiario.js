@@ -1,6 +1,6 @@
 // O personagem da pessoa, igual em todos os jogos: [chapéu, rosto, roupa (0 = a do jogo), cor do cabelo, corte].
 // Fica guardado no navegador, na mesma chave que o vestiário do Tribunal usa.
-import { THREE, cor, modelo, juntarModelos, bonecoOk, enfeitarCabeca, corDoTerno, TERNOS, CABELOS } from './cena.js?v=12'
+import { THREE, cor, modelo, juntarModelos, bonecoOk, enfeitarCabeca, corDoTerno, TERNOS, CABELOS } from './cena.js?v=13'
 export { bonecoOk }
 
 const PECAS = [
@@ -60,7 +60,8 @@ export async function abrirVestiario(aoMudar) {
     cabeca.add(modelo('cabeca'))
     enfeitarCabeca(cabeca, tintas, meu)
     for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 10), olho); o.position.set(s * 0.075, 0.04, -0.18); cabeca.add(o) }
-    boneco.add(cabeca, modelo('terno', tintas), modelo('bracos', { tinta: tintas.avental }))
+    boneco.add(cabeca, modelo('terno', tintas), modelo('braco_oi', tintas), modelo('braco_solto', tintas))
+    boneco.children.at(-1).scale.x = -1
     cena.add(boneco)
   }
   const pintar = () => lista.querySelectorAll('.opcoes').forEach((d, q) => [...d.children].forEach((b, i) => b.setAttribute('aria-pressed', meu[q] === i)))

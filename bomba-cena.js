@@ -1,5 +1,5 @@
 // A van da Banana Bomba. Os bonecos são os mesmos do Tribunal e da Cozinha (bonecos.bin).
-import { THREE, cor, liso, modelo, textura, FONTE, enfeitarCabeca, bonecoDoId, corDoTerno } from './cena.js?v=12'
+import { THREE, cor, liso, modelo, textura, FONTE, enfeitarCabeca, bonecoDoId, corDoTerno } from './cena.js?v=13'
 import { CORES, MODULOS, BRAILE, MAX_ERROS } from './bomba-regras.js?v=2'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -8,20 +8,18 @@ const materiais = new Map()
 const pintar = c => materiais.get(c) ?? materiais.set(c, new THREE.MeshLambertMaterial({ color: hex(c) })).get(c)
 const acesa = c => materiais.get('luz' + c) ?? materiais.set('luz' + c, new THREE.MeshBasicMaterial({ color: hex(c) })).get('luz' + c)
 
-// O que cada gesto mostra. dedos = [polegar, indicador, médio, anelar, mindinho], 1 = esticado.
-const FECHADA = [0, 0, 0, 0, 0], ABERTA = [1, 1, 1, 1, 1], INDICADOR = [0, 1, 0, 0, 0]
-const CONTAR = [FECHADA, INDICADOR, [0, 1, 1, 0, 0], [0, 1, 1, 1, 0], [0, 1, 1, 1, 1], ABERTA]
+// O que cada gesto mostra: pose = o modelo da mão (maos.py).
 const Q = Math.PI / 2
 export const GESTOS = {
-  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [n, { icone: String(n), nome: ['', 'Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez'][n], tecla: 'Digit' + n % 10, mostra: String(n % 10), direita: { dedos: CONTAR[Math.min(5, n)] }, esquerda: n > 5 && { dedos: CONTAR[n - 5] } }])),
-  sim: { icone: '👍', nome: 'Sim', tecla: 'KeyQ', mostra: 'Q', direita: { dedos: [1, 0, 0, 0, 0], giro: -Q } },
-  nao: { icone: '👎', nome: 'Não', tecla: 'KeyE', mostra: 'E', direita: { dedos: [1, 0, 0, 0, 0], giro: Q } },
-  cima: { icone: '⬆', nome: 'Cima', tecla: 'ArrowUp', mostra: '↑', direita: { dedos: INDICADOR, vai: [0, 1] } },
-  baixo: { icone: '⬇', nome: 'Baixo', tecla: 'ArrowDown', mostra: '↓', direita: { dedos: INDICADOR, giro: Math.PI, vai: [0, -1] } },
-  esquerda: { icone: '⬅', nome: 'Esquerda', tecla: 'ArrowLeft', mostra: '←', direita: { dedos: INDICADOR, giro: -Q, vai: [1, 0], lado: true } },
-  direita: { icone: '➡', nome: 'Direita', tecla: 'ArrowRight', mostra: '→', direita: { dedos: INDICADOR, giro: Q, vai: [-1, 0], lado: true } },
-  repete: { icone: '🔁', nome: 'Repete', tecla: 'KeyR', mostra: 'R', direita: { dedos: INDICADOR, roda: true } },
-  espera: { icone: '✋', nome: 'Espera', tecla: 'KeyF', mostra: 'F', direita: { dedos: ABERTA }, esquerda: { dedos: ABERTA } }
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [n, { icone: String(n), nome: ['', 'Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez'][n], tecla: 'Digit' + n % 10, mostra: String(n % 10), direita: { pose: Math.min(5, n) }, esquerda: n > 5 && { pose: n - 5 } }])),
+  sim: { icone: '👍', nome: 'Sim', tecla: 'KeyQ', mostra: 'Q', direita: { pose: 'joia', giro: -Q } },
+  nao: { icone: '👎', nome: 'Não', tecla: 'KeyE', mostra: 'E', direita: { pose: 'joia', giro: Q } },
+  cima: { icone: '⬆', nome: 'Cima', tecla: 'ArrowUp', mostra: '↑', direita: { pose: 'aponta', vai: [0, 1] } },
+  baixo: { icone: '⬇', nome: 'Baixo', tecla: 'ArrowDown', mostra: '↓', direita: { pose: 'aponta', giro: Math.PI, vai: [0, -1] } },
+  esquerda: { icone: '⬅', nome: 'Esquerda', tecla: 'ArrowLeft', mostra: '←', direita: { pose: 'aponta', giro: -Q, vai: [1, 0], lado: true } },
+  direita: { icone: '➡', nome: 'Direita', tecla: 'ArrowRight', mostra: '→', direita: { pose: 'aponta', giro: Q, vai: [-1, 0], lado: true } },
+  repete: { icone: '🔁', nome: 'Repete', tecla: 'KeyR', mostra: 'R', direita: { pose: 'gira', roda: true } },
+  espera: { icone: '✋', nome: 'Espera', tecla: 'KeyF', mostra: 'F', direita: { pose: 'pare' }, esquerda: { pose: 'pare' } }
 }
 export const TEMPO_GESTO = 5
 
@@ -402,52 +400,34 @@ export function criarOficina(canvas) {
     relogioTex.needsUpdate = true
   }
 
-  // ---------- Mão com dedinhos ----------
+  // ---------- Mãos: um modelo do Blender para cada gesto ----------
   // Palma virada para a frente (-z), dedos para cima, polegar para o lado do corpo.
-  const luva = '#fbf6ea', falange = new THREE.CapsuleGeometry(0.0145, 0.03, 4, 10).translate(0, 0.019, 0), polegarGeo = new THREE.CapsuleGeometry(0.0165, 0.028, 4, 10).translate(0, 0.018, 0)
   function criarMao(lado, manga) {
-    const g = new THREE.Group(), m = pintar(luva), dedos = []
-    peca(g, G.bola, m, [0.058, 0.055, 0.03], [0, 0, 0])
-    peca(g, G.disco, pintar('#d9d2c2'), [0.039, 0.02, 0.039], [0, -0.062, 0])
-    peca(g, G.disco, manga, [0.046, 0.06, 0.046], [0, -0.1, 0])
-    for (let i = 0; i < 5; i++) {
-      const base = new THREE.Group(), meio = new THREE.Group(), geo = i ? falange : polegarGeo
-      const a = new THREE.Mesh(geo, m), b = new THREE.Mesh(geo, m)
-      a.castShadow = b.castShadow = true
-      if (i) base.position.set((i - 2.5) * 0.0285, 0.04 - Math.abs(i - 2.3) * 0.004, 0)
-      else base.position.set(-0.045, -0.012, -0.006)
-      base.rotation.z = i ? (2.5 - i) * 0.1 : 0.95
-      meio.position.y = i ? 0.038 : 0.034
-      meio.scale.setScalar(0.94)
-      meio.add(b)
-      base.add(a, meio)
-      g.add(base)
-      dedos.push({ base, meio, reto: 0, polegar: !i })
-    }
-    g.scale.x = lado
+    const g = new THREE.Group(), pai = new THREE.Group()
+    g.scale.set(lado * 0.58, 0.58, 0.58)
     g.visible = false
-    const pai = new THREE.Group()
     pai.add(g)
-    return { pai, g, dedos, lado }
+    return { pai, g, manga, lado, pose: null }
   }
-  // Fecha ou estica cada dedo até a pose; devolve a mão já no giro do gesto.
-  function posar(mao, pose, espelho, t, desde, k) {
+  // Põe o modelo do gesto na mão, já no giro certo.
+  function posar(mao, pose, espelho, t, desde) {
     mao.g.visible = !!pose
-    if (!pose) { for (const d of mao.dedos) d.reto = 0; return }
-    mao.dedos.forEach((d, i) => {
-      d.reto += (pose.dedos[i] - d.reto) * k
-      const f = 1 - d.reto
-      if (d.polegar) { d.base.rotation.z = (pose.dedos[1] ? 0.95 : 1.5) - f * 1.5; d.base.rotation.x = -f * 0.9; d.meio.rotation.x = -f * 0.5 } // dobra por cima da palma
-      else { d.base.rotation.x = -f * 1.65; d.meio.rotation.x = -f * 1.75 }
-    })
+    if (!pose) return
+    if (mao.pose !== pose.pose) {
+      mao.pose = pose.pose
+      mao.g.clear()
+      mao.g.add(modelo('mao_' + pose.pose, { avental: mao.manga }))
+      if (mao.minha) pintarMao(mao)
+    }
     mao.pai.rotation.z = (pose.giro ?? 0) * (pose.lado ? espelho : 1)
     const balanco = calmo ? 0 : Math.sin((t - desde) * 7) * 0.028
-    mao.g.position.set(0, 0, 0)
     mao.pai.userData.dx = (pose.vai?.[0] ?? 0) * balanco * espelho
     mao.pai.userData.dy = (pose.vai?.[1] ?? 0) * balanco
     if (pose.roda) { mao.pai.userData.dx = Math.sin((t - desde) * 6) * 0.045; mao.pai.userData.dy = Math.cos((t - desde) * 6) * 0.045 }
   }
 
+  // Dedos atrás da capa, dedão em cima da página
+  function segurarLivro(m, s) { m.pai.position.set(s * 0.31, 0.97, -0.5); m.pai.rotation.set(Math.PI - 0.5, 0, s * Q) }
   const baloes = new Map()
   function balaoDe(nome) {
     if (!baloes.has(nome)) {
@@ -506,7 +486,7 @@ export function criarOficina(canvas) {
     if (a && a.jeito !== String(jeito)) { tirar(id, a); a = null } // trocou de roupa
     if (!a) {
       const n = [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7), tintaDe = () => new THREE.MeshLambertMaterial({ vertexColors: true })
-      const tintas = { avental: tintaDe(), gravata: tintaDe(), cabelo: tintaDe() }, manga = new THREE.MeshLambertMaterial()
+      const tintas = { avental: tintaDe(), gravata: tintaDe(), cabelo: tintaDe() }, manga = new THREE.MeshLambertMaterial({ vertexColors: true })
       const corpo = new THREE.Group(), boneco = new THREE.Group(), cabeca = new THREE.Group()
       cabeca.position.y = 1.58
       cabeca.add(modelo('cabeca'))
@@ -519,14 +499,14 @@ export function criarOficina(canvas) {
       const maos = [-1, 1].map(s => { const m = criarMao(s, manga); m.pai.scale.setScalar(2.3); boneco.add(m.pai); return m })
       const manual = livro()
       manual.position.set(0, 1.02, -0.42)
-      manual.rotation.x = 0.7
+      manual.rotation.x = -0.5
       boneco.add(manual)
       const balao = new THREE.Sprite()
       balao.visible = false
       balao.renderOrder = 9
       corpo.add(boneco, balao)
       cena.add(corpo)
-      a = { corpo, boneco, cabeca, olhos, boca, maos, manual, extras, tintas, manga, balao, volume: 0, gesto: null, desde: 0, n, jeito: String(jeito), chapeu, rosto, livre: jeito[2] ? corDoTerno(jeito[2]) : PASSEIO[n % 8], fase: n % 7 }
+      a = { corpo, boneco, cabeca, olhos, boca, maos, manual, extras, tintas, manga, balao, volume: 0, olha: [0, 0], vira: 0, cima: 0, gesto: null, desde: 0, n, jeito: String(jeito), chapeu, rosto, livre: jeito[2] ? corDoTerno(jeito[2]) : PASSEIO[n % 8], fase: n % 7 }
       avatares.set(id, a)
     }
     if (a.escrito !== nome) {
@@ -556,19 +536,18 @@ export function criarOficina(canvas) {
 
   // ---------- Minhas mãos, e a mão do cego na maleta ----------
   const branco = new THREE.MeshBasicMaterial({ color: '#fff' }), vermelhao = new THREE.MeshBasicMaterial({ color: '#ff4b38' })
-  const minhaManga = new THREE.MeshLambertMaterial(), minhas = [-1, 1].map(s => { const m = criarMao(s, minhaManga); camera.add(m.pai); return m })
+  const minhaManga = new THREE.MeshLambertMaterial({ vertexColors: true }), minhas = [-1, 1].map(s => { const m = criarMao(s, minhaManga); camera.add(m.pai); return m })
   let meuGesto = null, meuGestoDesde = 0
-  const dedo = criarMao(1, new THREE.MeshLambertMaterial({ color: hex(ROUPA.cego) }))
+  const dedo = criarMao(1, new THREE.MeshLambertMaterial({ color: hex(ROUPA.cego), vertexColors: true }))
   dedo.pai.scale.setScalar(1.25)
   dedo.pai.visible = false
   cena.add(dedo.pai)
-  posar(dedo, { dedos: INDICADOR }, 1, 0, 0, 1)
+  posar(dedo, { pose: 1 }, 1, 0, 0)
   dedo.pai.rotation.set(-1.95, 0, 0.12)
-  const pontaDedo = new THREE.Vector3(-0.045, 0.118, 0).multiplyScalar(1.25).applyEuler(dedo.pai.rotation)
+  const pontaDedo = new THREE.Vector3(-0.053, 0.172, 0).multiplyScalar(1.25).applyEuler(dedo.pai.rotation)
   // No escuro do cego a mão é toda branca e fica por cima dos contornos (camada 1).
-  function pintarMaos() {
-    for (const m of [dedo, ...minhas]) m.pai.traverse(o => { if (!o.isMesh) return; o.userData.normal ??= o.material; o.material = cego ? branco : o.userData.normal; o.layers.set(cego ? 1 : 0) })
-  }
+  function pintarMao(m) { m.pai.traverse(o => { if (!o.isMesh) return; o.userData.normal ??= o.material; o.material = cego ? branco : o.userData.normal; o.layers.set(cego ? 1 : 0) }) }
+  for (const m of [dedo, ...minhas]) m.minha = true
   let dedoEm = null, toque = 0
   const ponto = new THREE.Vector3(), chaoMaleta = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(MALETA[1] + 0.1))
 
@@ -716,7 +695,7 @@ export function criarOficina(canvas) {
     }
   }
 
-  const horas = new THREE.Clock(), tamanho = new THREE.Vector2(), descanso = { dedos: [0.8, 0.55, 0.5, 0.45, 0.45] }, segura = { dedos: [0.9, 0.35, 0.35, 0.35, 0.35] }
+  const horas = new THREE.Clock(), tamanho = new THREE.Vector2(), descanso = { pose: 'solta' }, segura = { pose: 'livro' }
   renderer.setAnimationLoop(() => {
     const passou0 = horas.getDelta(), dt = Math.min(passou0, 0.05), t = horas.elapsedTime, l = canvas.clientWidth, h = canvas.clientHeight
     renderer.getSize(tamanho)
@@ -776,7 +755,7 @@ export function criarOficina(canvas) {
     if (meuGesto && t - meuGestoDesde > TEMPO_GESTO) meuGesto = null
     minhas.forEach((m, i) => {
       const g = meuGesto && GESTOS[meuGesto], pose = g && (i ? g.direita : g.esquerda), sobe = 1 - (1 - Math.min(1, (t - meuGestoDesde) * 5)) ** 3
-      posar(m, pose, papel === 'mudo' ? 1 : -1, t, meuGestoDesde, Math.min(1, dt * 16))
+      posar(m, pose, papel === 'mudo' ? 1 : -1, t, meuGestoDesde)
       m.pai.scale.setScalar(1.45)
       const largo = Math.tan(camera.fov * Math.PI / 360) * camera.aspect * 0.6, lado = camera.aspect > 1.2 ? largo * 0.68 : largo * 0.35
       m.pai.position.set((i ? lado : lado - 0.235) + (m.pai.userData.dx ?? 0), (-0.42 + sobe * 0.32) / olho.zoom + (m.pai.userData.dy ?? 0), -0.6)
@@ -788,16 +767,20 @@ export function criarOficina(canvas) {
       const respira = Math.sin(t * 1.6 + a.fase) * 0.02
       a.maos.forEach((m, i) => {
         const pose = g && (i ? g.direita : g.esquerda), s = i ? 1 : -1, apontando = a.papel === 'cego' && i && dedo.pai.visible && !cego
-        posar(m, pose || (le ? segura : descanso), le ? 1 : -1, t, a.desde, Math.min(1, dt * 16))
+        posar(m, pose || (le ? segura : descanso), le ? 1 : -1, t, a.desde)
         if (pose) m.pai.position.set(s * 0.42 + (m.pai.userData.dx ?? 0) * 1.8, 0.98 + sobe * 0.44 + (m.pai.userData.dy ?? 0) * 1.8, -0.34)
-        else if (le) { m.pai.position.set(s * 0.27, 1.0, -0.46); m.pai.rotation.set(-0.5, 0, s * 0.25) }
+        else if (le) segurarLivro(m, s)
         else m.pai.position.set(s * 0.46, 0.86 + respira + fala * (0.16 + Math.sin(t * 7 + i * 2) * 0.09), -0.16 - fala * 0.12)
-        if (!le || pose) m.pai.rotation.x = m.pai.rotation.y = 0
+        if (!le || pose) { m.pai.rotation.x = pose ? 0 : -2 + fala * 0.7; m.pai.rotation.y = 0 } // parada, a mão aponta para a frente e para baixo
         if (apontando && !pose) m.g.visible = false // essa mão está na maleta
       })
       a.boneco.position.y = Math.sin(t * 2 + a.fase) * 0.012
-      a.cabeca.rotation.x = le && !g ? -0.12 : a.papel === 'cego' ? -0.08 : 0
-      a.cabeca.rotation.z = Math.sin(t * 0.9 + a.fase) * 0.04
+      // A cabeça segue o olhar da pessoa. Na sala todos olham para a câmera, então o lado é o mesmo da tela.
+      const segue = Math.min(1, dt * 10)
+      a.vira += (a.olha[0] * (a.papel && dentro ? -0.85 : 0.6) - a.vira) * segue
+      a.cima += (-a.olha[1] * 0.5 - a.cima) * segue
+      a.cabeca.rotation.set((le && !g ? -0.12 : a.papel === 'cego' ? -0.08 : 0) + a.cima, a.vira, Math.sin(t * 0.9 + a.fase) * 0.04 - a.vira * 0.1, 'YXZ')
+      a.boneco.rotation.y = a.vira * 0.2 // o corpo acompanha um pouco
       a.boca.scale.y += (0.002 + fala * 0.034 - a.boca.scale.y) * Math.min(1, dt * 18)
       a.balao.visible = !!g && !cego
       a.placa.visible = !g && !cego // o balão entra no lugar do nome
@@ -845,7 +828,7 @@ export function criarOficina(canvas) {
       minhaManga.color.copy(hex(ROUPA[papel] ?? '#3d7be0'))
       dedoEm = meuGesto = null
       canvas.style.cursor = ''
-      pintarMaos()
+      for (const m of [dedo, ...minhas]) pintarMao(m)
     },
     comecar() { desdeInicio = 0; aberta = 0; abrindo = true; balanco = 0.35 },
     fechar() { aberta = 0; abrindo = false },
@@ -853,10 +836,13 @@ export function criarOficina(canvas) {
     gesto(id, nome) {
       if (!GESTOS[nome]) return
       const t = horas.elapsedTime, a = avatares.get(id)
-      if (id === null) { meuGesto = nome; meuGestoDesde = t; for (const m of minhas) for (const d of m.dedos) d.reto = 0 }
-      if (a) { a.gesto = nome; a.desde = t; for (const m of a.maos) for (const d of m.dedos) d.reto = 0 } // fecha a mão antes: dá para ver o mesmo número duas vezes
+      if (id === null) { meuGesto = nome; meuGestoDesde = t; }
+      if (a) { a.gesto = nome; a.desde = t; }
     },
     dedo(onde, apertou) { dedoEm = onde; if (apertou) toque = 0.25 },
+    // Para onde eu olho, e para onde o outro olha: [lado, altura], de -1.6 a 1.6
+    meuOlhar: () => [mouse.x, mouse.y].map(n => Math.round(n * 50) / 50),
+    olhar(id, [x, y]) { const a = avatares.get(id); if (a) a.olha = [x, y] },
     volume(id, v) { const a = avatares.get(id); if (a) a.volume = v },
     // Estouro pequeno em cima da peça errada
     errar(i) {
@@ -878,7 +864,7 @@ export function criarOficina(canvas) {
       c.add(a.corpo, ceu.clone(), luzFoto)
       a.corpo.position.set(0, 0, 0)
       a.corpo.scale.setScalar(1)
-      a.maos.forEach((m, i) => { posar(m, p === 'mudo' ? segura : descanso, 1, 0, 0, 1); m.pai.position.set((i ? 1 : -1) * (p === 'mudo' ? 0.27 : 0.46), p === 'mudo' ? 1 : 0.9, p === 'mudo' ? -0.46 : -0.16) })
+      a.maos.forEach((m, i) => { posar(m, p === 'mudo' ? segura : descanso, 1, 0, 0); if (p === 'mudo') segurarLivro(m, i ? 1 : -1); else { m.pai.position.set((i ? 1 : -1) * 0.46, 0.9, -0.16); m.pai.rotation.x = -2 } })
       a.corpo.rotation.y = Math.PI + 0.25
       cam.position.set(0, 1.5, 2.6)
       cam.lookAt(0, 1.4, 0)

@@ -1,6 +1,6 @@
 // Mundo 3D do Ninho Caótico, visto de cima e meio de lado. Bonecos e peças vêm do kart-cena.js (os mesmos de todos os jogos).
-import { THREE, corDoTerno } from './cena.js?v=12'
-import { peca, caixa, grupo, pintar, G, nomeTex, piloto, pronta, forma } from './kart-cena.js?v=5'
+import { THREE, corDoTerno } from './cena.js?v=13'
+import { peca, caixa, grupo, pintar, G, nomeTex, piloto, pronta, forma } from './kart-cena.js?v=6'
 import { ALTURA, NINHO, BRACO, tomateEm, rolantesEm, ventoEm, noPiso } from './ninho-fisica.js?v=2'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, Q = Math.PI / 2
@@ -140,7 +140,7 @@ export function criarPalco(canvas) {
       const raiz = grupo(cena), b = piloto(raiz, id, cor, 0.95, [0, 0, 0], false, boneco), placa = new THREE.Sprite(nomeTex(nome))
       placa.scale.set(1.9, 0.356, 1); placa.position.y = 2.35; raiz.add(placa)
       const tinta = new THREE.MeshLambertMaterial({ color: cor })
-      const bracos = [-1, 1].map(s => ({ s, tubo: peca(cena, manga, tinta, [0.085, 1, 0.085], [0, 0, 0]), luva: pronta(cena, 'luva', null, [0, 0, 0], [s, 1, 1]) }))
+      const bracos = [-1, 1].map(s => ({ s, tubo: peca(cena, manga, tinta, [0.085, 1, 0.085], [0, 0, 0]), luva: pronta(cena, 'mao_borda', cor, [0, 0, 0], [s, 1, 1]) }))
       pessoas.set(id, { raiz, b, nome: placa, texto: nome, jeito, cor, tinta, base: new THREE.Color(cor), bracos, x: 0, z: 0, y: 0, dir: 0, anda: 0, volume: 0, fala: 0, novo: true })
     })
   }

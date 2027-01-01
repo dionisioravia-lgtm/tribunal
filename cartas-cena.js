@@ -1,6 +1,6 @@
 // A mesa 3D das Cartas Caóticas. Os bonecos são os mesmos dos outros jogos (kart-cena.js).
-import { THREE, FONTE, corDoTerno } from './cena.js?v=12'
-import { peca, caixa, grupo, pintar, aceso, G, nomeTex, piloto, CORES as ROUPAS } from './kart-cena.js?v=5'
+import { THREE, FONTE, corDoTerno } from './cena.js?v=13'
+import { peca, caixa, grupo, pintar, aceso, G, nomeTex, piloto, CORES as ROUPAS } from './kart-cena.js?v=6'
 import { corDe, valorDe, PULA, INVERTE, MAIS2, CORINGA, MAIS4 } from './cartas-regras.js?v=1'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, Q = Math.PI / 2
@@ -157,10 +157,10 @@ export function criarPalco(canvas) {
         if (p.quem === l.nome + '|' + l.boneco) { p.placa.material.map.dispose(); p.placa.material.dispose(); p.placa.material = nomeTex(etiqueta(l)); arrumarLeque(p, l.cartas); p.jeito = jeito } else { soltar(p); p = null }
       }
       if (!p) {
-        const raiz = grupo(cena), banco = grupo(raiz), b = piloto(raiz, l.id, corDaPessoa(l.id, l.boneco), 0.86, [0, 0.42, 0], true, l.boneco), placa = new THREE.Sprite(nomeTex(etiqueta(l)))
+        const raiz = grupo(cena), banco = grupo(raiz), b = piloto(raiz, l.id, corDaPessoa(l.id, l.boneco), 0.86, [0, 0.42, 0], 'cartas', l.boneco), placa = new THREE.Sprite(nomeTex(etiqueta(l)))
         peca(banco, G.disco, pintar('#d9402f'), [0.4, 0.1, 0.4], [0, 0.4, 0]); peca(banco, G.disco, pintar('#d8dae2'), [0.06, 0.36, 0.06], [0, 0.18, 0]); peca(banco, G.disco, pintar('#d8dae2'), [0.3, 0.04, 0.3], [0, 0.02, 0])
         placa.scale.set(1.7, 0.319, 1); placa.position.y = 2.42; raiz.add(placa)
-        p = { raiz, b, placa, leque: grupo(raiz, [0, 1.5, -0.68]), quem: l.nome + '|' + l.boneco, jeito, volume: 0, fala: 0, pulo: 0, fase: i }
+        p = { raiz, b, placa, leque: grupo(raiz, [0, 1.32, -0.58]), quem: l.nome + '|' + l.boneco, jeito, volume: 0, fala: 0, pulo: 0, fase: i }
         arrumarLeque(p, l.cartas)
         pessoas.set(l.id, p)
       }
@@ -208,7 +208,7 @@ export function criarPalco(canvas) {
       p.pulo = Math.max(0, p.pulo - dt)
       p.raiz.position.y = calmo ? 0 : Math.abs(Math.sin(p.pulo * 12)) * p.pulo * 0.25
       p.b.cabeca.rotation.set(minha ? 0.16 : 0.02, Math.sin(t * 0.7 + p.fase * 2) * 0.16, minha && !calmo ? Math.sin(t * 5) * 0.07 : 0)
-      p.leque.position.y = 1.5 + (minha && !calmo ? Math.sin(t * 5) * 0.03 : 0)
+      p.leque.position.y = 1.32 + (minha && !calmo ? Math.sin(t * 5) * 0.03 : 0)
       const s = minha ? 1.16 + Math.sin(t * 5) * 0.05 : 1
       p.placa.scale.set(1.7 * s, 0.319 * s, 1)
       p.placa.material.color.set(minha ? '#ffe14a' : '#ffffff')

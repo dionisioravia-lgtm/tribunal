@@ -1118,6 +1118,7 @@ function gesticular(n) {
   if (impedido()) return
   acenderEmote(n)
   acao({ t: 'emote', n })
+  cena.emote(null, n)
   cena.balancar()
   if (n === 3) nota(120, 60, 0.12, 0, 'triangle', 0.4)
 }
@@ -1790,7 +1791,7 @@ document.addEventListener('click', reviverSom)
 try {
   // A letra precisa chegar antes: ela é desenhada nas texturas. Sem ela, segue com a do aparelho.
   await Promise.race([document.fonts.load('900 20px "Grandstander Variable"').catch(() => {}), new Promise(ok => setTimeout(ok, 3000))])
-  cores = await import('./cena.js?v=12')
+  cores = await import('./cena.js?v=13')
   cena = cores.criarCena($('tela'))
   carregarVisual()
   ocupar('')

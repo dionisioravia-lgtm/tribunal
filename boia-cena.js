@@ -1,6 +1,6 @@
 // O rio 3D da Boia Caótica, visto de cima e meio de lado. Bonecos e peças vêm do kart-cena.js (os mesmos de todos os jogos).
-import { THREE, corDoTerno, textura, FONTE } from './cena.js?v=12'
-import { peca, grupo, pintar, aceso, G, nomeTex, piloto, pronta, forma } from './kart-cena.js?v=5'
+import { THREE, corDoTerno, textura, FONTE } from './cena.js?v=13'
+import { peca, grupo, pintar, aceso, G, nomeTex, piloto, pronta, forma } from './kart-cena.js?v=6'
 import { rioDe, lugar, ondeNoRio, coisaEm, ventoAgora, anguloDaBarra, VOO, assento, RAIO } from './boia-fisica.js?v=1'
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, Q = Math.PI / 2, MARGEM = 0.38
@@ -174,7 +174,7 @@ export function criarPalco(canvas) {
     lista.forEach((l, i) => {
       let p = pessoas.get(l.id)
       if (!p) {
-        const raiz = grupo(boia), corpo = grupo(raiz), b = piloto(corpo, l.id, l.boneco?.[2] ? corDoTerno(l.boneco[2]) : ROUPAS[i % 4], 0.82, [0, 0, 0], true, l.boneco), nome = new THREE.Sprite(nomeTex(l.nome)), zonzo = new THREE.Sprite(tonto)
+        const raiz = grupo(boia), corpo = grupo(raiz), b = piloto(corpo, l.id, l.boneco?.[2] ? corDoTerno(l.boneco[2]) : ROUPAS[i % 4], 0.82, [0, 0, 0], 'borda', l.boneco), nome = new THREE.Sprite(nomeTex(l.nome)), zonzo = new THREE.Sprite(tonto)
         nome.scale.set(1.7, 0.319, 1); nome.position.y = 2.12; zonzo.scale.setScalar(0.7); zonzo.position.y = 2.6
         raiz.add(nome, zonzo)
         pessoas.set(l.id, p = { raiz, corpo, b, nome, zonzo, jeito: jeitoDe(l, i), dir: 0, volume: 0, fala: 0, solta: 0, sopro: 0 })

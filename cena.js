@@ -112,7 +112,7 @@ async function carregarModelos(arquivo) {
   }
   return modelos
 }
-const modelos = await carregarModelos('./bonecos.bin')
+const modelos = Object.assign({}, ...await Promise.all(['./bonecos.bin', './maos.bin?v=1'].map(carregarModelos)))
 export const juntarModelos = async arquivo => Object.assign(modelos, await carregarModelos(arquivo))
 const pintura = new THREE.MeshLambertMaterial({ vertexColors: true })
 
@@ -787,16 +787,24 @@ export function criarCena(canvas) {
     a.placa.material.dispose()
   }
 
-  // Paletó aparecendo atrás do punho da camisa
-  const mangaGeo = new THREE.CylinderGeometry(0.066, 0.07, 0.075, 20).rotateX(Math.PI / 2).translate(0, 0, 0.082)
-  mangaGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(mangaGeo.attributes.position.count * 3).fill(1), 3))
+  // Mão que troca de modelo conforme o que faz (maos.py). Dedos para -z, costas para cima.
+  const EMOTE_MAO = ['mao_5', 'mao_aponta', 'mao_punho', 'mao_festa']
+  const maoDaFerramenta = nome => !nome ? 'mao_solta' : ['algemas', 'bolinha', 'aviao'].includes(nome) ? 'mao_pinca' : 'mao_cabo'
   function mao(tinta) {
-    const m = modelo('mao')
-    const manga = new THREE.Mesh(mangaGeo, tinta)
-    manga.scale.y = 0.9
-    manga.castShadow = true
-    m.add(manga)
+    const m = new THREE.Group()
+    m.userData.tinta = tinta
+    posarMao(m, 'mao_solta')
     return m
+  }
+  function posarMao(m, nome) {
+    if (m.userData.pose === nome) return
+    m.userData.pose = nome
+    m.userData.luva?.removeFromParent()
+    const g = m.userData.luva = modelo(nome, { avental: m.userData.tinta }), cabo = nome === 'mao_cabo'
+    g.scale.setScalar(0.66)
+    g.rotation.set(-Math.PI / 2, cabo ? Math.PI / 2 : 0, 0) // segurando um cabo, o dedão fica para cima
+    if (m.userData.semSombra) for (const o of g.children) o.castShadow = false
+    m.add(g)
   }
 
   function vestir(a, papel) {
@@ -912,6 +920,7 @@ export function criarCena(canvas) {
         maozinha.rotation.x = -Math.PI / 2
         maozinha.scale.set(s * 1.15, 1.15, 1.15)
         ombro.add(maozinha)
+        ombro.userData.mao = maozinha
         boneco.add(ombro)
         return ombro
       })
@@ -954,6 +963,8 @@ export function criarCena(canvas) {
   minhaFerramenta.rotation.x = -0.5
   minhaMao.add(minhaFerramenta)
   minhaMao.traverse(o => { o.castShadow = false })
+  minhaMao.userData.semSombra = true
+  let meuEmote = 0, meuEmoteAte = 0
   camera.add(minhaMao)
   // Plaquinha na sua frente quando você está depondo
   const minhaPlaca = forma(G.cubo, new THREE.MeshLambertMaterial(), [0.5, 0.13, 0.02], 0, -0.42, -0.62)
@@ -1154,6 +1165,18 @@ export function criarCena(canvas) {
       gesto = Math.max(0, gesto - dt)
       minhaMao.rotation.x = 0.14 - Math.sin(gesto / 0.3 * Math.PI) * 0.7
       minhaMao.position.y += Math.sin(gesto / 0.3 * Math.PI) * 0.06
+      const meu = meuEmoteAte > t ? meuEmote : 0
+      posarMao(minhaMao, meu ? EMOTE_MAO[meu - 1] : maoDaFerramenta(minhaFerramenta.userData.nome))
+      minhaFerramenta.visible = !meu
+      minhaMao.rotation.z = 0.07
+      if (meu) {
+        const v = calmo ? 0 : Math.sin(t * 11)
+        minhaMao.position.y += 0.1
+        if (meu === 1) { minhaMao.rotation.x = 1.45; minhaMao.rotation.z = v * 0.3 }
+        if (meu === 2) minhaMao.rotation.x = 0.6
+        if (meu === 3) minhaMao.position.y += v * 0.07
+        if (meu === 4) { minhaMao.rotation.x = 1.4; minhaMao.rotation.z = v * 0.15; minhaMao.position.y += Math.abs(v) * 0.06 }
+      }
       const novo = alvoEm(0, 0)
       if (novo?.tipo !== mirado?.tipo || novo?.id !== mirado?.id || novo?.grupo !== mirado?.grupo) fora.mirar(mirado = novo)
     } else {
@@ -1214,6 +1237,9 @@ export function criarCena(canvas) {
       a.maos[0].rotation.set(s * 1.25 * w + respira + a.gesto * (1 + Math.sin(t * 7) * 0.35), s * 0.2 * w, -abre)
       a.maos[1].rotation.set(-s * 1.25 * w + respira + a.gesto * (0.8 + Math.cos(t * 6) * 0.35), -s * 0.2 * w, abre)
       a.balao.visible = a.emoteAte > t && !a.passaro.visible
+      const emote = a.emoteAte > t ? a.emote : 0
+      a.maos.forEach((m, i) => posarMao(m.userData.mao, a.preso.visible ? 'mao_punho' : emote && (i || emote > 2) ? EMOTE_MAO[emote - 1] : i ? maoDaFerramenta(a.ferramenta.userData.nome) : 'mao_solta'))
+      a.ferramenta.visible = !emote
       if (a.emoteAte > t) {
         a.balao.material = BALOES[a.emote - 1]
         a.balao.scale.setScalar(0.62 * letra * Math.min(1, (a.emoteAte - t) * 6, (1.85 - a.emoteAte + t) * 8)) // cresce ao aparecer, some encolhendo
@@ -1278,6 +1304,7 @@ export function criarCena(canvas) {
     },
     emote(id, n) {
       const a = avatares.get(id)
+      if (id === null) { meuEmote = n; meuEmoteAte = relogio.elapsedTime + 1.8 }
       if (a) Object.assign(a, { emote: n, emoteAte: relogio.elapsedTime + 1.8 })
     },
     tontear(id, segundos) {
