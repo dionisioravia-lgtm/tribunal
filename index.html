@@ -6,10 +6,6 @@
 <title>Festa dos Jogos</title>
 <meta property="og:title" content="Festa dos Jogos: bora jogar?">
 <meta property="og:description" content="Escolhe o jogo, põe seu nome e chama a galera. Não precisa instalar nada.">
-<script>
-  // Convites antigos do Tribunal eram a página inicial com o código: continuam funcionando.
-  if (location.hash.length > 1) location.replace('tribunal.html' + location.hash)
-</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/grandstander@5/index.css">
 <style>
   :root { --tinta:#542b1a; --creme:#fff7e0; }
@@ -26,12 +22,16 @@
   div { display:grid; gap:6px; padding:16px 20px 4px; align-content:start; }
   h2 { font-size:29px; font-weight:900; line-height:1.1; text-transform:uppercase; }
   main span { margin:12px 20px 20px; padding:11px 20px 8px; color:#fff; background:var(--cor); border:3px solid var(--tinta); border-radius:14px; box-shadow:3px 4px 0 var(--tinta); font-size:20px; font-weight:800; text-align:center; }
+  form { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; } form p { flex-basis:100%; text-align:center; color:#fff; text-shadow:2px 2px 0 var(--tinta); }
+  input { width:min(330px,100%); padding:12px 16px 9px; color:var(--tinta); background:#fff; border:4px solid var(--tinta); border-radius:16px; font:inherit; font-size:20px; }
+  #ir { --cor:#2e9a48; padding:12px 24px 9px; color:#fff; background:var(--cor); border:4px solid var(--tinta); border-radius:16px; box-shadow:4px 5px 0 var(--tinta); font:inherit; font-size:21px; font-weight:800; cursor:pointer; } #ir:focus-visible, input:focus-visible { outline:4px solid #fff; outline-offset:3px; }
   #personagem { padding:12px 24px 9px; color:var(--tinta); background:#ffd24a; border:4px solid var(--tinta); border-radius:16px; box-shadow:4px 5px 0 var(--tinta); font:inherit; font-size:21px; font-weight:800; cursor:pointer; } #personagem:focus-visible { outline:4px solid #fff; outline-offset:3px; }
   @media (prefers-reduced-motion:reduce) { main a { transition:none; } }
 </style>
 </head>
 <body>
 <h1>Festa dos Jogos</h1>
+<form id="tenho"><input id="codigo" aria-label="Código da sala do amigo" placeholder="Código da sala do amigo" autocomplete="off" autocapitalize="characters"><button id="ir">Entrar na sala</button><p id="erro" role="alert" hidden></p></form>
 <button type="button" id="personagem">🧑‍🎤 Meu personagem</button>
 <main>
   <a href="tribunal.html" style="--cor:#6d68ea">
@@ -86,6 +86,16 @@
   </a>
 </main>
 <script type="module">
+  import { lerCodigo, outroJogo } from './rede.js?v=1'
+  // Convite antigo do Tribunal era esta página com o código: continua funcionando.
+  if (location.hash.length > 1) { const c = lerCodigo(location.hash); location.replace((c && outroJogo(c)) ?? 'tribunal.html' + location.hash) }
+  document.getElementById('tenho').onsubmit = e => {
+    e.preventDefault()
+    const c = lerCodigo(document.getElementById('codigo').value), para = c && outroJogo(c), erro = document.getElementById('erro')
+    if (para) return location.assign(para)
+    erro.textContent = c ? 'Não achei o jogo desse código. Confira as letras ou abra o link do amigo.' : 'O código da sala tem 6 letras e números.'
+    erro.hidden = false
+  }
   const b = document.getElementById('personagem'), texto = b.textContent
   b.onclick = async () => { // o 3D só carrega quando a pessoa pede
     b.disabled = true; b.textContent = 'Abrindo…'

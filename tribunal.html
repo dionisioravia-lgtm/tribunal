@@ -506,6 +506,7 @@
 
 <script type="module">
 import { PAPEIS, podeEscolher, liberaCom, FASES, LADOS, REUS, CRIMES, MINIMO, MAX_PROVAS, CASTIGOS, MAX_CASTIGOS, DURA_CASTIGO, ESPERA_CASTIGO, MAX_PROTESTOS, VAZIO, agir, saiu, umDe, arteOk, partes, usadas } from './regras.js?v=9'
+import { abrirSala, novoCodigo, lerCodigo as lerCurto, outroJogo, guardarMinha, ehMinha, procura } from './rede.js?v=1'
 const $ = id => document.getElementById(id)
 
 // O código fica depois do #: não é enviado para quem hospeda a página.
@@ -514,10 +515,8 @@ const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 function lerCodigo(texto) {
   const c = texto.split('#').pop().trim()
   if (/^[0-9a-f]{16}$/.test(c)) return c.match(/../g).slice(0, 6).map(h => LETRAS[parseInt(h, 16) % LETRAS.length]).join('')
-  const curto = c.toUpperCase().replace(/[^A-Z0-9]/g, '')
-  return curto.length === 6 ? curto : null
+  return lerCurto(c)
 }
-const novoCodigo = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => LETRAS[b % LETRAS.length]).join('')
 
 let codigo = lerCodigo(location.hash), viaCodigo = false
 const convidado = !!codigo
@@ -553,7 +552,8 @@ const RESOLVER = {
   som: ['Ativar som', () => reviverSom()],
   mic: ['Tentar de novo', () => ligarMicrofone()],
   mudoFisico: ['Escolher microfone', () => abrirConfig()],
-  conexao: ['Entendi', () => problema('conexao', null)]
+  conexao: ['Entendi', () => problema('conexao', null)],
+  denovo: ['Tentar de novo', () => location.reload()]
 }
 function problema(tipo, texto, acao = tipo) {
   problemas[tipo] = texto && { texto, acao }
@@ -712,6 +712,7 @@ function mostrar(id, stream, dados) {
   aplicarVolume(p)
   p.estado = { sem: 'só ouvindo', mudo: 'mudo' }[dados?.estado] ?? ''
   if (id !== euId) {
+    if (problemas.conexao?.acao === 'denovo') problema('conexao', null)
     cena.avatar(id, p.nome)
     if (posicoes.has(id)) cena.mover(id, posicoes.get(id))
   }
@@ -1789,6 +1790,7 @@ $('usar').onclick = () => {
     return $('codigo').focus()
   }
   if (!$('nome').value.trim()) { erroEntrada('Falta o seu nome.'); return $('nome').focus() }
+  if (outroJogo(c)) return location.assign(outroJogo(c))
   viaCodigo = true
   entrar(c)
 }
@@ -1808,10 +1810,8 @@ async function entrar(escolhido) {
   if (!temMicrofone) await Promise.race([ligarMicrofone(), new Promise(ok => setTimeout(ok, 10000))])
   ocupar('Entrando…')
   try {
-    const { joinRoom } = await import('https://esm.run/trystero@0.27.0').catch(() => import('https://esm.sh/trystero@0.27.0'))
-    // shortcut: sem servidor TURN, redes muito fechadas não conectam; pôr turnConfig se isso acontecer.
     // shortcut: todos ligam com todos, bom até umas 8 pessoas; acima disso, usar servidor de voz.
-    sala ??= joinRoom({ appId: 'tribunal-3d-call', password: escolhido, identity: 'none' }, escolhido)
+    sala ??= await abrirSala('tribunal-3d-call', escolhido)
     euId = (await sala.getSelf()).peerId
   } catch (erro) {
     console.error(erro)
@@ -1820,6 +1820,7 @@ async function entrar(escolhido) {
     erroEntrada('Não deu para entrar. Confira sua internet e tente de novo.')
     return ocupar('')
   }
+  if (!convidado && !viaCodigo) guardarMinha(escolhido)
   codigo = escolhido
   history.replaceState(null, '', '#' + codigo)
   $('sala').textContent = codigo
@@ -1865,8 +1866,11 @@ async function entrar(escolhido) {
   sala.onPeerLeave(({ peerId }) => remover(peerId))
   sala.onError(erro => {
     console.error(erro)
-    if (erro.code === 'peer-connect-failed') problema('conexao', 'A rede de alguém bloqueou a ligação. Essa pessoa deve trocar de rede: do Wi-Fi para o 4G, ou o contrário.')
+    if (erro.code !== 'peer-connect-failed') return
+    if (pessoas.size < 2 && !ehMinha(codigo)) problema('conexao', procura(0, true, codigo)[0], 'denovo')
+    else problema('conexao', 'A internet de alguém bloqueou a ligação. Essa pessoa deve trocar do Wi-Fi para o 4G, ou o contrário, e entrar de novo.')
   })
+  setTimeout(() => { if (pessoas.size < 2 && !problemas.conexao && !ehMinha(codigo)) problema('conexao', procura(30000, false, codigo)[0], 'denovo') }, 30000)
   medirVozes()
   vigiarVozes()
   vigiarMicrofone()

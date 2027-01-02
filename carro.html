@@ -165,6 +165,7 @@
 
 <script type="module">
 import { escolherAnfitriao } from './sala.js?v=1'
+import { abrirSala, novoCodigo, lerCodigo, outroJogo, guardarMinha, ehMinha, procura } from './rede.js?v=1'
 import { CORRIDAS, PERCURSOS, VOLTAS, KART, CARRO, CARGAS, BOTOES, EQUIPES, equipeDe, criarPista, ponto, passo, largada, novoCarrinho, esbarrar, nivelDrift, vozPorDistancia, abafaPorDistancia, sortearItem } from './kart-fisica.js?v=2'
 import { criarPalco, PECAS, CORES, visualOk, sortearVisual } from './kart-cena.js?v=7'
 import { meuBoneco, bonecoOk, botaoPersonagem } from './vestiario.js?v=3'
@@ -176,12 +177,6 @@ const $ = id => document.getElementById(id)
 const tela = $('tela')
 
 // O código fica depois do #: não é enviado para quem hospeda a página.
-const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-function lerCodigo(texto) {
-  const c = texto.split('#').pop().toUpperCase().replace(/[^A-Z0-9]/g, '')
-  return c.length === 6 ? c : null
-}
-const novoCodigo = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => LETRAS[b % LETRAS.length]).join('')
 let codigo = lerCodigo(location.hash)
 const convidado = !!codigo
 const textoEntrar = convidado ? 'Entrar na sala' : 'Criar sala'
@@ -212,7 +207,7 @@ function ocupar(texto) {
 // O anfitrião guarda a partida. Se ele sai, quem está há mais tempo assume com a cópia que tem.
 const pessoas = new Map() // peerId -> { nome, desde, anf, estado, stream, audio, ... }
 const desde = Date.now()
-let sala, canais, euId, meuNome, souAnf = false, anfitriao = null, tiveAnf = false, entrei = 0
+let sala, canais, euId, meuNome, souAnf = false, anfitriao = null, tiveAnf = false, entrei = 0, procurando = false, bloqueada = false
 const oi = () => ({ nome: meuNome, boneco: meuBoneco(), desde, anf: souAnf, visual: meuVisual, estado: !temMicrofone ? 'sem' : mudo ? 'mudo' : 'ligado' })
 const bonecoDe = id => id === euId ? meuBoneco() : pessoas.get(id)?.boneco
 const contar = target => canais.oi.send(oi(), target ? { target } : undefined).catch(console.error)
@@ -220,12 +215,12 @@ const contar = target => canais.oi.send(oi(), target ? { target } : undefined).c
 function eleger() {
   const gente = [{ id: euId, desde, anf: souAnf }, ...[...pessoas].filter(([, p]) => p.nome).map(([id, p]) => ({ id, desde: p.desde, anf: p.anf }))]
   // Quem entra por convite espera um pouco antes de abrir a sala: a ligação com os outros demora.
-  const dono = escolherAnfitriao(gente, tiveAnf || Date.now() - entrei > 12000)
-  if (!dono) return aviso('Procurando a sala…')
+  const dono = escolherAnfitriao(gente, tiveAnf || (Date.now() - entrei > 12000 && (gente.length > 1 || ehMinha(codigo))))
+  if (!dono) { procurando = true; return aviso(...procura(Date.now() - entrei, bloqueada, codigo), () => location.reload()) }
   tiveAnf = true
   if (souAnf !== (dono === euId)) { souAnf = dono === euId; contar() }
   if (dono === anfitriao) return
-  if (anfitriao === null && $('aviso').firstElementChild.textContent === 'Procurando a sala…') aviso()
+  if (procurando) { procurando = false; aviso() }
   anfitriao = dono
   if (souAnf) { if (jogo.fase === 'espera') jogo.fase = 'sala'; conferirPapeis(); mandar() }
 }
@@ -925,6 +920,7 @@ $('codigoSala').parentElement.append(botaoPersonagem(mudeiBoneco))
 $('usar').onclick = () => {
   const c = lerCodigo($('codigo').value)
   if (!c) { erroEntrada('O código da sala tem 6 letras e números.'); return $('codigo').focus() }
+  if (outroJogo(c)) return location.assign(outroJogo(c))
   entrar(c, false)
 }
 $('codigo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('usar').click() } }
@@ -949,9 +945,7 @@ async function entrar(escolhido, criando) {
   if (!temMicrofone) await Promise.race([ligarMicrofone(), new Promise(ok => setTimeout(ok, 10000))])
   ocupar('Entrando…')
   try {
-    const { joinRoom } = await import('https://esm.run/trystero@0.27.0').catch(() => import('https://esm.sh/trystero@0.27.0'))
-    // shortcut: sem servidor TURN, redes muito fechadas não conectam; pôr turnConfig se isso acontecer.
-    sala ??= joinRoom({ appId: 'carro-caotica-party', password: escolhido, identity: 'none' }, escolhido)
+    sala ??= await abrirSala('carro-caotica-party', escolhido)
     euId = (await sala.getSelf()).peerId
   } catch (erro) {
     console.error(erro)
@@ -967,6 +961,7 @@ async function entrar(escolhido, criando) {
   tela.focus()
   mostrarMudo()
   souAnf = tiveAnf = criando
+  if (criando) guardarMinha(codigo)
   entrei = Date.now()
   if (criando) jogo.fase = 'sala'
   const canal = Object.fromEntries(['oi', 'pedido', 'estado', 'pos', 'evento'].map(n => [n, sala.makeAction(n)]))
@@ -1016,7 +1011,9 @@ async function entrar(escolhido, criando) {
   })
   sala.onError(erro => {
     console.error(erro)
-    if (erro.code === 'peer-connect-failed') aviso('A rede de alguém bloqueou a ligação. Essa pessoa deve trocar de rede: do Wi-Fi para o 4G, ou o contrário.', 'Entendi')
+    if (erro.code !== 'peer-connect-failed') return
+    bloqueada = true
+    if (tiveAnf) aviso('A internet de alguém bloqueou a ligação. Essa pessoa deve trocar do Wi-Fi para o 4G, ou o contrário, e entrar de novo.', 'Entendi')
   })
   eleger()
   setInterval(eleger, 1000)
