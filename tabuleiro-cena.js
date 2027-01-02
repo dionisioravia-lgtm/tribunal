@@ -3,7 +3,7 @@ import { THREE, textura, FONTE } from './cena.js?v=15'
 import { peca, caixa, grupo, pintar, aceso, G, nomeTex, pronta, forma } from './kart-cena.js?v=7'
 import { CASAS, E, MINIS } from './tabuleiro-regras.js?v=1'
 import { abrirPalco, espalhar, calmo } from './palco.js?v=1'
-import { CORES, MANGA, fazerBoneco, roupaDe, retratos } from './briga-cena.js?v=4'
+import { CORES, MANGA, fazerBoneco, roupaDe, retratos } from './briga-cena.js?v=5'
 export { CORES, retratos }
 
 const Q = Math.PI / 2, RH = 0.42, ALTO = 0.74, Y = new THREE.Vector3(0, 1, 0)

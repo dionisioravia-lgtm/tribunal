@@ -54,7 +54,7 @@ export function novaRodada(arena, ids, semente = 1) {
     arena, t: 0, s: semente, acaso: semente % 97, caixa: 4, bomba: SUBITA, fim: null, ar: [],
     g: ids.map((id, i) => {
       const a = i / n * Math.PI * 2 + 0.4, x = arena === 5 ? [-9, 9, 0, -7, 7, 1.5, -10, 10][i] : Math.cos(a) * r[0], z = Math.sin(a) * r[1], y = Math.max(0, chaoEm(f, x, z, 0)) + RH
-      return { id, h: [x, y, z], c: [x, y + ALTO, z], hv: [0, 0, 0], cv: [0, 0, 0], dir: Math.atan2(-x, -z), dor: 0, calma: 0, sono: 0, quedas: 0, mole: 0, tonus: 1, folego: 1, chao: true, soco: [0, 0], segura: [0, 0], pausa: [0, 0], forte: [1, 1], bat: [new Set(), new Set()], pega: [null, null], alca: 0, apertou: 0, sobe: 0, subir: [0, 0], chute: 0, cab: 0, voa: 0, preso: 0, gelo: 0, espera: 0, fora: false, antes: 0, bateu: null, torta: 2, mira: [x, z], por: -1, porEm: -9 }
+      return { id, h: [x, y, z], c: [x, y + ALTO, z], hv: [0, 0, 0], cv: [0, 0, 0], dir: Math.atan2(-x, -z), dor: 0, calma: 0, sono: 0, quedas: 0, mole: 0, tonus: 1, gira: 0, folego: 1, chao: true, soco: [0, 0], segura: [0, 0], pausa: [0, 0], forte: [1, 1], bat: [new Set(), new Set()], pega: [null, null], alca: 0, apertou: 0, sobe: 0, subir: [0, 0], chute: 0, cab: 0, voa: 0, preso: 0, gelo: 0, espera: 0, fora: false, antes: 0, bateu: null, torta: 2, mira: [x, z], por: -1, porEm: -9 }
     })
   }
 }
@@ -67,6 +67,8 @@ export const acordado = p => !p.fora && p.sono <= 0 && p.gelo <= 0
 
 // ---------- Mãos ----------
 // Cada mão (0 = esquerda, 1 = direita) segura uma coisa: ['a', arma] | ['p', pessoa, 1 = pela cabeça] | ['m', piso, x, z] = pendurado na beirada
+// Soco girando: a mão começa atrasada e varre até passar do corpo, no sentido do giro (gira = rad/s)
+export const arco = (gira, soco) => prende(gira, -10, 10) * (prende((0.3 - soco) / 0.24, 0, 1) * 0.16 - 0.08)
 const LADO = [1, -1], BIT = [2, 4]
 function largarMao(j, i, k) { const g = j.g[i].pega[k]; j.g[i].pega[k] = null; if (g?.[0] === 'a' && j.ar[g[1]]) j.ar[g[1]].de = -1 }
 function largar(j, i) { largarMao(j, i, 0); largarMao(j, i, 1) }
@@ -159,8 +161,9 @@ export function passo(j, mexe, dt) {
     if (preso && novo & 1) { const [a, b] = paraFora(f.pisos[preso[1]], preso[2], preso[3]); largar(j, i); p.sobe = 0.55; p.subir = [-a, -b]; p.pausa = [0.3, 0.3]; p.folego = Math.max(0, p.folego - 0.15); for (const v of [p.hv, p.cv]) { v[0] = v[2] = 0; v[1] = 9.2 } fatos.push(['escalou', i]) }
     if (p.sobe > 0) for (const v of [p.hv, p.cv]) { v[0] += (p.subir[0] * 3.6 - v[0]) * dt * 9; v[2] += (p.subir[1] * 3.6 - v[2]) * dt * 9 }
 
+    const dirAntes = p.dir
     if (livre && !preso) {
-      if (forca > 0.1 && !p.cab && !(p.soco[0] > 0.1 || p.soco[1] > 0.1)) p.dir += volta(Math.atan2(mx, mz) - p.dir) * Math.min(1, dt * (p.mole ? 2 : gente ? 5 : 9))
+      if (forca > 0.1 && !p.cab) p.dir += volta(Math.atan2(mx, mz) - p.dir) * Math.min(1, dt * (p.mole ? 2 : gente ? 5 : 9))
       const e = frente(p)
       // ---------- Andar ----------
       const quer = erguido ? 0 : (corre ? 6.6 : 4.3) * (gente ? p.alca > 0.3 && acordado(j.g[gente[1]]) ? 0.45 : 0.72 : 1) * (meus.length ? 0.6 : 1) * (0.3 + 0.7 * p.tonus), giro = p.chao && f.giro ? f.giro : 0
@@ -185,6 +188,8 @@ export function passo(j, mexe, dt) {
     } else if (!livre) { p.soco = [0, 0]; p.segura = [0, 0]; p.chute = p.cab = p.voa = 0 }
     if (livre) for (const k of [0, 1]) p.segura[k] = bot & BIT[k] ? p.segura[k] + dt : 0
 
+    p.gira += (prende(volta(p.dir - dirAntes) / dt, -12, 12) - p.gira) * Math.min(1, dt * 14)
+
     // ---------- Acertar os outros ----------
     const e = frente(p), m = meio(p), r = [Math.cos(p.dir), 0, -Math.sin(p.dir)]
     const golpe = (ja, ponto, raio, dor, v, mole, parte, som, arma) => {
@@ -201,9 +206,10 @@ export function passo(j, mexe, dt) {
       const g = p.pega[k], arma = g?.[0] === 'a' ? j.ar[g[1]] : null, l = LADO[k] * 0.2
       p.soco[k] -= dt
       if (p.soco[k] < 0.22 && p.soco[k] > 0.06) {
-        const a = arma && ARMAS[arma.t], q = p.forte[k]
-        if (a) golpe(p.bat[k], [m[0] + e[0] * 1.1 + r[0] * l, m[1] + 0.2, m[2] + e[2] * 1.1 + r[2] * l], 0.7, a.dor, [e[0] * a.forca, a.forca * 0.35, e[2] * a.forca], a.mole, 1, arma.t === 0 ? 'bonk' : 'poc', arma)
-        else golpe(p.bat[k], [m[0] + e[0] * 0.75 + r[0] * l, m[1] + 0.25, m[2] + e[2] * 0.75 + r[2] * l], 0.42, 9 * q, [e[0] * 3.3 * q - r[0] * l * 3, 1.1 * q, e[2] * 3.3 * q - r[2] * l * 3], q > 1 ? 0.65 : 0.22, 1, q > 1.7 ? 'bonk' : 'poc')
+        const a = arma && ARMAS[arma.t], q = p.forte[k] * (1 + Math.min(0.5, Math.abs(p.gira) * 0.05)), g2 = p.dir + arco(p.gira, p.soco[k]), b = [Math.sin(g2), 0, Math.cos(g2)]
+        const vai = [b[2] * p.gira * 0.3 + p.hv[0] * 0.3, 0, -b[0] * p.gira * 0.3 + p.hv[2] * 0.3] // o embalo do giro e da corrida vai junto na pancada
+        if (a) golpe(p.bat[k], [m[0] + b[0] * 1.1 + r[0] * l, m[1] + 0.2, m[2] + b[2] * 1.1 + r[2] * l], 0.7, a.dor, [b[0] * a.forca + vai[0], a.forca * 0.35, b[2] * a.forca + vai[2]], a.mole, 1, arma.t === 0 ? 'bonk' : 'poc', arma)
+        else golpe(p.bat[k], [m[0] + b[0] * 0.75 + r[0] * l, m[1] + 0.25, m[2] + b[2] * 0.75 + r[2] * l], 0.42, 9 * q, [b[0] * 3.3 * q - r[0] * l * 3 + vai[0], 1.1 * q, b[2] * 3.3 * q - r[2] * l * 3 + vai[2]], q > 1.3 ? 0.65 : 0.22, 1, q > 1.7 ? 'bonk' : 'poc')
       }
       if (p.soco[k] <= 0) { p.soco[k] = 0; if (arma && arma.usos <= 0) { j.ar[g[1]] = null; p.pega[k] = null; fatos.push(['quebrou', i]) } }
     }

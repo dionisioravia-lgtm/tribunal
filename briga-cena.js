@@ -1,7 +1,7 @@
 // Mundo 3D da Briga Caótica. As contas mandam bumbum e cabeça; os braços balançam aqui.
 import { THREE, modelo, textura, enfeitarCabeca, corDoTerno, corpoDe } from './cena.js?v=15'
 import { peca, caixa, grupo, pintar, aceso, G, nomeTex, pronta, forma } from './kart-cena.js?v=7'
-import { ARENAS, ALTO, RH, inclina, pisoDesce, chapaQuente, ventoDe, barraDe, placaDe, chaoEm, novaRodada, alturaPiso, maosEm } from './briga-fisica.js?v=3'
+import { ARENAS, ALTO, RH, inclina, pisoDesce, chapaQuente, ventoDe, barraDe, placaDe, chaoEm, novaRodada, alturaPiso, maosEm, arco } from './briga-fisica.js?v=4'
 import { abrirPalco, espalhar, calmo } from './palco.js?v=1'
 
 const Q = Math.PI / 2
@@ -152,7 +152,7 @@ export function criarPalco(canvas) {
       for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(estrelaM); s.scale.setScalar(0.34); zonzo.add(s) }
       peca(mira, G.argola, new THREE.MeshBasicMaterial({ color: c }), [0.55, 0.55, 0.06], [0, 0.06, 0], [Q, 0, 0]); for (const a of [0, Q]) peca(mira, G.cubo, new THREE.MeshBasicMaterial({ color: c }), [1.5, 0.03, 0.06], [0, 0.06, 0], [0, a, 0])
       raiz.add(placa); b.membros.push(fazerPerna(raiz, -1))
-      gentes.set(l.id, { raiz, b, placa, anel, zonzo, cubo, mira, jeito: jeito(l), cor: c, h: V(), c: V(), vel: V(), ant: V(), dir: 0, anda: 0, chapeu: l.boneco[0] ? 0.38 : 0, alto: V(), torto: entortar(b), meio: V(), meioV: V(), curva: V(), giro: 0, tomba: 0, pe: 0.15, volume: 0, fala: 0, vira: new THREE.Quaternion(), novo: true })
+      gentes.set(l.id, { raiz, b, placa, anel, zonzo, cubo, mira, jeito: jeito(l), cor: c, h: V(), c: V(), vel: V(), ant: V(), dir: 0, anda: 0, chapeu: l.boneco[0] ? 0.38 : 0, alto: V(), torto: entortar(b), meio: V(), meioV: V(), curva: V(), giro: 0, tomba: 0, gira: 0, pe: 0.15, volume: 0, fala: 0, vira: new THREE.Quaternion(), novo: true })
     }
   }
 
@@ -164,7 +164,9 @@ export function criarPalco(canvas) {
     for (const o of [b.corpo, b.cabeca, p.placa, p.anel, ...b.membros.flatMap(m => [m.tubo, m.pata, m.ombro ?? m.pata])]) o.visible = !s.fora
     p.mira.visible = s.fora && !sala && est.fim === null
     if (s.fora) { p.zonzo.visible = p.cubo.visible = false; p.novo = true; const y = chaoEm(ARENAS[arena], s.mira[0], s.mira[1], tv); p.mira.position.set(s.mira[0], Math.max(-0.5, y), s.mira[1]); p.mira.rotation.y = t; return }
-    p.h.lerp(v1.set(...s.h), k); p.c.lerp(v1.set(...s.c), k); p.dir += Math.atan2(Math.sin(s.dir - p.dir), Math.cos(s.dir - p.dir)) * (p.novo ? 1 : Math.min(1, dt * 20))
+    p.h.lerp(v1.set(...s.h), k); p.c.lerp(v1.set(...s.c), k); const dirAntes = p.dir; p.dir += Math.atan2(Math.sin(s.dir - p.dir), Math.cos(s.dir - p.dir)) * (p.novo ? 1 : Math.min(1, dt * 20))
+    const girou = p.novo ? 0 : p.dir - dirAntes; p.gira += (Math.max(-12, Math.min(12, girou / Math.max(dt, 0.004))) - p.gira) * Math.min(1, dt * 14)
+    if (!direto) { for (const n of [0, 1]) s.soco[n] = Math.max(0, s.soco[n] - dt); s.chute = Math.max(0, s.chute - dt); s.cab = Math.max(0, s.cab - dt) } // entre uma notícia e outra do dono da sala, o golpe continua andando
     if (p.novo) p.ant.copy(p.h)
     p.vel.lerp(v1.copy(p.h).sub(p.ant).divideScalar(Math.max(dt, 0.004)), Math.min(1, dt * 14)); p.ant.copy(p.h)
     const dorme = s.sono > 0, duro = s.gelo > 0, anda = Math.hypot(p.vel.x, p.vel.z), ganhou = festa === i
@@ -203,13 +205,14 @@ export function criarPalco(canvas) {
       const debate = segurado && !dorme ? Math.sin(t * 17 + m.s * 1.4 + (m.braco ? 0 : 2)) : 0
       let comp = 0.5, mola = dorme || duro ? 0 : 75, freio = 6, w = v3
       if (m.braco) {
-        w.set(m.s * 0.5, -0.12, 0.06 - passoP * m.s * 0.32 * correndo) // soltos ao lado do corpo, balançando
+        { const abre = Math.min(0.3, Math.abs(p.gira) * 0.035); w.set(m.s * (0.5 + abre), -0.12 + abre * 1.3, 0.06 - passoP * m.s * 0.32 * correndo) } // girando, abrem; soltos ao lado do corpo, balançando
         if (!s.chao && !dorme) w.set(m.s * 0.68, 0.5 + Math.sin(t * 15 + m.s) * 0.16, 0.05)
         if (debate) { w.set(m.s * 0.6, 0.4 + debate * 0.4, 0.3); mola = 200 }
         if (ganhou) w.set(m.s * 0.42, 0.95 + Math.sin(t * 14 + m.s) * 0.08, 0.1)
         if (querPegar && !pegou || pegou?.[0] === 'a') { w.set(m.s * 0.24, 0.38, 0.85); comp = 0.85; mola = 190; freio = 11 }
         if (s.alca > 0.05 && !dorme) { const q = Math.min(1, s.alca * 1.15); w.set(m.s * (0.4 + 0.42 * Math.sin(q * Math.PI)), -0.12 + 1.24 * q, 0.06); comp = 0.9; mola = 240; freio = 11 } // sobem por fora, abrindo em arco
         if (soco > 0.04) { const q = (0.3 - soco) / 0.3, sai = q < 0.22 ? -q / 0.22 : Math.sin(Math.min(1, (q - 0.22) / 0.28) * Q) * (q > 0.75 ? 1 - (q - 0.75) * 1.6 : 1); w.set(m.s * (0.42 - 0.34 * Math.max(0, sai)), 0.34, sai < 0 ? sai * 0.45 : 0.2 + 1.05 * sai); comp = 1.2; mola = 800; freio = 22 } // recua o braço e só depois estica
+        if (soco > 0.04) w.applyAxisAngle(Y, arco(p.gira, soco))
         w.applyQuaternion(soco > 0.04 ? p.vira : b.corpo.quaternion).add(b.corpo.position)
         if (alvo) { const q = Math.min(1, s.alca * 1.5), ponto = w.copy(pegou[2] ? alvo.c : alvo.h).lerp(v4.copy(alvo.h).add(alvo.c).multiplyScalar(0.5), q); ponto.addScaledVector(v4.copy(raizM).sub(ponto).normalize(), 0.3).addScaledVector(v4.set(m.s, 0, 0).applyQuaternion(p.vira), 0.2); comp = 1.4; mola = 600; freio = 24 } // a mão gruda onde pegou, o braço estica
         if (pegou?.[0] === 'm') { const f = ARENAS[arena]; if (f.pisos[pegou[1]]) w.set(pegou[2] + Math.cos(p.dir) * m.s * 0.22, alturaPiso(f, pegou[1], pegou[2], tv) + 0.08, pegou[3] - Math.sin(p.dir) * m.s * 0.22); comp = 1.3; mola = 700; freio = 20 }
@@ -223,9 +226,14 @@ export function criarPalco(canvas) {
         }
       }
       if (m.novo || p.novo || m.p.distanceToSquared(raizM) > 9) { m.p.copy(w); m.v.set(0, 0, 0); m.novo = false }
+      if (m.braco && mola && !alvo && pegou?.[0] !== 'm') { const a = girou * (soco > 0.04 ? 1 : 0.65); m.p.sub(b.corpo.position).applyAxisAngle(Y, a).add(b.corpo.position); m.v.applyAxisAngle(Y, a) } // a mão gira junto com o corpo; solta, fica um pouco para trás
       for (let n = 0, h = Math.min(dt, 0.05) / 2; n < 2; n++) { m.v.addScaledVector(w.clone().sub(m.p), mola * h); m.v.y -= (mola ? 3 : 20) * h; { const solta = Math.exp(-(mola ? freio : 3) * h), junto = mola ? 0.7 * (1 - solta) : 0; m.v.multiplyScalar(solta).addScaledVector(p.vel, junto) } m.p.addScaledVector(m.v, h) }
       const d = q => m.p.clone().sub(q), dd = d(raizM), tam = dd.length() || 0.01
       if (tam > comp) { m.p.copy(raizM).addScaledVector(dd, comp / tam); m.v.addScaledVector(dd, -m.v.dot(dd) / tam / tam * 0.6) }
+      if (m.braco && !alvo && pegou?.[0] !== 'm') { // a mão não atravessa a barriga: desliza por fora
+        const o = v4.copy(m.p).sub(b.corpo.position).applyQuaternion(q2.copy(p.vira).invert()), r = Math.hypot(o.x, o.z)
+        if (o.y > -0.45 && o.y < 0.55 && r < 0.45) { if (o.z < 0.2 && o.x * m.s < 0.1) o.x = m.s * 0.1; const f = 0.45 / (Math.hypot(o.x, o.z) || 1); o.x *= f; o.z *= f; m.p.copy(o.applyQuaternion(p.vira)).add(b.corpo.position); dd.copy(m.p).sub(raizM) }
+      }
       const chao = s.chaoY + 0.09; if (m.p.y < chao && p.h.y > s.chaoY) { m.p.y = chao; if (m.v.y < 0) m.v.y = 0; if (!mola) m.v.multiplyScalar(0.9) }
       if (duro) m.p.copy(w)
       dd.copy(m.p).sub(raizM); const c = dd.length() || 0.01
